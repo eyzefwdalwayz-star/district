@@ -13,6 +13,7 @@ const FEED = .9, SHUT = .08;                                    // how far back 
 export class Weapon extends Item {
   constructor(game, id) {
     super(game, 'weapon', id); this.id = id; const d = this.def = WEAPONS[id], G = game.assets.grips[id], P = this.parts;
+    if (d.well) for (const k of ['rounds', 'mag']) { P[k]?.removeFromParent(); delete P[k]; }                     // the model has a magazine drawn in; the real one is its own thing (ammo.js)
     this.pos = new THREE.Vector3(); this.quat = new THREE.Quaternion(); this.mode = 0; this.on = {}; this.last = -9; this.trig = 0; this.age = 1; this.aim = 0; this.mag = null; this.chamber = null; this.back = 0; this.rear = false; this.locked = false; this.cyc = -1; this.cocked = false; this.lift = 0; this.lamp = true;
     const k = d.kick; this.sp = { up: new Spring(k.settle, k.damp), yaw: new Spring(k.settle, k.damp), roll: new Spring(k.settle * 1.2, k.damp), back: new Spring(k.settle * 1.5, Math.min(1, k.damp + .1)) };
     const m = this.handle('main', G.main, { bias: -.02 }); for (const s of ['left', 'right']) m.frame[s] = new THREE.Matrix4().setPosition(V.setFromMatrixPosition(m.frame[s])); // the barrel points exactly where the controller points
@@ -48,7 +49,7 @@ export class Weapon extends Item {
   /** what was in the chamber comes out */
   eject() {
     const c = this.chamber; this.chamber = null; if (!c) return; const d = this.def, at = this.at.eject, e = d.eject ?? [2, 1, .3]; M.copy(this.root.matrixWorld).multiply(N.makeTranslation(at.x, at.y, at.z)); const r = () => .85 + Math.random() * .3;
-    V.set(e[0] * r(), e[1] * r(), e[2] * r()).applyQuaternion(this.root.getWorldQuaternion(Q)).add(this.velocity(W)); this.game.fx.eject(d.casing, M, V, c === 'live');
+    V.set(e[0] * r(), e[1] * r(), e[2] * r()).applyQuaternion(this.root.getWorldQuaternion(Q)).add(this.velocity(W)); this.game.fx.eject(d.casing, M, V, c === 'live'); if (c === 'spent') { W.setFromMatrixPosition(M); this.game.fx.smoke(W, V.multiplyScalar(.35), .55, .008, .07, .16); }
   }
   velocity(out) { const h = this.hand('main') ?? this.hand('fore'); return h ? h.input.velocity(out).multiplyScalar(.6) : out.set(0, 0, 0); }
 
@@ -58,7 +59,7 @@ export class Weapon extends Item {
     if (this.cyc >= 0) { // thrown back by a shot
       this.cyc += dt / d.cycle; if (this.cyc > .44 && !this.rear) this.cyc = .44;                                     // a slow frame may not skip the far end
       const t = this.cyc; this.back = t < .38 ? smooth(0, .38, t) : t < .5 ? 1 : Math.max(0, 1 - (t - .5) / .5);
-      if (this.rear && b.stays && this.empty()) { this.locked = true; this.back = 1; this.cyc = -1; } else if (t >= 1) { this.back = 0; this.cyc = -1; }
+      if (this.rear && b.stays && this.empty()) { this.locked = true; this.back = 1; this.cyc = -1; this.snd('lock', .5); } else if (t >= 1) { this.back = 0; this.cyc = -1; }
     } else if (h) this.work(h, dt); else { this.ref = null;
       if (this.locked) this.back += (1 - this.back) * ease(30, dt); else if (!manual) { if (this.rear && b.stays && this.empty()) { this.locked = true; } else this.back = Math.max(0, this.back - dt * 15); } else if (d.action === 'bolt' && this.back < .12) { this.back = Math.max(0, this.back - dt * 6); if (this.back === 0) this.lift = Math.max(0, this.lift - dt * 7); }
       else if (pump && this.back < .3) this.back = Math.max(0, this.back - dt * 5); }
@@ -92,12 +93,15 @@ export class Weapon extends Item {
   fire() {
     const d = this.def, g = this.game, k = d.kick, quiet = this.on.muzzle?.kind === 'suppressor'; const mz = this.muzzle(new THREE.Vector3()), dir = this.line(mz, U).clone();
     for (let i = 0; i < (d.pellets ?? 1); i++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * d.spread; V.set(Math.cos(a) * r, Math.sin(a) * r, 0).applyQuaternion(this.root.getWorldQuaternion(Q)); g.shoot(mz, W.copy(dir).add(V).normalize(), d.power, this.what); }
-    g.sound.play(quiet ? d.quiet : 'shot-' + d.sound, mz, quiet ? .42 : 1, 1, 2.2); g.fx.flash(mz, dir, d.flash, quiet); g.shots++;
+    const burst = g.time - (this.shotAt ?? -9) < .16; this.shotAt = g.time; g.sound.shot(d.sound, mz, quiet, burst); g.fx.flash(mz, dir, this.root.getWorldQuaternion(new THREE.Quaternion()), d.blast, quiet, burst); this.heat = Math.min(3, (this.heat ?? 0) + d.power * (quiet ? .9 : .7)); g.shots++;
+    if (d.action === 'revolver') { const c = this.parts.cylinder.getWorldPosition(new THREE.Vector3()).addScaledVector(dir, .022); for (const x of [-1, 1]) { V.set(x, .1, -.2).applyQuaternion(this.quat).multiplyScalar(.045); g.fx.puff({ p: c, dir: V, life: .04, s0: .022, c: [1, .55, .2], glow: 2.5, kind: 2 }); g.fx.smoke(c, V.multiplyScalar(22), .5, .01, .07, .2); } }      // the gap in front of the wheel spits too
     const two = this.hand('support') || this.hand('fore') || this.hand('grip2') || this.hand('mag'), firm = (two ? d.support : 1) * (this.shouldered ? d.shoulder : 1) * (quiet ? .88 : 1) * (this.on.under?.kind === 'foregrip' && this.hand('grip2') ? .8 : 1) * settings.recoil, s = this.sp, j = (a, by = .2) => a * (1 - by / 2 + Math.random() * by), w = k.settle * 6.283 * 1.9;
     s.up.v += j(k.up) * w * firm; s.yaw.v += (Math.random() - .5) * 2 * k.side * w * firm; s.roll.v += (Math.random() - .35) * 2 * k.roll * w * firm; s.back.v += j(k.back) * w * 1.5 * (two ? .8 : 1) * (this.shouldered ? .7 : 1) * settings.recoil;
     this.buzz(quiet ? d.buzz[0] * .75 : d.buzz[0], d.buzz[1]); if (this.cover === 0) this.cover = .001;
     if (d.action === 'auto') { this.chamber = 'spent'; this.cyc = 0; } else if (d.action !== 'revolver') { this.chamber = 'spent'; this.unlocked = true; } this.cocked = false; this.dirty = true;
   }
+  /** the barrel goes on smoking for a moment after the last shot */
+  steam(dt) { const now = this.game.time; this.heat = Math.max(0, this.heat - dt * .5); if (this.parked) { this.heat = 0; return; } if (now - this.shotAt < .12) return; this.puffAt = (this.puffAt ?? 0) + dt * (5 + this.heat * 9); if (this.puffAt > 1) { this.puffAt = Math.min(1, this.puffAt - 1); this.game.fx.wisp(this.muzzle(W), null, Math.min(1, this.heat)); } }
   muzzle(out) { const m = this.on.muzzle; return m ? out.copy(m.at.muzzle).applyMatrix4(m.root.matrixWorld) : out.copy(this.at.muzzle).applyMatrix4(this.root.matrixWorld); }
   sightHeight() { const t = this.on.top; return t ? t.root.position.y + t.at.sight.y : this.at.sight.y; }
   /** from the muzzle to where the sights cross at the zero distance */
@@ -160,7 +164,7 @@ export class Weapon extends Item {
       if (this.at.butt) { V.copy(this.at.butt).applyMatrix4(this.root.matrixWorld); this.shouldered = this.game.body.shoulderDistance(V) < .2; }
       this.buttons(); this.trigger(dt);
     } else if (this.trig) { this.trig = 0; this.dirty = true; }
-    if (this.still) return; this.carrier(dt); this.animate(dt); if (this.parked && (this.hung += dt) > .4 && !this.dirty) freeze(this);
+    if (this.heat > 0) this.steam(dt); if (this.still) return; this.carrier(dt); this.animate(dt); if (this.parked && (this.hung += dt) > .4 && !this.dirty) freeze(this);
   }
   animate(dt) {
     const P = this.parts, d = this.def; let go = this.dirty; const near = (k, goal, rate) => { if (this[k] === goal) return; this[k] += (goal - this[k]) * ease(rate, dt); if (Math.abs(this[k] - goal) < .002) this[k] = goal; go = true; };

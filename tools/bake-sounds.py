@@ -1,5 +1,5 @@
 """Builds every sound the range uses: python3 tools/bake-sounds.py <folder with the CC0 recordings>
-Shots are layered: a crack, the blast, a low thump, a real recording and the room answering. Mechanical sounds are trimmed recordings, retuned per weapon."""
+Shots are layered: real recordings at two pitches, the pressure of the blast, burning powder, a low thump and the action. The hall answering is a sound of its own (tail-*), in stereo. Mechanical sounds are trimmed recordings, retuned per weapon."""
 import sys, os, json, subprocess, numpy as np
 SRC, HERE = sys.argv[1], os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'sounds'); SR = 44100; R = np.random.default_rng(7); LIST = {}
 def load(f): b = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(SRC, f), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout; return np.frombuffer(b, np.float32).astype(float).copy()
@@ -18,42 +18,82 @@ def norm(x, p=.9): return x / max(1e-9, np.abs(x).max()) * p
 def save(name, x, q='96k'):
     LIST.setdefault(name, []); f = f'{name}-{len(LIST[name]) + 1}.mp3'; LIST[name].append(f)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-b:a', q, '-map_metadata', '-1', os.path.join(HERE, f)], input=x.astype(np.float32).tobytes(), check=True)
-def room(s, rt, dark):       # a big bare hall: a few early walls, then a tail that gets duller
-    t = T(s); y = noise(s) * np.exp(-t / rt * 6.9) * np.minimum(1, t / .02); y = band(y, 120, dark) * .55
-    for d, g in ((.011, .7), (.019, .55), (.031, .5), (.047, .38), (.068, .3), (.094, .2)): k = int((d + R.uniform(-.001, .001)) * SR); y[k:k + 30] += g * R.choice([-1, 1]) * np.hanning(30) * 6
-    return y
 def conv(a, b): n = len(a) + len(b); return np.fft.irfft(np.fft.rfft(a, n) * np.fft.rfft(b, n), n)
-rec = [onset(load(f'opengameart/gunshot-{i}.mp3')) for i in (1, 2, 3, 4)]
-def shot(name, crack, tone, width, thump, low, body, take, pitch, tail, dark, drive, length=1.1, quiet=False):
-    for v in range(2 if quiet else 3):
-        t = T(length); j = lambda a: a * R.uniform(.94, 1.06); w = np.zeros_like(t); n = int(.0011 * SR); w[:n] = np.linspace(1, -1, n)                    # the sharp front of the sound
-        a = band(noise(length), 2300, 15000) * np.exp(-t / .0045) * crack + band(w, 700) * crack * 3
-        b = band(noise(length), tone * .45, tone * 2.6) * (np.exp(-t / j(width)) + .25 * np.exp(-t / (width * 3))) * body
-        c = np.sin(2 * np.pi * np.cumsum(low + (thump * 2.6 - low) * np.exp(-t / .016)) / SR) * np.exp(-t / (.05 + .03 * (low < 60))) * 1.5
-        r = fit(tune(norm(rec[take]), j(pitch)), length) * np.exp(-t / .11) * (0 if quiet else .8)
-        dry = a + b + c + r; dry = np.tanh(dry * drive) / np.tanh(drive); wet = conv(dry[:int(.12 * SR)], room(length, tail, dark))[:len(t)]; wet = norm(wet, .34 if not quiet else .13)
-        save(name, fit(norm(np.tanh((dry * np.exp(-t / .22) + wet) * 1.25)), length, .25), '112k')
-shot('shot-pistol', 1.0, 900, .017, 95, 70, 1.0, 2, 1.1, .75, 4200, 2.2)
-shot('shot-revolver', 1.2, 560, .032, 80, 48, 1.3, 0, .86, 1.2, 3400, 3.2, 1.5)
-shot('shot-smg', .8, 1150, .012, 105, 82, .85, 2, 1.3, .55, 4800, 1.9, .8)
-shot('shot-carbine', 1.5, 760, .021, 90, 62, 1.0, 3, 1.05, .95, 5200, 2.8, 1.2)
-shot('shot-shotgun', .8, 380, .046, 70, 42, 1.5, 0, .72, 1.25, 2600, 3.4, 1.5)
-shot('shot-rifle', 1.7, 520, .034, 78, 44, 1.2, 3, .78, 1.6, 4200, 3.6, 1.9)
-for n, tone, wd, L in (('pistol', 620, .02, .5), ('smg', 760, .016, .45), ('carbine', 520, .024, .6), ('rifle', 380, .034, .8)): shot('quiet-' + n, .16, tone, wd, 110, 84, .75, 2, 1, .4, 1500, 1.3, L, True)
-def mech(name, parts, length, gain=.8):   # parts: (file, start s, tune, gain, delay s, lowpass)
+def cut(f, at, s=.42): x = load(f)[int(at * SR):]; x = onset(x[:int((s + .1) * SR)], .2); return norm(fit(x, min(s, len(x) / SR), .08))
+rec = [cut(f'opengameart/gunshot-{i}.mp3', a) for i, a in ((1, 0), (2, 0), (2, .6), (3, 0), (3, .62), (4, 0), (4, .38), (4, .74))]                       # eight real shots
+crunch = [norm(onset(load(f'sci-fi-sounds/explosionCrunch_00{i}.mp3'), .1)) for i in range(5)]; boom = [norm(onset(load(f'sci-fi-sounds/lowFrequency_explosion_00{i}.mp3'), .1)) for i in (0, 1)]
+def blast(s, ms, neg=.45):      # pressure from a muzzle: straight up, falls through zero, sucks back
+    t = T(s); d = ms / 1000; return (1 - t / d) * np.exp(-neg * 2.2 * t / d)
+def push(x, d): return np.tanh(x * d) / np.tanh(d)
+def loud(x, want, ms=90):       # same loudness for the first moment of every take, peaks rounded off instead of cut
+    n = int(ms / 1000 * SR)
+    for _ in range(6): x = push(x * (want / max(1e-9, np.sqrt((x[:n] ** 2).mean()))), 1.15)
+    return x / max(1, np.abs(x).max() / .97)
+def hall(s, rt, dark, slap):    # a long concrete hall, left and right answering differently; the far wall comes back late
+    t = T(s); out = []
+    for ch in range(2):
+        y = noise(s) * np.exp(-t / rt * 6.9) * np.minimum(1, t / .035) * .5; y = band(y, 90, dark) * .6 + band(noise(s) * np.exp(-t / (rt * .45) * 6.9), 90, dark * 2) * .45
+        for d, g in ((.009, .9), (.017, .75), (.026, .7), (.041, .55), (.058, .45), (.083, .34), (.118, .26)): k = int(d * R.uniform(.9, 1.1) * SR); y[k:k + 40] += g * R.choice([-1, 1]) * np.hanning(40) * 5
+        for d, g in ((slap, .34), (slap * 1.62, .18), (slap * 2.3, .09)): k = int(d * R.uniform(.985, 1.015) * SR); w = int(.012 * SR); y[k:k + w] += band(noise(.012), 100, dark)[:w] * np.hanning(w) * g * 6
+        out.append(y)
+    return out
+def save2(name, l, r, q='144k'):
+    LIST.setdefault(name, []); f = f'{name}-{len(LIST[name]) + 1}.mp3'; LIST[name].append(f); x = np.stack([l, r], 1)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-b:a', q, '-map_metadata', '-1', os.path.join(HERE, f)], input=x.astype(np.float32).tobytes(), check=True)
+EDGE = (30, 80, 250, 1000, 4000, 17000)
+def balance(x, want, first=.12):          # match how real shots spread over deep, low, middle, high and top; small speakers play only the middle and up
+    n = len(x) * 2; f = np.fft.rfftfreq(n, 1 / SR); k = int(first * SR)
+    for _ in range(4):
+        F = np.abs(np.fft.rfft(x[:k] * np.linspace(1, .3, k), n)) ** 2; e = np.array([F[(f >= a) & (f < b)].sum() for a, b in zip(EDGE, EDGE[1:])]); g = np.clip(np.sqrt(np.array(want) / (e / e.sum() + 1e-9)), .12, 5)
+        c = [np.log(np.sqrt(a * b)) for a, b in zip(EDGE, EDGE[1:])]; x = np.fft.irfft(np.fft.rfft(x, n) * np.exp(np.interp(np.log(np.maximum(f, 1)), c, np.log(g))), n)[:len(x)]
+    return x
+def shot(name, ms, crack, takes, pitch, weight, meat, low, sub, bright, tail, dark, clack, want, mix, length=.75, takes_n=3):
+    """ms: how long the pressure lasts (bigger gun, longer)   crack: the bullet's snap   weight: the same shots an octave down   meat: burning powder   low, sub: the thump   clack: the action, (delay s, tune, gain)"""
+    for v in range(takes_n):
+        t = T(length); j = lambda a, by=.05: a * R.uniform(1 - by, 1 + by); at = lambda x, g, d=0: np.concatenate([np.zeros(int(d * SR)), x])[:len(t)] if len(x) + int(d * SR) >= len(t) else np.pad(np.concatenate([np.zeros(int(d * SR)), x]), (0, len(t) - len(x) - int(d * SR)))
+        a = blast(length, j(ms)) * 1.5; snap = np.zeros_like(t); n = int(.0004 * SR); snap[:n] = np.linspace(1, -1, n); snap += band(noise(length), 2600, 16000) * np.exp(-t / .0032) * .55
+        real = at(tune(rec[takes[v % len(takes)]], j(pitch)), 1); real2 = at(tune(rec[takes[(v + 1) % len(takes)]], j(pitch * 1.32)), 1); deep = at(tune(rec[takes[(v + 2) % len(takes)]], j(pitch * .55)), 1)
+        body = push(real * 1.0 + real2 * .55, 2.6) * np.exp(-t / .16); deep = push(band(deep, 0, 1800), 2) * np.exp(-t / .2) * weight
+        m = at(tune(crunch[(v + takes[0]) % 5], j(1.5 if meat < .6 else 1.1)), 1); m = push(band(m, 120, 7000), 2) * np.exp(-t / .13) * meat
+        f = low + low * 2.4 * np.exp(-t / .012); th = push(np.sin(2 * np.pi * np.cumsum(f) / SR) * 1.6, 1.6) * np.exp(-t / (.045 + sub * .05)) * sub                                     # rounded off, so small speakers still hear it
+        air = band(noise(length), 500, bright) * (np.exp(-t / .02) * .5 + np.exp(-t / .09) * .16)
+        x = a + snap * crack + body * 1.15 + deep + m + th * 1.2 + air; x = band(push(x, 1.5), 32, 17500)
+        d, k, g = clack; act = np.zeros_like(t)
+        if g:
+            for f_, dd, kk, gg in ((L3, 0, k, 1), (LA, d, k * 1.15, .9)): y = norm(tune(cache.setdefault(f_, onset(load(f_), .06)), kk)); i = int((.02 + dd) * SR); y = y[:len(t) - i]; act[i:i + len(y)] += band(y, 700, 14000) * g * gg
+        dry = loud(balance(x, mix), want); save(name, fit(norm(push(dry + act * .3, 1.05), .97), length, .2), '144k')
+        if v < 2:
+            H = hall(tail + .5, tail, dark, .19); src = dry[:int(.2 * SR)]; W_ = [balance(conv(src, h)[:int((tail + .5) * SR)], (.12, .33, .36, .17, .02), .5) for h in H]; g = .42 / max(np.abs(w).max() for w in W_); n = len(W_[0]); rumble = fit(tune(boom[v], j(1.0 if sub > .9 else 1.5)), n / SR, .2) * np.exp(-T(n / SR + .01)[:n] / (tail * .4)) * .22 * sub
+            save2('tail-' + name[5:], *(fit(push(w * g + band(rumble, 40, 700), 1.1), n / SR, .4) for w in W_))
+cache = {}; L3, LA = 'opengameart/reload-3.mp3', 'rpg-audio/metalLatch.mp3'
+#     name            ms  crack takes      pitch weight meat low sub bright tail dark clack               loud
+shot('shot-pistol',   1.1, .8, (3, 4, 1),  1.12, .55,  .35, 74, .75, 9000, 1.3, 4200, (.045, 1.25, 1.0), .25, (.06, .2, .34, .32, .08))
+shot('shot-revolver', 2.2, 1.0, (0, 5, 6),  .82, .95,  .75, 52, 1.1, 7000, 2.1, 3400, (0, 1, 0),         .31, (.15, .25, .33, .22, .05), .95)
+shot('shot-smg',       .8, .7, (4, 2, 7),  1.34, .4,   .25, 88, .6, 10500, 1.0, 4800, (.03, 1.5, 1.3),   .23, (.04, .18, .36, .33, .09), .5, 4)
+shot('shot-carbine',  1.4, 1.5, (5, 1, 6),  1.0, .7,   .5,  64, .9,  9500, 1.7, 5000, (.038, 1.05, 1.1), .29, (.08, .2, .32, .31, .09), .75, 4)
+shot('shot-shotgun',  3.2, .5, (0, 6, 7),   .66, 1.25, 1.1, 44, 1.35, 5600, 2.2, 2800, (0, 1, 0),        .34, (.2, .3, .32, .15, .03), 1.0)
+shot('shot-rifle',    2.6, 1.8, (6, 0, 5),  .76, 1.1,  .8,  46, 1.25, 8200, 2.7, 3900, (0, 1, 0),        .33, (.16, .24, .3, .24, .06), 1.1)
+for name, tone, wd, L, k in (('pistol', 1500, .022, .5, 1.25), ('smg', 1900, .017, .42, 1.5), ('carbine', 1250, .028, .6, 1.05), ('rifle', 950, .042, .8, .9)):         # with a suppressor: a cough of gas, a thud, and the action itself
+    for v in range(3):
+        t = T(L); r = tune(rec[(3, 4, 5)[v]], k * .8); r = np.pad(r, (0, max(0, len(t) - len(r))))[:len(t)]; x = band(noise(L), tone * .4, tone * 2.4) * (np.exp(-t / (wd * R.uniform(.92, 1.08))) + .16 * np.exp(-t / (wd * 4.5))) * .55 + band(r, 60, 1500) * np.exp(-t / .05) * 1.0 + np.sin(2 * np.pi * np.cumsum(82 + 150 * np.exp(-t / .01)) / SR) * np.exp(-t / .035) * .6
+        for f_, d, kk, g in ((L3, .018, k, .5), (LA, .055, k * 1.1, .42)): y = norm(tune(cache.setdefault(f_, onset(load(f_), .06)), kk)); i = int(d * SR); y = y[:len(t) - i]; x[i:i + len(y)] += band(y, 500, 12000) * g * (0 if name == 'rifle' else 1)
+        save('quiet-' + name, fit(loud(balance(x, (.03, .3, .35, .25, .07)), .16), L, .15), '128k')
+def mech(name, parts, length, gain=.8, thud=0):   # parts: (file, start s, tune, gain, delay s, lowpass)
     x = np.zeros(int(SR * length))
     for f, st, k, g, d, hi in parts:
         y = tune(cache.setdefault(f, onset(load(f), .06))[int(st * SR):], k); y = band(norm(y), 90, hi) * g; i = int(d * SR); m = min(len(y), len(x) - i); x[i:i + m] += y[:m]
-    save(name, fit(norm(x, gain), length, min(.06, length / 3)))
-cache = {}; oga, imp, rpg = 'opengameart/', 'impact-sounds/', 'rpg-audio/'
+    if thud: t = T(length); at = max(p[4] for p in parts); u = np.maximum(0, t - at); x += np.sin(2 * np.pi * thud * u * (1 + .5 * np.exp(-u / .008))) * np.exp(-u / .018) * (t >= at) * .75       # metal with weight behind it
+    save(name, fit(norm(push(x, 1.6), gain), length, min(.06, length / 3)), '128k')
+oga, imp, rpg = 'opengameart/', 'impact-sounds/', 'rpg-audio/'
 L1, L2, L3, L4 = (oga + f'reload-{i}.mp3' for i in (1, 2, 3, 4)); U = [oga + f'unlock-{i}.mp3' for i in (1, 2, 3, 4)]; CL, LA = rpg + 'metalClick.mp3', rpg + 'metalLatch.mp3'; M = lambda k, i: imp + f'impactMetal_{k}_00{i}.mp3'
 # pistol: tight and light       smg: thin and rattly       carbine: solid       shotgun: big and hollow       rifle: slow, oiled steel
 for n, k, hi in (('pistol', 1.15, 12000), ('smg', 1.4, 14000), ('carbine', .95, 9500)):
-    mech(f'back-{n}', [(L3, 0, k, .9, 0, hi), (LA, 0, k * 1.1, .45, .012, hi)], .2); mech(f'fwd-{n}', [(LA, 0, k, 1, 0, hi), (M('medium', 1), 0, k * 1.25, .5, .008, hi)], .22)
-    mech(f'magin-{n}', [(L4, 0, k * 1.05, .7, 0, hi), (M('heavy', 2), 0, k * 1.35, .8, .05, hi * .7)], .3); mech(f'magout-{n}', [(CL, 0, k * 1.2, .7, 0, hi), (rpg + 'dropLeather.mp3', 0, k, .35, .02, 5000), (L1, .1, k * 1.1, .4, .03, hi)], .28)
-mech('back-shotgun', [(L1, 0, .78, 1, 0, 7000), (M('heavy', 0), 0, .9, .6, .03, 6000)], .26); mech('fwd-shotgun', [(L4, 0, .8, .9, 0, 7500), (M('heavy', 4), 0, .85, .9, .04, 6500)], .28); mech('shell-in', [(CL, 0, .95, .8, 0, 9000), (L3, 0, .85, .7, .05, 8000)], .22)
-mech('lift-rifle', [(U[3], 0, 1.0, .8, 0, 8000)], .2); mech('back-rifle', [(U[1], 0, 1.05, .8, 0, 8000), (M('medium', 4), 0, .95, .5, .06, 7000)], .3); mech('fwd-rifle', [(U[0], 0, 1.1, .8, 0, 8500), (M('heavy', 2), 0, 1.05, .5, .07, 6500)], .32); mech('drop-rifle', [(LA, 0, .85, .9, 0, 8000)], .2); mech('magin-rifle', [(L4, 0, .82, .7, 0, 8000), (M('heavy', 2), 0, 1.05, .8, .05, 6000)], .32); mech('magout-rifle', [(CL, 0, .9, .8, 0, 9000), (L1, .1, .85, .4, .03, 8000)], .28)
-mech('open-revolver', [(CL, 0, 1, .8, 0, 11000), (L3, 0, 1.25, .5, .05, 11000)], .24); mech('close-revolver', [(LA, 0, 1.05, 1, 0, 10000), (M('medium', 1), 0, 1.1, .5, .006, 9000)], .24); mech('cock-revolver', [(CL, 0, 1.3, .7, 0, 12000), (CL, 0, 1.05, .9, .055, 12000)], .22); mech('tick-revolver', [(CL, 0, 1.6, .7, 0, 13000)], .09); mech('load-revolver', [(rpg + 'handleCoins2.mp3', 0, 1.1, .6, 0, 9000), (M('medium', 3), 0, 1.3, .7, .05, 8000)], .3)
+    mech(f'back-{n}', [(L3, 0, k, .9, 0, hi), (LA, 0, k * 1.1, .45, .012, hi)], .2, thud=190); mech(f'fwd-{n}', [(LA, 0, k, 1, 0, hi), (M('medium', 1), 0, k * 1.25, .5, .008, hi)], .22, thud=150)
+    mech(f'magin-{n}', [(L4, 0, k * 1.05, .7, 0, hi), (M('heavy', 2), 0, k * 1.35, .8, .05, hi * .7)], .3, thud=130); mech(f'magout-{n}', [(CL, 0, k * 1.2, .7, 0, hi), (rpg + 'dropLeather.mp3', 0, k, .35, .02, 5000), (L1, .1, k * 1.1, .4, .03, hi)], .28)
+mech('back-shotgun', [(L1, 0, .78, 1, 0, 7000), (M('heavy', 0), 0, .9, .6, .03, 6000)], .26, thud=120); mech('fwd-shotgun', [(L4, 0, .8, .9, 0, 7500), (M('heavy', 4), 0, .85, .9, .04, 6500)], .28, thud=105); mech('shell-in', [(CL, 0, .95, .8, 0, 9000), (L3, 0, .85, .7, .05, 8000)], .22, thud=170)
+mech('lift-rifle', [(U[3], 0, 1.0, .8, 0, 8000)], .2); mech('back-rifle', [(U[1], 0, 1.05, .8, 0, 8000), (M('medium', 4), 0, .95, .5, .06, 7000)], .3, thud=140); mech('fwd-rifle', [(U[0], 0, 1.1, .8, 0, 8500), (M('heavy', 2), 0, 1.05, .5, .07, 6500)], .32, thud=120); mech('drop-rifle', [(LA, 0, .85, .9, 0, 8000)], .2); mech('magin-rifle', [(L4, 0, .82, .7, 0, 8000), (M('heavy', 2), 0, 1.05, .8, .05, 6000)], .32, thud=110); mech('magout-rifle', [(CL, 0, .9, .8, 0, 9000), (L1, .1, .85, .4, .03, 8000)], .28)
+mech('open-revolver', [(CL, 0, 1, .8, 0, 11000), (L3, 0, 1.25, .5, .05, 11000)], .24); mech('close-revolver', [(LA, 0, 1.05, 1, 0, 10000), (M('medium', 1), 0, 1.1, .5, .006, 9000)], .24, thud=160); mech('cock-revolver', [(CL, 0, 1.3, .7, 0, 12000), (CL, 0, 1.05, .9, .055, 12000)], .22); mech('tick-revolver', [(CL, 0, 1.6, .7, 0, 13000)], .09); mech('load-revolver', [(rpg + 'handleCoins2.mp3', 0, 1.1, .6, 0, 9000), (M('medium', 3), 0, 1.3, .7, .05, 8000)], .3)
+mech('lock', [(L3, 0, 1.3, .8, 0, 13000), (LA, 0, 1.5, .8, .008, 13000)], .16, .8, thud=210)
 mech('dry', [(CL, 0, 1.45, 1, 0, 12000)], .1); mech('switch', [(CL, 0, 1.8, 1, 0, 13000)], .08); mech('snap-on', [(LA, 0, 1.3, .9, 0, 11000), (CL, 0, 1, .6, .05, 11000)], .2); mech('snap-off', [(CL, 0, .9, .9, 0, 10000)], .16); mech('knob', [('interface-sounds/click_002.mp3', 0, 1, 1, 0, 9000)], .05); mech('press', [('interface-sounds/click_004.mp3', 0, .9, 1, 0, 8000)], .05)
 for i in (1, 2, 3): mech('grab', [(rpg + f'cloth{i}.mp3', 0, 1.1, .8, 0, 5000), (M('light', i), 0, 1.2, .25, .01, 6000)], .22, .5)
 for i in (1, 2): mech('holster', [(rpg + f'beltHandle{i}.mp3', 0, 1, .9, 0, 6000)], .3, .6); mech('pouch', [(rpg + ('clothBelt.mp3', 'clothBelt2.mp3')[i - 1], 0, 1.25, .8, 0, 6000)], .3, .5)
