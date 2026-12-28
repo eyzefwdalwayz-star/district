@@ -27,10 +27,12 @@ export class Ragdoll {
   }
   /** may these two parts of this body touch? */
   apart(i, j) { return this.pairs[i * 11 + j] === 1; }
-  /** pairs that overlap when the fall begins (an arm against the side) join in once they are clear, or after a moment */
+  /** pairs that overlap when the fall begins (a hand held to a wound) are eased apart, and join in once they are clear */
   clear(all) {
-    this.physics.world.propagateModifiedBodyPositionsToColliders(); const L = this.parts, set = (i, j, x) => { this.pairs[i * 11 + j] = this.pairs[j * 11 + i] = x; }; for (let i = 0; i < 11; i++) for (let j = i + 1; j < 11; j++) { if (L[j].parent === i || L[i].parent === j) { set(i, j, 0); continue; } if (this.pairs[i * 11 + j] === 1 && !all) continue; let hit = false; if (this.t < .6) for (const a of L[i].shapes) for (const b of L[j].shapes) if (!hit && a.contactCollider(b, 0)?.distance < 0) hit = true; set(i, j, hit ? 2 : 1); }
+    this.physics.world.propagateModifiedBodyPositionsToColliders(); const L = this.parts, set = (i, j, x) => { this.pairs[i * 11 + j] = this.pairs[j * 11 + i] = x; }; for (let i = 0; i < 11; i++) for (let j = i + 1; j < 11; j++) { if (L[j].parent === i || L[i].parent === j) { set(i, j, 0); continue; } if (this.pairs[i * 11 + j] === 1 && !all) continue; let deep = 0; if (this.t < 2) for (const a of L[i].shapes) for (const b of L[j].shapes) { const c = a.contactCollider(b, 0); if (c && -c.distance > deep) { deep = -c.distance; A.copy(c.normal1); C.copy(c.point1); } } set(i, j, deep > .004 ? 2 : 1); if (deep > .004) this.ease(L[i], L[j], deep); }
   }
+  /** two parts inside each other: a slow push along the shortest way out (A), at the place where they meet (C) */
+  ease(p, q, deep) { const at = (P, out) => { const c = P.b.worldCom(), w = P.b.angvel(), u = P.b.linvel(); return out.set(w.x, w.y, w.z).cross(D.copy(C).sub(c)).add(u); }, now = at(q, E).sub(at(p, W)).dot(A), want = Math.min(1.5, .25 + deep * 16) - now; if (want <= 0) return; const J = want / (1 / p.b.mass() + 1 / q.b.mass()) * .8; q.b.applyImpulseAtPoint(D.copy(A).multiplyScalar(J), C, true); p.b.applyImpulseAtPoint(D.copy(A).multiplyScalar(-J), C, true); }
   /** from the pose now; vel(bone, out) gives how fast each part was moving, spin(bone, out) how fast it turned */
   start(vel, spin) {
     const f = this.fig; this.on = true; this.t = 0; this.still = 0; for (const P of this.parts) { P.p1.copy(f.wp[P.bone]); P.q1.copy(f.wq[P.bone]); P.p0.copy(P.p1); P.q0.copy(P.q1); P.b.setEnabled(true); P.b.setTranslation(P.p1, true); P.b.setRotation(P.q1, true); P.b.setLinvel(vel(P.bone, A), true); P.b.setAngvel(spin(P.bone, C), true); } this.physics.hooks.add(this.hook); this.clear(true); this.check = .08;
@@ -41,7 +43,7 @@ export class Ragdoll {
   aim(name, x, y, z) { this.parts.find(P => P.name === name).goal.set(x, y, z); }
   /** muscles and joint limits: works on turning speed directly, so it can never add wild energy */
   hold(h) {
-    this.t += h; if (this.t > this.check && this.t < .8) { this.check += .08; this.clear(); } const L = this.parts; if (L.every(P => P.b.isSleeping())) return; for (const P of L) { P.w.copy(P.b.angvel()); P.q1.copy(P.b.rotation()); } const k = this.muscle;
+    this.t += h; if (this.t > this.check && this.t < 2.2) { this.check += .04; this.clear(); } const L = this.parts; if (L.every(P => P.b.isSleeping())) return; for (const P of L) { P.w.copy(P.b.angvel()); P.q1.copy(P.b.rotation()); } const k = this.muscle;
     for (const P of L) {
       if (P.parent < 0) continue; const o = L[P.parent]; Q.copy(o.q1).invert(); Q2.copy(Q).multiply(P.q1); log(Q2, A); let out = 0; C.set(Math.min(P.lim[0][1], Math.max(P.lim[0][0], A.x)), Math.min(P.lim[1][1], Math.max(P.lim[1][0], A.y)), Math.min(P.lim[2][1], Math.max(P.lim[2][0], A.z))); out = Math.min(1, C.distanceTo(A) / .12); const own = k * (P.name === 'head' ? 1.2 : 1); C.lerp(P.goal, own * (1 - out) * .999); if (out === 0 && own <= .001) { D.subVectors(P.w, o.w).multiplyScalar(-Math.min(.5, h * 2.2)); } else {
         exp(C, Q3); Q3.premultiply(o.q1); Q.copy(P.q1).invert(); Q3.multiply(Q); log(Q3, D); const f = 7 + Math.max(24 * out, 15 * own), z = 2 * .9 * f * h, n = 1 + z + f * f * h * h, e = f * f * h, s = Math.max(out, Math.min(1, own * 1.4)); D.multiplyScalar(e * s / n).addScaledVector(E.subVectors(P.w, o.w), -z * s / n); if (D.length() > 6) D.setLength(6); }

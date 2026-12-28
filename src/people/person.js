@@ -173,8 +173,14 @@ export class Person {
   lie(dt) {
     const g = this.rag, hurt = this.hp > 0; if (g.speed < .25) g.still += dt; else g.still = Math.max(0, g.still - dt * 2);
     g.muscle = this.m0 * Math.exp(-this.t / this.tau); if (hurt && this.t > 1) { /* awake down there: breathing, curling up a little */ g.muscle = Math.max(g.muscle, .1 + .05 * Math.sin(this.game.time * 1.7 + this.phase)); if (this.t < 4) for (const P of g.parts) if (P.b.isSleeping()) P.b.wakeUp(); } this.pos.set(this.fig.wp[0].x, 0, this.fig.wp[0].z);
-    // nobody stays propped up on their knees and forehead: the body rolls onto its side
-    { const high = this.fig.wp[0].y - this.people.ground(this.fig.wp[0]) - .24; if (high > 0 && this.t > .5 && this.t < 5) { if (!this.tip) { for (const n of ['L', 'R']) { g.aim('thigh' + n, rnd(.05, .45), 0, 0); g.aim('shin' + n, rnd(-.7, -.2), 0, 0); } g.aim('chest', rnd(-.1, .1), 0, 0); this.tip = v().set(1, 0, 0).applyQuaternion(this.fig.wq[2]).setY(0).normalize().multiplyScalar(Math.random() < .5 ? -1 : 1); if (this.shove.dot(this.tip) < -.2) this.tip.negate(); } const F = this.rag.kg * 4.4 * smooth(.5, 1, this.t) * Math.min(1, high * 8) * dt; g.muscle = Math.max(g.muscle, .32 * smooth(.5, 1, this.t)); for (const n of [0, 1]) g.parts[n].b.applyImpulse(A.copy(this.tip).multiplyScalar(F * (n ? .6 : .4)), true); g.still = 0; } }
+    // nobody stays folded over, or propped up on their knees and forehead: the body opens out and rolls onto its side
+    {
+      const f = this.fig, high = f.wp[0].y - this.people.ground(f.wp[0]) - .24; A.subVectors(f.wp[2], f.wp[0]).normalize(); C.copy(f.wp[B.kneeL]).add(f.wp[B.kneeR]).multiplyScalar(.5).sub(f.wp[0]).normalize(); const fold = clamp((A.dot(C) + .15) / .7);
+      if ((high > 0 || fold > 0) && this.t > .3 && this.t < 4) {
+        if (!this.tip) { for (const n of ['L', 'R']) { g.aim('thigh' + n, rnd(.05, .45), 0, 0); g.aim('shin' + n, rnd(-.7, -.2), 0, 0); } g.aim('chest', rnd(-.1, .1), 0, 0); this.tip = v().set(1, 0, 0).applyQuaternion(f.wq[2]).setY(0).normalize().multiplyScalar(Math.random() < .5 ? -1 : 1); if (this.shove.dot(this.tip) < -.2) this.tip.negate(); }
+        const on = smooth(.3, .6, this.t) * (1 - smooth(2.5, 4, this.t)); g.muscle = Math.max(g.muscle, (.2 + .3 * fold) * on); const side = Math.abs(D.set(1, 0, 0).applyQuaternion(f.wq[2]).y), need = Math.max(Math.min(1, high * 8), side < .6 ? fold * .8 : 0); if (need > 0) for (const n of [0, 1]) g.parts[n].b.applyImpulse(D.copy(this.tip).multiplyScalar(this.rag.kg * (2.4 + 4.2 * smooth(1, 2, this.t)) * on * need * dt * (n ? .6 : .4)), true); g.still = 0;
+      }
+    }
     this.fig.draw(); if (hurt && settings.recover && g.still > .6 && this.t > 1.8 + this.calm) return this.getUp(); if (hurt && this.t > 1.6 && !this.moaned) { this.moaned = true; this.people.voice.say(this, 'groan', .7); } if (this.fig.wp[0].y < -3) return this.vanish(); if (this.t > (hurt && settings.recover ? 14 : 13) && settings.cleanup) this.vanish();
   }
   vanish() { this.state = 'gone'; this.rag.stop(); this.moaned = false; }
