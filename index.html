@@ -12,8 +12,8 @@ button{align-self:flex-start;border:0;border-radius:12px;background:#ff6b2c;colo
 #load{width:min(320px,70vw);height:4px;border-radius:2px;background:#33373c;overflow:hidden}#bar{height:100%;width:0;background:#ff6b2c;transition:width .2s}.ready #load{display:none}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;font-size:15px;max-width:44em}dt{color:#9da3aa}#error{color:#ff9a7a}#build{position:fixed;right:14px;bottom:10px;font-size:13px;color:#c9ccd0;opacity:.8}.vr #build{display:none}[hidden]{display:none!important}
 </style>
-<script>/*build*/var BUILD=4;</script>
-<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js?v=4","./src/audio/sound.js":"./src/audio/sound.js?v=4","./src/core/assets.js":"./src/core/assets.js?v=4","./src/core/fresh.js":"./src/core/fresh.js?v=4","./src/core/physics.js":"./src/core/physics.js?v=4","./src/core/settings.js":"./src/core/settings.js?v=4","./src/core/spring.js":"./src/core/spring.js?v=4","./src/core/time.js":"./src/core/time.js?v=4","./src/fx/fx.js":"./src/fx/fx.js?v=4","./src/main.js":"./src/main.js?v=4","./src/range/range.js":"./src/range/range.js?v=4","./src/range/studio.js":"./src/range/studio.js?v=4","./src/ui/panel.js":"./src/ui/panel.js?v=4","./src/weapons/ammo.js":"./src/weapons/ammo.js?v=4","./src/weapons/attachment.js":"./src/weapons/attachment.js?v=4","./src/weapons/defs.js":"./src/weapons/defs.js?v=4","./src/weapons/item.js":"./src/weapons/item.js?v=4","./src/weapons/material.js":"./src/weapons/material.js?v=4","./src/weapons/still.js":"./src/weapons/still.js?v=4","./src/weapons/weapon.js":"./src/weapons/weapon.js?v=4","./src/xr/avatar.js":"./src/xr/avatar.js?v=4","./src/xr/body.js":"./src/xr/body.js?v=4","./src/xr/frames.js":"./src/xr/frames.js?v=4","./src/xr/hand-model.js":"./src/xr/hand-model.js?v=4","./src/xr/hand-rig.js":"./src/xr/hand-rig.js?v=4","./src/xr/hands.js":"./src/xr/hands.js?v=4","./src/xr/input.js":"./src/xr/input.js?v=4","./vendor/meshopt/meshopt_simplifier.js":"./vendor/meshopt/meshopt_simplifier.js?v=4","./vendor/rapier/rapier.mjs":"./vendor/rapier/rapier.mjs?v=4","./vendor/three/loaders/GLTFLoader.js":"./vendor/three/loaders/GLTFLoader.js?v=4","./vendor/three/three.core.js":"./vendor/three/three.core.js?v=4","./vendor/three/three.module.js":"./vendor/three/three.module.js?v=4","./vendor/three/utils/BufferGeometryUtils.js":"./vendor/three/utils/BufferGeometryUtils.js?v=4","./vendor/three/utils/SkeletonUtils.js":"./vendor/three/utils/SkeletonUtils.js?v=4"}}</script>
+<script>/*build*/var BUILD=5;</script>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js?v=5","./src/audio/sound.js":"./src/audio/sound.js?v=5","./src/core/assets.js":"./src/core/assets.js?v=5","./src/core/fresh.js":"./src/core/fresh.js?v=5","./src/core/physics.js":"./src/core/physics.js?v=5","./src/core/settings.js":"./src/core/settings.js?v=5","./src/core/spring.js":"./src/core/spring.js?v=5","./src/core/time.js":"./src/core/time.js?v=5","./src/fx/fx.js":"./src/fx/fx.js?v=5","./src/main.js":"./src/main.js?v=5","./src/range/range.js":"./src/range/range.js?v=5","./src/range/studio.js":"./src/range/studio.js?v=5","./src/ui/panel.js":"./src/ui/panel.js?v=5","./src/weapons/ammo.js":"./src/weapons/ammo.js?v=5","./src/weapons/attachment.js":"./src/weapons/attachment.js?v=5","./src/weapons/defs.js":"./src/weapons/defs.js?v=5","./src/weapons/item.js":"./src/weapons/item.js?v=5","./src/weapons/material.js":"./src/weapons/material.js?v=5","./src/weapons/still.js":"./src/weapons/still.js?v=5","./src/weapons/weapon.js":"./src/weapons/weapon.js?v=5","./src/xr/avatar.js":"./src/xr/avatar.js?v=5","./src/xr/body.js":"./src/xr/body.js?v=5","./src/xr/frames.js":"./src/xr/frames.js?v=5","./src/xr/hand-model.js":"./src/xr/hand-model.js?v=5","./src/xr/hand-rig.js":"./src/xr/hand-rig.js?v=5","./src/xr/hands.js":"./src/xr/hands.js?v=5","./src/xr/input.js":"./src/xr/input.js?v=5","./vendor/meshopt/meshopt_simplifier.js":"./vendor/meshopt/meshopt_simplifier.js?v=5","./vendor/rapier/rapier.mjs":"./vendor/rapier/rapier.mjs?v=5","./vendor/three/loaders/GLTFLoader.js":"./vendor/three/loaders/GLTFLoader.js?v=5","./vendor/three/three.core.js":"./vendor/three/three.core.js?v=5","./vendor/three/three.module.js":"./vendor/three/three.module.js?v=5","./vendor/three/utils/BufferGeometryUtils.js":"./vendor/three/utils/BufferGeometryUtils.js?v=5","./vendor/three/utils/SkeletonUtils.js":"./vendor/three/utils/SkeletonUtils.js?v=5"}}</script>
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -22,7 +22,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;font-size:15px;max-w
 <p>Six weapons, a wall of attachments and a range to try them on.</p>
 <div id="load"><div id="bar"></div></div>
 <button id="enter">Loading</button>
-<p id="note" hidden>This device can't show VR. Put on your headset, open its own browser and go to <b id="here"></b></p>
+<p id="note" hidden></p>
 <p id="error" hidden></p>
 <dl><dt>Grip</dt><dd>Pick up and hold. Use your other hand to steady, reload or work the bolt</dd><dt>Trigger</dt><dd>Fire</dd><dt>A or X</dt><dd>Drop the magazine, or open the cylinder</dd><dt>B or Y</dt><dd>Close the slide, change fire mode or cock. With an empty hand: the menu</dd><dt>Belt</dt><dd>Fresh ammo in front, holsters at your hips and over your shoulders</dd><dt>Sticks</dt><dd>Left walks, right turns. Press for the light or laser</dd></dl>
 </main>
@@ -30,7 +30,15 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;font-size:15px;max-w
 <script>
 // Works before, and without, the rest of the game: says what is wrong instead of leaving an empty page
 (function () {
-  var $ = function (id) { return document.getElementById(id); }; $('build').textContent = 'Version ' + BUILD; $('here').textContent = location.host + location.pathname;
+  var $ = function (id) { return document.getElementById(id); }; 
+  // which device and browser this is, and what it says about VR: shown small in the corner, and in words under the button when VR is missing
+  var ua = navigator.userAgent, quest = /OculusBrowser|Quest/i.test(ua), phone = /iPhone|iPad|Android/i.test(ua) && !quest, inApp = quest && !/OculusBrowser/i.test(ua), at = location.host + location.pathname,
+    name = quest ? 'Quest' + (inApp ? ', another browser' : ', Quest browser') : /iPhone|iPad/.test(ua) ? 'iPhone or iPad' : /Android/.test(ua) ? 'Android' : 'Computer', tag = function (t) { $('build').textContent = 'Version ' + BUILD + ' \u00b7 ' + name + ' \u00b7 VR ' + t; }; tag('checking');
+  window.vrSays = function (v, why) {
+    tag(v === 'yes' ? 'ready' : v === 'none' ? 'missing' : 'not available' + (why ? ' (' + why + ')' : '')); $('note').hidden = v === 'yes'; if (v === 'yes') return;
+    $('note').textContent = !quest ? 'You are on ' + (phone ? 'a phone or tablet' : 'a computer') + ', which has no VR headset connected. Put on your Quest, open the app called Browser and go to ' + at
+      : inApp ? 'This browser has no VR. On your Quest, open the app called Browser and go to ' + at : 'Your Quest browser says VR is not available right now. Close every browser tab, restart the headset and open this page again.';
+  };
   window.trouble = function (m) { $('error').textContent = 'The game could not load: ' + m + ' (version ' + BUILD + ')'; $('error').hidden = false; $('enter').textContent = 'Try again'; $('enter').onclick = function () { location.reload(); }; };
   $('enter').onclick = function () { $('error').textContent = 'Still loading, one moment.'; $('error').hidden = false; };
   addEventListener('error', function (e) { if (!(window.game && game.ready)) trouble(e.message || 'a file did not arrive'); }, true);
@@ -39,6 +47,6 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;font-size:15px;max-w
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (v) { if (v.build > BUILD && !new RegExp('[?&]v=' + v.build + '(&|$)').test(location.search)) location.replace(location.pathname + '?v=' + v.build); }).catch(function () {});
 })();
 </script>
-<script type="module" src="src/main.js?v=4"></script>
+<script type="module" src="src/main.js?v=5"></script>
 </body>
 </html>
