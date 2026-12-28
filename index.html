@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DISTRICT</title><meta name="description" content="DISTRICT: a virtual reality weapon range."><meta name="theme-color" content="#17181a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2317181a'/%3E%3Cpath d='M9 7h7.5a9 9 0 0 1 0 18H9zm4.5 4v10h3a5 5 0 0 0 0-10z' fill='%23ff6b2c'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%;background:#17181a;color:#f2f0ea;font:17px/1.5 system-ui,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#view{position:fixed;inset:0;width:100%;height:100%;opacity:0;transition:opacity .8s}.ready #view{opacity:1}
+main{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:18px;padding:clamp(20px,5vw,64px);background:linear-gradient(90deg,rgba(18,19,21,.88),rgba(18,19,21,.35) 55%,rgba(18,19,21,0));max-height:100%;overflow:auto}.vr main{display:none}
+h1{font-size:clamp(46px,10vw,112px);font-weight:800;letter-spacing:-.045em;line-height:.9}p{max-width:34em;color:#c9ccd0}
+button{align-self:flex-start;border:0;border-radius:12px;background:#ff6b2c;color:#17181a;font:700 21px/1 inherit;font-family:inherit;padding:20px 38px;cursor:pointer}button:hover{background:#ff8349}button:focus-visible{outline:3px solid #fff;outline-offset:3px}button:disabled{background:#3a3e44;color:#9da3aa;cursor:default}
+#load{width:min(320px,70vw);height:4px;border-radius:2px;background:#33373c;overflow:hidden}#bar{height:100%;width:0;background:#ff6b2c;transition:width .2s}.ready #load{display:none}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;font-size:15px;max-width:44em}dt{color:#9da3aa}#error{color:#ff9a7a}[hidden]{display:none!important}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<main>
+<h1>DISTRICT</h1>
+<p>Six weapons, a wall of attachments and a range to try them on.</p>
+<div id="load"><div id="bar"></div></div>
+<button id="enter" disabled>Loading</button>
+<p id="note" hidden>Open this page in your VR headset's browser to play.</p>
+<p id="error" hidden></p>
+<dl><dt>Grip</dt><dd>Pick up and hold. Use your other hand to steady, reload or work the bolt</dd><dt>Trigger</dt><dd>Fire</dd><dt>A or X</dt><dd>Drop the magazine, or open the cylinder</dd><dt>B or Y</dt><dd>Close the slide, change fire mode or cock. With an empty hand: the menu</dd><dt>Belt</dt><dd>Fresh ammo in front, holsters at your hips and over your shoulders</dd><dt>Sticks</dt><dd>Left walks, right turns. Press for the light or laser</dd></dl>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
