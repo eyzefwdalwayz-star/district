@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Item } from './item.js';
 import { ATTACHMENTS, fits } from './defs.js';
 import { clamp, ease } from '../core/spring.js';
+import { thaw } from './still.js';
 
 const V = new THREE.Vector3(), W = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), N = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1);
 const SIDE = new THREE.Euler(0, 0, Math.PI / 2), NONE = new THREE.Euler(), HP = new THREE.Vector3(), HQ = new THREE.Quaternion(), NQ = new THREE.Quaternion();
@@ -13,7 +14,7 @@ export class Attachment extends Item {
     this.handle('main', game.assets.grips[kind].main, { reach: .075, bias: -.012, ok: () => !this.weapon || (this.weapon.held && kind !== 'foregrip') });
     if (kind === 'reddot') this.parts.lens.material = dotGlass(); if (kind === 'scope') this.lens = scopeGlass(this); this.loose({ scope: .6, suppressor: .45 }[kind] ?? .2);
   }
-  attach(w, mount) { this.weapon = w; this.mount = mount; w.on[mount] = this; this.near = null; this.park({ at: w.root, pose: mountPose(w, mount) }); w.dirty = true; if (this.kind === 'foregrip') w.setGrip2(this); this.click('snap-on'); this.game.restock(this.kind); }
+  attach(w, mount) { thaw(w); w.hung = 0; this.weapon = w; this.mount = mount; w.on[mount] = this; this.near = null; this.park({ at: w.root, pose: mountPose(w, mount) }); w.dirty = true; if (this.kind === 'foregrip') w.setGrip2(this); this.click('snap-on'); this.game.restock(this.kind); }
   detach() { const w = this.weapon; if (!w) return; delete w.on[this.mount]; w.dirty = true; this.weapon = null; if (this.kind === 'foregrip') w.setGrip2(null); this.click('snap-off'); this.unpark(); }
   click(name) { this.game.sound.play(name, V.setFromMatrixPosition(this.root.matrixWorld), .7); }
   /** while it is on a weapon, taking hold does nothing yet: it comes off after a 4 cm pull */

@@ -15,6 +15,6 @@ A phase starts only when the one before it is finished and good.
 11. Day and night, weather, events
 
 ## Phase 1
-Done: six weapons, two-handed holding, all four ways of loading, magazines, shells and loader, belt and holsters, six attachments, recoil, sounds, targets, menu.
+Done: a full body with arms that follow your hands, six weapons, two-handed holding, all four ways of loading, magazines, shells and loader, belt and holsters, six attachments, recoil, sounds, targets, menu.
 
 Next: tuning the feel in a real headset, a frame-rate check on a real headset.

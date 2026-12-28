@@ -12,7 +12,7 @@ const PTS = []; // {b: bone, p: in bone space, f: finger 0..4 or -1 palm, s: seg
 {
   const pos = attr.position, nor = attr.normal, si = attr.skinIndex, sw = attr.skinWeight, by = new Map(), v = V(), n = V(), up = V();
   for (let i = 0; i < pos.length / 3; i++) {
-    let k = 0; for (let j = 1; j < 4; j++) if (sw[i * 4 + j] > sw[i * 4 + k]) k = j; const b = si[i * 4 + k], nm = rig.names[b]; v.fromArray(pos, i * 3); if (v.z > .004) continue; 
+    let k = 0; for (let j = 1; j < 4; j++) if (sw[i * 4 + j] > sw[i * 4 + k]) k = j; const b = si[i * 4 + k], nm = rig.names[b]; v.fromArray(pos, i * 3); if (v.z > .004 || !nm) continue;
     n.set(nor[i * 4], nor[i * 4 + 1], nor[i * 4 + 2]).normalize(); up.setFromMatrixColumn(rig.bind[b], 1); const u = n.dot(up);
     const finger = ['thumb', 'index', 'middle', 'ring', 'pinky'].findIndex(f => nm.startsWith(f)), palm = finger < 0 || (finger > 0 && nm.endsWith('metacarpal')) || nm === 'thumb-metacarpal', key = nm === 'thumb-metacarpal' ? 'web' : palm ? 'palm' : nm.replace('-tip', '-phalanx-distal');
     if (!by.has(key)) by.set(key, []); const inf = [0, 1, 2, 3].filter(j => sw[i * 4 + j] > 20 && si[i * 4 + j] < rig.count), tw = inf.reduce((a, j) => a + sw[i * 4 + j], 0); by.get(key).push({ b, k: inf.map(j => [si[i * 4 + j], sw[i * 4 + j] / tw, v.clone().applyMatrix4(rig.inv[si[i * 4 + j]])]), u, w: v.clone(), f: palm ? (nm === 'thumb-metacarpal' ? -2 : -1) : finger });
@@ -48,7 +48,7 @@ class Field {
 const tv = V(), sv = V(), M = new THREE.Matrix4();
 function sample(F, root_, pts) { for (const q of pts) { tv.set(0, 0, 0); for (const [b, w, p] of q.k) tv.addScaledVector(sv.copy(p).applyMatrix4(J[b]), w); tv.applyMatrix4(root_); q.d = F.at(tv.x, tv.y, tv.z); } }
 const low = pts => { let m = 1; for (const q of pts) if (q.d < m) m = q.d; return m; };
-const SINK = .0014; // gloves give a little
+const SINK = .0014; // skin gives a little
 
 /** close one finger until every part of it touches */
 function closeFinger(F, R, pose, f, spec) {
@@ -102,7 +102,7 @@ function fit(F, base, spec, tries, seed) {
 function guess(g) { const w = ([f, h, x = 0]) => V(x / 1000, h / 1000, -f / 1000), fd = w(g.fingers).normalize(), pn = w(g.palm).normalize(), z = fd.clone().negate(), y = pn.clone().negate().addScaledVector(z, pn.dot(z)).normalize(), x = y.clone().cross(z); return { c: w(g.at), q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)) }; }
 
 /** the skin of a posed hand as triangles in weapon space, for the hand that wraps over another hand */
-function handSoup(rt, pose, m) { const K = rig.solve(pose, rig.matrices()).map((k, i) => k.clone().multiply(rig.inv[i])), out = [], v = V(), a = V(), { position: p, skinIndex: si, skinWeight: sw, index } = attr, n = loadHand().parts[0][2] * 3; for (let i = 0; i < n; i++) { const k = index[m && i % 3 ? (i % 3 === 1 ? i + 1 : i - 1) : i]; a.set(0, 0, 0); for (let j = 0; j < 4; j++) if (sw[k * 4 + j]) a.addScaledVector(v.fromArray(p, k * 3).applyMatrix4(K[si[k * 4 + j]]), sw[k * 4 + j] / 255); a.applyMatrix4(rt); out.push(m ? -a.x : a.x, a.y, a.z); } return out; }
+function handSoup(rt, pose, m) { const K = rig.solve(pose, rig.matrices()).map((k, i) => k.clone().multiply(rig.inv[i])), out = [], v = V(), a = V(), { position: p, skinIndex: si, skinWeight: sw, index } = attr, n = index.length; K.push(new THREE.Matrix4()); for (let i = 0; i < n; i++) { const k = index[m && i % 3 ? (i % 3 === 1 ? i + 1 : i - 1) : i]; a.set(0, 0, 0); for (let j = 0; j < 4; j++) if (sw[k * 4 + j]) a.addScaledVector(v.fromArray(p, k * 3).applyMatrix4(K[si[k * 4 + j]]), sw[k * 4 + j] / 255); a.applyMatrix4(rt); out.push(m ? -a.x : a.x, a.y, a.z); } return out; }
 
 async function work([model, name, side]) {
   const left = side === 'L', g0 = GRIPS[model][name], g = left && g0.left ? { ...g0, ...g0.left } : g0, t0 = Date.now(), spec = { ...g }, m = left; let geo = soup(await loadModel(g.model ?? model), { skip: g.skip, only: g.only }); if (g.only?.includes('mag')) geo = outside(geo);

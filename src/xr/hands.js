@@ -39,7 +39,7 @@ export class Hand {
     if (this.blend < 1) { this.blend = Math.min(1, this.blend + dt / .13); const k = 1 - smooth(0, 1, this.blend); T.multiply(M.compose(V.copy(this.dp).multiplyScalar(k), Q.copy(I).slerp(this.dq, k), ONE)); } this.shown.copy(T); T.decompose(m.root.position, m.root.quaternion, S);
     if (it) { const g = this.h.grips[K(this.side)]; pose.set(g.f); if (g.trig) { const t = i.trigger, v = clamp(t.v), a = t.touch || v > .02 ? (v > .02 ? lerp4(g.trig.on, g.trig.pull, v) : g.trig.on) : g.trig.rest; for (let k = 0; k < 4; k++) pose[4 + k] = a[k]; } m.toPose(pose, 26); }
     else { const f = i.grip.v, point = !i.trigger.touch && i.trigger.v < .05 && (f > .4 || this.busy); lerpPose(POSES.relaxed, point ? POSES.point : POSES.fist, point ? Math.max(f, this.busy ? 1 : 0) : Math.max(f, i.trigger.v * .5), pose); if (this.near?.grips && f < .3) lerpPose(pose, this.near.grips[K(this.side)].f, .4, pose); m.toPose(pose, 18); }
-    m.update(dt); m.root.updateMatrixWorld(true); m.reach(this.game.body.shoulder(this.side, V), this.game.body.pole(this.side, W));
+    m.update(dt); m.root.updateMatrixWorld(true);
   }
 }
 const L4 = [0, 0, 0, 0], lerp4 = (a, b, t) => { for (let i = 0; i < 4; i++) L4[i] = a[i] + (b[i] - a[i]) * t; return L4; };

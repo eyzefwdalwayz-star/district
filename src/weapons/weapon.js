@@ -5,6 +5,7 @@ import { Item } from './item.js';
 import { WEAPONS } from './defs.js';
 import { Spring, ease, clamp, smooth } from '../core/spring.js';
 import { settings } from '../core/settings.js';
+import { freeze, thaw } from './still.js';
 
 const V = new THREE.Vector3(), W = new THREE.Vector3(), U = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), R = new THREE.Quaternion(), M = new THREE.Matrix4(), N = new THREE.Matrix4(), E = new THREE.Euler(), ZAX = new THREE.Vector3(0, 0, 1), ONE = new THREE.Vector3(1, 1, 1);
 const FEED = .9, SHUT = .08;                                    // how far back a bolt must come to feed, how far forward to close
@@ -22,6 +23,8 @@ export class Weapon extends Item {
     if (d.action === 'revolver') this.wheel();
     if (P.cover) this.cover = 0; this.sights = 0; this.loose(d.mass, { slices: 5 }); this.reload(); this.dirty = true; this.root.updateMatrixWorld(true); this.settle();
   }
+  unpark() { thaw(this); super.unpark(); }
+  park(s) { thaw(this); this.hung = 0; super.park(s); }
   /** a foregrip gives the front hand a second place to hold */
   setGrip2(a) { const o = this.hand('grip2') ?? (a && this.hand('fore')); if (o) o.drop(true); delete this.handles.grip2; if (!a) return; const h = this.handle('grip2', this.game.assets.grips.foregrip.main, { reach: .13 }), p = a.root.position, T = new THREE.Matrix4().makeTranslation(p.x, p.y, p.z); for (const s of ['left', 'right']) { h.m[s].premultiply(T); h.palm[s].applyMatrix4(T); h.frame[s].premultiply(T); } }
   /** let go near a holster or its place on the wall and it goes there */
@@ -34,7 +37,7 @@ export class Weapon extends Item {
   // ---------- rounds
   /** full and ready, as it hangs on the wall: magazine in, nothing in the chamber */
   reload() {
-    const d = this.def; if (d.well) { if (!this.mag) { const m = this.game.newMag(this.id); this.seat(m, true); } this.mag.fill(); } else if (d.action === 'pump') { this.tube = d.cap; this.showSaddle(4); } else if (d.action === 'revolver') { this.wheelRounds.fill('live'); this.showWheel(); }
+    const d = this.def; thaw(this); this.hung = 0; if (d.well) { if (!this.mag) { const m = this.game.newMag(this.id); this.seat(m, true); } this.mag.fill(); } else if (d.action === 'pump') { this.tube = d.cap; this.showSaddle(4); } else if (d.action === 'revolver') { this.wheelRounds.fill('live'); this.showWheel(); }
   }
   count() { return this.def.action === 'revolver' ? this.wheelRounds.filter(r => r === 'live').length : (this.mag?.count ?? this.tube ?? 0) + (this.chamber === 'live' ? 1 : 0); }
   seat(mag, quiet) { this.mag = mag; mag.weapon = this; mag.park({ at: this.root, pose: new THREE.Matrix4() }); if (!quiet) { this.snd('magin-' + this.def.sound, .75); this.buzz(.5, 28); } }
@@ -157,7 +160,7 @@ export class Weapon extends Item {
       if (this.at.butt) { V.copy(this.at.butt).applyMatrix4(this.root.matrixWorld); this.shouldered = this.game.body.shoulderDistance(V) < .2; }
       this.buttons(); this.trigger(dt);
     } else if (this.trig) { this.trig = 0; this.dirty = true; }
-    this.carrier(dt); this.animate(dt);
+    if (this.still) return; this.carrier(dt); this.animate(dt); if (this.parked && (this.hung += dt) > .4 && !this.dirty) freeze(this);
   }
   animate(dt) {
     const P = this.parts, d = this.def; let go = this.dirty; const near = (k, goal, rate) => { if (this[k] === goal) return; this[k] += (goal - this[k]) * ease(rate, dt); if (Math.abs(this[k] - goal) < .002) this[k] = goal; go = true; };

@@ -29,7 +29,7 @@ const T=window.T={THREE,
  async calibrate(){for(const s of['left','right']){T.want[s]={p:new THREE.Vector3(s==='left'?-.2:.2,1.2,-.3),q:new THREE.Quaternion()};T.put(s);}await T.frames(3);for(const s of['left','right']){const i=G.hands[s].input,c=xr.controllers[s];const cq=new THREE.Quaternion(c.quaternion.x,c.quaternion.y,c.quaternion.z,c.quaternion.w),cp=new THREE.Vector3(c.position.x,c.position.y,c.position.z);const iq=G.rig.quaternion.clone().invert().multiply(i.quat),ip=G.rig.worldToLocal(i.pos.clone());T.off[s]={q:iq.clone().invert().multiply(cq),p:cp.clone().sub(ip).applyQuaternion(cq.clone().invert())};T.put(s);}await T.frames(3);},
  /* glide a hand to a place */
  async move(side,p,q,s=.2){const a=T.want[side],p0=a.p.clone(),q0=a.q.clone();T.at(side,p,q);const p1=T.want[side].p.clone(),q1=T.want[side].q.clone(),t0=G.time;for(;;){const u=Math.min(1,(G.time-t0)/s);T.want[side]={p:p0.clone().lerp(p1,u),q:q0.clone().slerp(q1,u)};T.put(side);await T.frames(1);if(u>=1)break;}await T.frames(2);},
- async grab(side,h){const f=T.frame(h,side);await T.move(side,f.p,f.q);T.btn(side,'squeeze',1);await T.step(.25);return G.hands[side].held;},
+ async grab(side,h){if(G.hands[side].held){T.btn(side,'squeeze',0);await T.frames(3);}const f=T.frame(h,side);await T.move(side,f.p,f.q);T.btn(side,'squeeze',1);await T.step(.25);return G.hands[side].held;},
  async press(side,id,s=.08){T.btn(side,id,1);await T.step(s);T.btn(side,id,0);await T.step(.05);},
  item:(kind,id)=>[...G.items].find(i=>i.kind===kind&&(!id||i.id===id)),
 };`;

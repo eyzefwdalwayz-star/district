@@ -19,6 +19,8 @@ Plain ES modules and three.js, no build step. `src/main.js` makes everything and
 5. Effects, then the visible hands go where the held thing says, then the menu and the picture.
 
 ## Holding things
+The body you see (`src/xr/avatar.js`) stands under the head, and its arms reach whatever the hands are doing. The hand carries its own piece of wrist, so the join with the arm lies where nothing bends. After changing `tools/source/body.*`, run `tools/bake-body.mjs` first and `tools/bake-hands.py` second.
+
 Grips are fitted offline and stored in `assets/grips.json`: for each model and grip, where the hand goes and how each finger bends. A weapon's main grip points exactly where the controller points. With a second hand on it, the line between the hands aims and the main hand decides the roll. The visible hand is always placed from the weapon, so it can't float off it.
 
 `node tools/check-grips.mjs` fails if a finger passes through what it holds.

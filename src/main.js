@@ -8,7 +8,8 @@ import { Sound } from './audio/sound.js';
 import { Fx } from './fx/fx.js';
 import { studioEnv } from './range/studio.js';
 import { Range, HALL } from './range/range.js';
-import { loadHandData } from './xr/hand-model.js';
+import { loadHandData, loadSkinned } from './xr/hand-model.js';
+import { Avatar } from './xr/avatar.js';
 import { Hand } from './xr/hands.js';
 import { Body } from './xr/body.js';
 import { setFree } from './xr/frames.js';
@@ -17,6 +18,7 @@ import { Magazine, Shell, Loader } from './weapons/ammo.js';
 import { Attachment, Lights, scopeView } from './weapons/attachment.js';
 import { ORDER, ATTACHMENTS } from './weapons/defs.js';
 import { Panel } from './ui/panel.js';
+import { stillReady } from './weapons/still.js';
 
 const V = new THREE.Vector3(), W = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), $ = id => document.getElementById(id);
 // where each weapon hangs on the wall: height, and how far along
@@ -27,9 +29,9 @@ async function start() {
   const renderer = game.renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.shadowMap.enabled = settings.shadows; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor'); renderer.xr.setFoveation(.6);
   const scene = game.scene = new THREE.Scene(); scene.background = new THREE.Color('#8b8f94'); const cam = game.camera = new THREE.PerspectiveCamera(70, 1, .03, 90), rig = game.rig = new THREE.Group(); rig.add(cam); scene.add(rig); cam.position.set(0, 1.65, 0);
   const names = [...ORDER, 'shell', 'loader', ...Object.keys(ATTACHMENTS)]; let done = 0; const step = () => { $('bar').style.width = Math.round(++done / (names.length + 3) * 100) + '%'; };
-  game.assets = new Assets('assets/'); game.sound = new Sound('assets/'); const [, hand, physics] = await Promise.all([game.assets.load(names, step), loadHandData('assets/').then(d => (step(), d)), Physics.create().then(p => (step(), p)), game.sound.load().then(step)]); game.physics = physics;
-  scene.environment = studioEnv(renderer); const sun = game.sun = new THREE.DirectionalLight('#fff6ea', 2.1); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -2.6, near: .5, far: 8 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .012; sun.shadow.radius = 3; scene.add(sun, sun.target);
-  game.fx = new Fx(scene, game.sound); game.range = new Range(scene, physics, game.sound, game.fx, renderer); setFree(game.assets.grips, game.assets.make('pistol').at.grip); game.body = new Body(game); for (const s of ['left', 'right']) game.hands[s] = new Hand(game, s, hand); game.lights = new Lights(game); game.panel = new Panel(game); game.panel.place(V.set(1.12, 1.4, -.55).clone(), W.set(0, 1.55, 0).clone());
+  game.assets = new Assets('assets/'); game.sound = new Sound('assets/'); const [, hand, physics, , me] = await Promise.all([game.assets.load(names, step), loadHandData('assets/').then(d => (step(), d)), Physics.create().then(p => (step(), p)), game.sound.load().then(step), loadSkinned('assets/', 'body')]); game.physics = physics;
+  await stillReady; scene.environment = studioEnv(renderer); const sun = game.sun = new THREE.DirectionalLight('#fff6ea', 2.1); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -2.6, near: .5, far: 8 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .012; sun.shadow.radius = 3; scene.add(sun, sun.target);
+  game.fx = new Fx(scene, game.sound); game.range = new Range(scene, physics, game.sound, game.fx, renderer); setFree(game.assets.grips, game.assets.make('pistol').at.grip); game.body = new Body(game); for (const s of ['left', 'right']) game.hands[s] = new Hand(game, s, hand); game.avatar = new Avatar(game, me); game.lights = new Lights(game); game.panel = new Panel(game); game.panel.place(V.set(1.12, 1.4, -.55).clone(), W.set(0, 1.55, 0).clone());
   physics.onImpact = (L, v) => { if (game.time - (L.quiet ?? -1) < .12) return; L.quiet = game.time; const at = L.body.translation(); game.sound.play(L.kind === 'can' ? 'hit-can' : L.kind === 'wood' ? 'hit-wood' : 'drop', at, Math.min(.6, v * .12), L.item?.kind === 'mag' ? 1.25 : 1, 1.2); };
   Object.assign(game, tools); for (const id of ORDER) game.stock(id); for (const k in SHELF) game.restock(k); onSetting((k, v) => { if (k === 'shadows') { renderer.shadowMap.enabled = v; sun.castShadow = v; scene.traverse(o => { if (o.isMesh) for (const m of [o.material].flat()) m.needsUpdate = true; }); } }); sun.castShadow = settings.shadows;
   addEventListener('resize', size); size(); await renderer.compileAsync(scene, cam); renderer.setAnimationLoop(frame); game.ready = true; document.body.classList.add('ready'); entry(renderer);
@@ -76,7 +78,7 @@ function frame(t, xf) {
     const p = xf.getViewerPose(ref); if (p) game.headL.fromArray(p.transform.matrix); game.headM.multiplyMatrices(rig.matrixWorld, game.headL); body.head.setFromMatrixPosition(game.headM); walk(real); const src = {}; for (const s of ses.inputSources) src[s.handedness] = s; for (const s of ['left', 'right']) hands[s].input.read(xf, ref, src[s], rig);
   } else { attract(t); game.headL.copy(camera.matrix); game.headM.copy(camera.matrixWorld); }
   body.update(game.headM, real); game.sound.listen(game.headM); for (const s of ['right', 'left']) hands[s].think(real); for (const s of ['left', 'right']) if (!hands[s].held && hands[s].input.b.hit) game.panel.toggle();
-  game.physics.step(dt); for (const i of game.items) if (i.kind === 'weapon') i.update(dt); for (const i of [...game.items]) if (i.kind !== 'weapon') i.update(dt); game.range.update(dt); tidy(real); game.fx.update(dt); game.lights.update(real); for (const s of ['left', 'right']) hands[s].show(real); game.panel.update(real);
+  game.physics.step(dt); for (const i of game.items) if (i.kind === 'weapon') i.update(dt); for (const i of [...game.items]) if (i.kind !== 'weapon') i.update(dt); game.range.update(dt); tidy(real); game.fx.update(dt); game.lights.update(real); for (const s of ['left', 'right']) hands[s].show(real); game.avatar.update(real, !!ses); if (ses) body.wear(game.avatar.belt); game.panel.update(real);
   game.sun.position.set(body.head.x + 1.1, 5.6, body.head.z + .9); game.sun.target.position.set(body.head.x, .6, body.head.z - .5); game.sun.target.updateMatrixWorld(); scopeView(game, renderer, scene); body.belt.visible = !!ses; game.info = { calls: 0, tris: 0 }; renderer.info.autoReset = false; renderer.info.reset(); renderer.render(scene, camera); game.info.calls = renderer.info.render.calls; game.info.tris = renderer.info.render.triangles; game.frames = (game.frames ?? 0) + 1;
 }
 /** before you put the headset on: a slow look at the wall */
