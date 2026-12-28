@@ -1,0 +1,17 @@
+{
+  "name": "district",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DISTRICT: a VR game in the browser. Phase 1, the weapon range.",
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node tools/test/run.mjs",
+    "grips": "node tools/bake-grips.mjs"
+  },
+  "devDependencies": {
+    "iwer": "2.10.0",
+    "three": "0.188.0",
+    "three-mesh-bvh": "^0.9.0"
+  }
+}

@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf8><style>body{margin:0}</style><script type="importmap">{"imports":{"three":"../../vendor/three/three.module.js"}}</script>
+<script type=module>
+import * as THREE from 'three';import{GLTFLoader}from'../../vendor/three/loaders/GLTFLoader.js';import{prepWeaponMesh}from'../../src/weapons/material.js';import{studioEnv}from'../../src/range/studio.js';import{HandModel,loadHandData}from'../../src/xr/hand-model.js';
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.15;
+const s=new THREE.Scene();s.background=new THREE.Color('#9ba0a6');s.environment=studioEnv(r);const d=new THREE.DirectionalLight('#fff2e0',1.8);d.position.set(1.5,3,1);s.add(d);
+const c=new THREE.PerspectiveCamera(26,innerWidth/innerHeight,.01,20),D=await loadHandData('../../assets/'),GR=await(await fetch('../../assets/grips.json')).json();
+const H={R:new HandModel(D,'right'),L:new HandModel(D,'left')};s.add(H.R.root,H.L.root);let G=null;const cache={};
+window.setup=async(model,spec,only)=>{/* spec: {R:'main',L:'fore',trig:'on'} */if(G)s.remove(G);G=cache[model]??=(await new GLTFLoader().loadAsync('../../assets/models/'+model+'.glb')).scene;G.traverse(o=>o.isMesh&&!o.geometry.attributes.aDat&&prepWeaponMesh(o));G.traverse(o=>{if(o.isMesh)o.visible=!only||only.includes(o.name)});s.add(G);
+ for(const k of['R','L']){const h=H[k],n=spec[k];h.root.visible=!!n;if(!n)continue;const g=GR[model][n][k];if(!g){h.root.visible=false;continue}h.place(g);const p=[...g.f];if(g.trig)for(let i=0;i<4;i++)p[4+i]=g.trig[spec.trig||'on'][i];h.setPose(p);h.root.updateMatrixWorld(true);h.reach(new THREE.Vector3(k==='R'?.17:-.17,-.22,.42),new THREE.Vector3(k==='R'?.5:-.5,-1,.1))}};
+window.shot=(at,dir,dist)=>{const m=new THREE.Vector3(at[2]/1000,at[1]/1000,-at[0]/1000);c.position.copy(m).addScaledVector(new THREE.Vector3(...dir).normalize(),dist);c.lookAt(m);r.render(s,c)};window.ok=1;
+</script>

@@ -1,0 +1,55 @@
+// Where each thing is held, as a rough guess for the grip tool. Everything in the model's side view, mm: [forward, up, right].
+// at = middle of the palm, fingers = the way the fingers point, palm = the way the palm faces. Written for a right hand.
+// The left hand uses the same guess on the mirrored model; `left` changes it for things that sit on one side only.
+const main = (at, tilt, trigger, rest, more = {}) => { const t = tilt * Math.PI / 180, y = .42; return { at, fingers: [Math.cos(t) * Math.cos(y), -Math.sin(t) * Math.cos(y), Math.sin(y)], palm: [Math.sin(y), 0, -Math.cos(y)], trigger, rest, skip: ['rounds', 'trigger', 'cover'], ...more }; };
+// under a fore-end: the palm looks up, fingers go across to the far side and round it
+const under = (at, more = {}) => ({ at, fingers: [.35, .25, -1], palm: [0, 1, 0], reach: 95, start: { 0: [-.3, 0, 0] }, ...more });
+// a magazine or a tube held from below or behind
+const fist = (at, more = {}) => ({ at, fingers: [1, 0, .3], palm: [.25, 0, -1], ...more });
+
+const tuck = { 3: [1.0, 1.25, .5], 4: [1.05, 1.3, .5] }; // ring and little finger start folded into the palm
+
+export const GRIPS = {
+  pistol: {
+    main: main([-22, -50, 15], 17, [48, -22, 2], [52, -4, 15]),
+    support: { at: [2, -46, 30], fingers: [.75, -.35, -.55], palm: [-.1, .1, -1], over: 'main', wrap: [.5, .8, .8, .8, .6], skip: ['rounds'], stay: .5, touch: [[0, [48, -5, 13], 2.5]] },
+    slide: { at: [-22, 34, 4], fingers: [.1, .05, -1], palm: [0, -1, 0], reach: 90, wrap: [1, 1, 1, .6, .2], palmW: 0, only: ['slide', 'barrel'], stay: .5 },
+    mag: { at: [-36, -108, 9], fingers: [.72, .62, .1], palm: [-.1, .6, -.8], only: ['mag'], wrap: [1, 1, 1, .7, .4], stay: 1.4, touch: [[1, [2, -62, 0], 1.5]] },
+  },
+  revolver: {
+    main: main([-44, -68, 18], 17, [44, -58, 2], [48, -34, 11], { stay: 2 }),
+    support: { at: [-20, -66, 32], fingers: [.75, -.35, -.55], palm: [-.1, .1, -1], over: 'main', wrap: [.5, .8, .8, .8, .6], stay: .5, skip: ['ejector'], touch: [[0, [2, -14, 10], 2.5]] },
+  },
+  loader: { main: { at: [-104, -22, 14], fingers: [1, .25, -.1], palm: [.2, .75, -.6], reach: 125, wrap: [.6, 1, 1, .5, .3], palmW: 0, loose: 1, start: tuck, stay: .35, touch: [[0, [-47, 7, -7], 3], [1, [-47, 4, 10], 3], [2, [-47, -8, 7], 2]] } },
+  smg: {
+    main: main([-44, -78, 17], 20, [25, -56, 2], [32, -28, 16]),
+    fore: { at: [150, -62, 17], fingers: [1, -.05, -.5], palm: [-.5, 0, -1], stay: 2, skip: ['mag'] },
+    charge: { at: [70, 40, -12], fingers: [.75, -.1, -.7], palm: [.2, -1, 0], reach: 95, wrap: [.5, 1.3, 1.1, .5, .2], touch: [[1, [116, 10, -28], 2], [2, [116, 4, -30], 1.2]], stay: .4,
+      left: { at: [70, 12, 44], fingers: [.9, .1, -.3], palm: [.4, .1, -.9], touch: [[1, [116, 11, 27], 3, [-1, 0, 0]], [0, [103, 10, 27], 1.5]], stay: .35 } },
+    mag: { at: [70, -152, 14], fingers: [1, .1, -.35], palm: [-.35, 0, -1], only: ['mag'], stay: 1.6, bottom: -196 },
+  },
+  carbine: {
+    main: main([-42, -82, 17], 20, [26, -58, 2], [34, -32, 14]),
+    fore: under([232, -26, 0], { skip: ['mag'] }),
+    charge: { at: [-104, 22, 44], fingers: [.75, -.25, -.6], palm: [-.4, -.75, -.45], reach: 100, palmW: 0, loose: 1, start: tuck, wrap: [.5, 1.3, .8, .2, .1], touch: [[1, [-57, 15, 17], 3, [-1, 0, 0]], [0, [-71, 15, 19], 2.5, [1, 0, 0]]], stay: .35 },
+    mag: { at: [90, -112, 15], fingers: [1, .08, -.35], palm: [-.35, 0, -1], only: ['mag'], stay: 1.6, bottom: -172, touch: [[0, [84, -78, 11], 2]] },
+  },
+  shotgun: {
+    main: main([-60, -80, 18], 17, [25, -52, 2], [36, -24, 17]),
+    fore: under([290, -52, 0]),
+  },
+  shell: { main: { at: [-72, -24, 12], fingers: [1, .3, -.1], palm: [.2, .75, -.6], reach: 125, wrap: [.6, 1, 1, .5, .3], palmW: 0, loose: 1, start: tuck, stay: .35, touch: [[0, [-16, 8, -7], 3], [1, [-14, 5, 10], 3], [2, [-16, -9, 6], 2]] } },
+  rifle: {
+    main: main([-100, -72, 18], 22, [-13, -62, 2], [6, -26, 21]),
+    fore: under([215, -44, 0], { skip: ['mag'] }),
+    bolt: { at: [-82, -30, 80], fingers: [.8, .05, -.6], palm: [.6, .1, -.8], reach: 125, palmW: 0, wrap: [1, 1.3, 1.1, .6, .3], touch: [[1, [-19, -26, 52], 3, [-1, 0, 0]], [0, [-41, -20, 50], 2.5, [1, 0, 0]]], stay: .4,
+      left: { at: [-50, 34, -30], fingers: [.5, -.5, -.9], palm: [.1, -.9, .5], touch: [[1, [-19, -26, -52], 2]] } },
+    mag: { at: [68, -56, 13], fingers: [1, .08, -.35], palm: [-.35, 0, -1], only: ['mag'], stay: 1.6, bottom: -92 },
+  },
+  reddot: { main: { at: [0, 54, 6], fingers: [.2, -.1, -1], palm: [0, -1, 0], stay: .5 } },
+  scope: { main: { at: [52, 62, 6], fingers: [.15, 0, -1], palm: [0, -1, 0], stay: .5 } },
+  suppressor: { main: { at: [108, 21, 4], fingers: [.15, -.05, -1], palm: [0, -1, 0], stay: .5 } },
+  flashlight: { main: { at: [-4, -42, 0], fingers: [.15, .1, -1], palm: [0, 1, 0], stay: .5 } },
+  laser: { main: { at: [0, -30, 0], fingers: [.15, .1, -1], palm: [0, 1, 0], stay: .5 } },
+  foregrip: { main: { at: [-6, -50, 18], fingers: [1, 0, .35], palm: [.3, 0, -1], stay: .8 } },
+};

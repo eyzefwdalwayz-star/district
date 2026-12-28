@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;background:#888}</style><script type="importmap">{"imports":{"three":"../../vendor/three/three.module.js"}}</script>
+<script type=module>
+import * as THREE from 'three';import{GLTFLoader}from'../../vendor/three/loaders/GLTFLoader.js';import{prepWeaponMesh}from'../../src/weapons/material.js';import{studioEnv}from'../../src/range/studio.js';
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;
+const s=new THREE.Scene();s.background=new THREE.Color('#8d9196');s.environment=studioEnv(r);const d=new THREE.DirectionalLight('#fff2e0',1.6);d.position.set(1.5,3,1);s.add(d);
+const c=new THREE.PerspectiveCamera(28,innerWidth/innerHeight,.01,20);let G=null;
+window.load=async n=>{if(G)s.remove(G);const g=await new GLTFLoader().loadAsync('../../assets/models/'+n+'.glb');G=g.scene;G.traverse(o=>o.isMesh&&prepWeaponMesh(o));s.add(G);const b=new THREE.Box3().setFromObject(G);window.B=[b.min.toArray(),b.max.toArray()];return r.info.programs?.length};
+window.pose=o=>{G.traverse(m=>{const p=o[m.name];if(p){if(p.p)m.position.add(new THREE.Vector3(...p.p));if(p.r)m.rotation.set(...p.r);if(p.v===0)m.visible=false}})};
+window.shot=(dir,dist,at)=>{const b=new THREE.Box3().setFromObject(G),m=at?new THREE.Vector3(...at):b.getCenter(new THREE.Vector3()),z=b.getSize(new THREE.Vector3()).length();c.position.copy(m).addScaledVector(new THREE.Vector3(...dir).normalize(),dist?dist:z*1.55);c.lookAt(m);r.render(s,c);return r.info.render.triangles};window.ok=1;
+</script>
