@@ -60,7 +60,7 @@ joints = [dict(name=names[i], m=[round(float(x), 6) for x in BM[i].T.ravel()]) f
 # the wrist: the hand grows its own piece of forearm, shaped and coloured like the arm it meets (wrist.json comes from bake-body.mjs), and bends in between
 f = ss(-.018, .012, P[:, 2]); Wd = np.hstack([Wd * (1 - f)[:, None], f[:, None]]); WJ = json.load(open(R + '/tools/source/wrist.json')); rz = np.array([r['z'] for r in WJ['rings']]); rv = np.array([r['v'] for r in WJ['rings']])
 def arm(th, z):
-    a = ((th + np.pi) / (2 * np.pi) * 48) % 48; i = int(a); u = a - i; q = rv[:, i % 48] * (1 - u) + rv[:, (i + 1) % 48] * u; return np.array([np.interp(z, rz, q[:, c]) for c in range(4)])
+    a = ((th + np.pi) / (2 * np.pi) * 48) % 48; i = int(a); u = a - i; q = rv[:, i % 48] * (1 - u) + rv[:, (i + 1) % 48] * u; return np.array([np.interp(z, rz, q[:, c]) for c in range(7)])
 cut = [t for t in F if min(P[j, 2] for j in t) < .0015]; F = np.array(cut); ed = {}
 for a, b, c in F:
     for x, y in ((a, b), (b, c), (c, a)): ed[(x, y)] = 1
@@ -73,9 +73,11 @@ for q, z in enumerate(steps):
     for i in range(m):
         cur.append(len(P) + i)
     P = np.vstack([P, [[c0[0] + np.cos(th[i]) * (rr[i] + (arm(th[i], zz[i])[0] - rr[i]) * k - inn), c0[1] + np.sin(th[i]) * (rr[i] + (arm(th[i], zz[i])[0] - rr[i]) * k - inn), zz[i]] for i in range(m)]])
-    C = np.vstack([C, [C[lp[i]] + (arm(th[i], zz[i])[1:] - C[lp[i]]) * k for i in range(m)]]); W1 = np.zeros((m, Wd.shape[1])); W1[:, -1] = 1; Wd = np.vstack([Wd, W1]); rough = np.append(rough, [.6] * m); kind = np.append(kind, [2.5] * m)
+    C = np.vstack([C, [C[lp[i]] + (arm(th[i], zz[i])[1:4] - C[lp[i]]) * k for i in range(m)]]); W1 = np.zeros((m, Wd.shape[1])); W1[:, -1] = 1; Wd = np.vstack([Wd, W1]); rough = np.append(rough, [.6] * m); kind = np.append(kind, [2.5] * m)
     F = np.vstack([F, [t for i in range(m) for t in ((prev[(i + 1) % m], prev[i], cur[i]), (prev[(i + 1) % m], cur[i], cur[(i + 1) % m]))]]); prev = cur
 used = np.unique(F); mp = np.full(len(P), -1); mp[used] = np.arange(len(used)); P, C, Wd, rough, kind = P[used], C[used], Wd[used], rough[used], kind[used]; F = mp[F]; N = normals(P, F)
+for i in np.where(P[:, 2] > .02)[0]:      # light must run on over the join: lean toward the arm's own normals
+    a = arm(np.arctan2(P[i, 1], P[i, 0]), P[i, 2])[4:]; k = ss(.02, .052, P[i, 2]); v = N[i] * (1 - k) + a / max(1e-6, np.linalg.norm(a)) * k; N[i] = v / np.linalg.norm(v)
 top = np.argsort(-Wd, 1)[:, :4]; tw = np.take_along_axis(Wd, top, 1); tw /= tw.sum(1, keepdims=True); q = np.round(tw * 255).astype(int); q[:, 0] += 255 - q.sum(1)
 blob = [('position', '<f4', P.astype('<f4')), ('normal', 'i1', np.hstack([np.round(N * 127), np.zeros((len(N), 1))]).astype('i1')), ('tint', 'u1', np.clip(np.round(np.hstack([np.sqrt(np.clip(C, 0, 1)), rough[:, None]]) * 255), 0, 255).astype('u1')), ('kind', 'u1', np.hstack([np.round(kind[:, None] * 100), np.zeros((len(P), 3))]).astype('u1')), ('skinIndex', 'u1', top.astype('u1')), ('skinWeight', 'u1', q.astype('u1')), ('index', '<u2', F.astype('<u2').ravel())]
 out, meta, off = b'', {}, 0
