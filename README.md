@@ -1,0 +1,32 @@
+# DISTRICT
+
+A VR weapon range that runs in the headset's browser. This is phase 1 of the game: the weapon system, on its own, in a plain test hall.
+
+- **Six weapons**, each with its own model, sound, recoil and way of loading: pistol, revolver, submachine gun, carbine, pump shotgun, bolt rifle
+- **Real handling**: two hands, magazines you pull out and push in, shells one at a time, a swing-out cylinder, a bolt you lift and pull
+- **Attachments** that click on and pull off: dot sight, zoom scope, suppressor, flashlight, laser, foregrip
+- **Belt and holsters** on your body, and one menu for weapons, testing and settings
+
+## Play
+
+Open the page in a VR headset's browser and press **Enter VR**.
+
+| Control | Does |
+| --- | --- |
+| Grip | Pick up and hold. The other hand steadies, reloads and works the bolt |
+| Trigger | Fire |
+| A / X | Drop the magazine, or open the cylinder |
+| B / Y | Close the slide, change fire mode, cock. Empty hand: the menu |
+| Left stick | Walk |
+| Right stick | Turn. Up and down zooms a scope |
+| Press a stick | Light and laser on or off |
+
+Fresh ammo is at the front of the belt while the other hand holds a weapon. Holsters are at both hips and over both shoulders.
+
+## Run it here
+
+There is no build step. `npm start` serves the folder; WebXR needs `https` or `localhost`.
+
+`npm test` picks up, loads, fires and reloads every weapon in an emulated headset (needs `npm i`).
+
+More: [how it is built](docs/ARCHITECTURE.md), [adding a weapon](docs/WEAPONS.md), [roadmap](docs/ROADMAP.md).

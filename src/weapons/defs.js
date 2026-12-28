@@ -3,7 +3,7 @@
 export const WEAPONS = {
   pistol: {
     name: 'VESPER P9', type: 'Pistol', action: 'auto', cap: 15, modes: ['semi'], rpm: 420, mass: .85, follow: 70, swing: 60, sound: 'pistol', holster: 'hip',
-    bolt: { part: 'slide', travel: .036, handle: 'slide', stays: true }, cycle: .085, kick: { back: .02, up: .115, side: .018, roll: .05, settle: 4.6, damp: .62 }, support: .6, shoulder: 1,
+    bolt: { part: 'slide', travel: .036, handle: 'slide', stays: true, throw: .036 }, cycle: .085, kick: { back: .02, up: .115, side: .018, roll: .05, settle: 4.6, damp: .62 }, support: .6, shoulder: 1,
     power: .5, spread: .0022, flash: .11, casing: 'small', eject: [1.7, 1.5, .5], well: { axis: [0, -.955, .296], length: .1 }, zero: 15, trigger: .34, mounts: { under: 'rail_under', muzzle: 'muzzle' }, quiet: 'quiet-pistol', buzz: [.65, 55],
   },
   revolver: {

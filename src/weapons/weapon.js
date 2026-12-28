@@ -53,7 +53,9 @@ export class Weapon extends Item {
   carrier(dt) {
     const d = this.def, b = d.bolt; if (!b) return; const pump = d.action === 'pump', manual = pump || d.action === 'bolt', h = pump ? this.hand('fore') : this.hand('action'), was = this.back;
     if (this.cyc >= 0) { // thrown back by a shot
-      this.cyc += dt / d.cycle; const t = this.cyc; this.back = t < .38 ? smooth(0, .38, t) : t < .5 ? 1 : 1 - (t - .5) / .5; if (t >= .4 && this.rear && !manual && b.stays && this.empty()) { this.locked = true; this.back = 1; this.cyc = -1; } else if (t >= 1) { this.back = 0; this.cyc = -1; }
+      this.cyc += dt / d.cycle; if (this.cyc > .44 && !this.rear) this.cyc = .44;                                     // a slow frame may not skip the far end
+      const t = this.cyc; this.back = t < .38 ? smooth(0, .38, t) : t < .5 ? 1 : Math.max(0, 1 - (t - .5) / .5);
+      if (this.rear && b.stays && this.empty()) { this.locked = true; this.back = 1; this.cyc = -1; } else if (t >= 1) { this.back = 0; this.cyc = -1; }
     } else if (h) this.work(h, dt); else { this.ref = null;
       if (this.locked) this.back += (1 - this.back) * ease(30, dt); else if (!manual) { if (this.rear && b.stays && this.empty()) { this.locked = true; } else this.back = Math.max(0, this.back - dt * 15); } else if (d.action === 'bolt' && this.back < .12) { this.back = Math.max(0, this.back - dt * 6); if (this.back === 0) this.lift = Math.max(0, this.lift - dt * 7); }
       else if (pump && this.back < .3) this.back = Math.max(0, this.back - dt * 5); }

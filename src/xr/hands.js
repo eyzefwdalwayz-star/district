@@ -18,7 +18,7 @@ export class Hand {
     const i = this.input; if (!i.on) { if (this.held) this.drop(); return; } palmPoint(M.copy(i.matrix).multiply(FREE[this.side]), this.side, this.palm); const tap = settings.hold === 'tap';
     if (this.held) { this.near = null; if (tap ? i.grip.hit : !i.grip.down) this.letGo(); return; }
     if (i.grip.hit) this.want = .18; else if (!i.grip.down) this.want = 0; else this.want -= dt;                      // a press just before the hand arrives still counts
-    const was = this.near; this.near = this.busy ? null : this.find(); if (this.near && this.near !== was && !i.grip.down) i.buzz(.08, 8); if (this.want > 0 && this.near) { this.want = 0; this.take(this.near); }
+    const was = this.near; this.near = this.find(); if (this.near && this.near !== was && !i.grip.down) i.buzz(.08, 8); if (this.want > 0 && this.near) { this.want = 0; this.take(this.near); }
   }
   find() {
     let best = null, score = 1; const g = this.game; for (const it of g.items) { if (it.gone || it.into || Math.abs(it.root.matrixWorld.elements[12] - this.palm.x) > 1.2) continue; for (const id in it.handles) { const h = it.handles[id]; if (it.holds[this.side] || (it.holds[this.other.side] === h)) continue; if (id === 'main' && it.kind === 'weapon' && it.held && it.hand('main')) continue; if (!h.ok(this.side)) continue;

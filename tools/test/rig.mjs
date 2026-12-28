@@ -7,7 +7,7 @@ export async function rig({ W = 900, H = 900, stub = true, query = '' } = {}) {
   p.on('console', m => /error|warn/.test(m.type()) && !/GL Driver|GPU stall/.test(m.text()) && errs.push(m.text().slice(0, 900))); p.on('pageerror', e => errs.push('ERR ' + e.stack.slice(0, 900)));
   await p.addInitScript({ content: fs.readFileSync(IWER, 'utf8') + `;const I=window.IWER??IWER;window.xr=new I.XRDevice(I.metaQuest3,{stereoEnabled:false});xr.installRuntime({forceInstall:true});xr.ipd=0;` });
   p.setDefaultTimeout(8000); await p.goto(u + '/index.html' + query); await p.waitForFunction(() => window.game?.ready || !document.getElementById('error').hidden, null, { timeout: 60000 }).catch(() => {}); if (errs.length) console.log(errs.splice(0).join('\n'));
-  await p.addScriptTag({ type: 'module', content: LIB }); await p.waitForFunction(() => window.T); if (stub) await p.evaluate(() => T.manual()); await p.click('#enter'); await p.waitForTimeout(400);
+  await p.addScriptTag({ type: 'module', content: LIB }); await p.waitForFunction(() => window.T); if (stub) await p.evaluate(() => T.manual()); await p.evaluate(() => document.getElementById('enter').click()); await p.waitForTimeout(400);
   return { p, errs, run: (f, a) => p.evaluate(f, a), shot: f => p.screenshot({ path: f, type: 'jpeg', quality: 88 }), close: async () => { if (errs.length) console.log('errors:\n' + errs.join('\n')); await b.close(); s.close(); } };
 }
 // In the page. T.step(seconds) advances the game by exact frames, so tests don't depend on how fast this computer draws.

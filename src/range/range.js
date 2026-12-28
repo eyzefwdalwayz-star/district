@@ -12,12 +12,12 @@ function concrete(base, joints) { return canvas(512, 512, (x, w, h) => { x.fillS
 export class Range {
   constructor(scene, physics, sound, fx) {
     this.scene = scene; this.physics = physics; this.sound = sound; this.fx = fx; this.swing = []; this.fallers = []; this.props = []; const { x: X, back: B, far: F, h: H } = HALL, len = B - F, mid = (B + F) / 2;
-    const tex = (t, u, v) => { t = t.clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(u, v); t.needsUpdate = true; return t; }, floorT = concrete('#8b8d90', true), wallT = concrete('#b7b9bb', true);
+    const tex = (t, u, v) => { t = t.clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(u, v); t.needsUpdate = true; return t; }, floorT = concrete('#5c5f63', true), wallT = concrete('#85888c', true);
     const plane = (w, h, mat, p, rx, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(...p); m.rotation.set(rx, ry, 0); m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); return m; };
     const std = o => new THREE.MeshStandardMaterial({ metalness: 0, roughness: .9, envMapIntensity: .8, ...o });
     this.floor = plane(X * 2, len, std({ map: tex(floorT, X, len / 2), roughness: .72 }), [0, 0, mid], -Math.PI / 2, 0); this.floor.receiveShadow = true;
     const wm = std({ map: tex(wallT, len / 2.5, 2) }), wm2 = std({ map: tex(wallT, X * 2 / 2.5, 2) }); plane(len, H, wm, [-X, H / 2, mid], 0, Math.PI / 2); plane(len, H, wm, [X, H / 2, mid], 0, -Math.PI / 2); plane(X * 2, H, wm2, [0, H / 2, F], 0, 0); plane(X * 2, H, wm2, [0, H / 2, B], 0, Math.PI);
-    plane(X * 2, len, std({ color: '#6f7276' }), [0, H, mid], Math.PI / 2, 0);
+    plane(X * 2, len, std({ color: '#5a5d61' }), [0, H, mid], Math.PI / 2, 0);
     physics.box([0, -.25, mid], [X * 2, .5, len], this.solid('wall')); for (const s of [-1, 1]) physics.box([s * (X + .25), H / 2, mid], [.5, H, len], this.solid('wall')); physics.box([0, H / 2, F - .25], [X * 2, H, .5], this.solid('wall')); physics.box([0, H / 2, B + .25], [X * 2, H, .5], this.solid('wall')); physics.box([0, H + .25, mid], [X * 2, .5, len], this.solid('wall'));
     // light strips, distance lines
     const glow = [], L = []; for (let z = B - 2; z > F + 2; z -= 6) for (const x of [-3.2, 3.2]) { const g = new THREE.BoxGeometry(.24, .05, 3.6); g.translate(x, H - .06, z - 1.5); glow.push(g); } scene.add(this.still(new THREE.Mesh(mergeGeometries(glow), new THREE.MeshBasicMaterial({ color: '#fffaf0' }))));
