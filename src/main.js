@@ -37,10 +37,16 @@ async function start() {
   addEventListener('resize', size); size(); await Promise.race([renderer.compileAsync(scene, cam), new Promise(r => setTimeout(r, 6000))]); renderer.setAnimationLoop(frame); game.ready = true; document.body.classList.add('ready'); entry(renderer);
 }
 function size() { const c = game.camera, r = game.renderer; if (r.xr.isPresenting) return; r.setPixelRatio(Math.min(2, devicePixelRatio)); r.setSize(innerWidth, innerHeight, false); c.aspect = innerWidth / innerHeight; c.fov = c.aspect < 1 ? 85 : 62; c.updateProjectionMatrix(); }
+/** Gives the picture to the headset. The engine prefers the headset's own layers; where those are missing or refused, the plain way always works */
+async function present(renderer, s) {
+  const plain = () => { if (globalThis.XRWebGLBinding) delete XRWebGLBinding.prototype.createProjectionLayer; }; if (s.enabledFeatures && !s.enabledFeatures.includes('layers')) plain();
+  try { await renderer.xr.setSession(s); } catch (e) { console.warn('layers refused, using the plain way:', e); plain(); await renderer.xr.setSession(s); }
+  const f = s.supportedFrameRates; if (f?.length && s.updateTargetFrameRate) s.updateTargetFrameRate(f.includes(90) ? 90 : f.includes(72) ? 72 : Math.max(...f)).catch(() => { /* the headset decides */ });
+}
 async function entry(renderer) {
   const b = $('enter'), can = async () => { const ok = !!await navigator.xr?.isSessionSupported?.('immersive-vr').catch(() => false); $('note').hidden = ok; return ok; };
   b.disabled = false; b.textContent = 'Enter VR'; await can(); navigator.xr?.addEventListener?.('devicechange', can);      // the button is always there: a headset can be plugged in or wake up late
-  $('error').hidden = true; b.onclick = async () => { game.sound.wake(); $('error').hidden = true; if (!navigator.xr) { $('note').hidden = false; $('note').scrollIntoView({ block: 'nearest' }); return; } b.disabled = true; try { const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] }); try { const f = s.supportedFrameRates; if (f?.length && s.updateTargetFrameRate) await s.updateTargetFrameRate(f.includes(90) ? 90 : f.includes(72) ? 72 : Math.max(...f)); } catch { /* the headset decides */ } await renderer.xr.setSession(s); document.body.classList.add('vr'); game.sound.wake(); s.addEventListener('end', () => { document.body.classList.remove('vr'); b.disabled = false; size(); }); } catch (e) { b.disabled = false; $('error').textContent = 'VR could not start: ' + e.message; $('error').hidden = false; } };
+  $('error').hidden = true; b.onclick = async () => { game.sound.wake(); $('error').hidden = true; if (!navigator.xr) { $('note').hidden = false; $('note').scrollIntoView({ block: 'nearest' }); return; } b.disabled = true; let s = null; try { s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'layers'] }); await present(renderer, s); document.body.classList.add('vr'); game.sound.wake(); s.addEventListener('end', () => { document.body.classList.remove('vr'); b.disabled = false; size(); }); } catch (e) { console.error(e); s?.end().catch(() => {}); b.disabled = false; $('error').textContent = 'VR could not start: ' + e.message; $('error').hidden = false; } };
 }
 
 // ---------- what the rest of the game can ask for
