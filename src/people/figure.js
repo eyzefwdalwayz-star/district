@@ -1,0 +1,93 @@
+// A person you can see: one skinned mesh in three levels of detail, a skeleton kept as plain numbers, and an exact answer to "where did that bullet land".
+import * as THREE from 'three';
+import { fresh } from '../core/fresh.js';
+
+export const B = Object.fromEntries(['pelvis', 'spine', 'chest', 'head', 'shL', 'shR', 'elL', 'elR', 'haL', 'haR', 'hipL', 'hipR', 'kneeL', 'kneeR', 'footL', 'footR', 'face0', 'face1', 'face2', 'face3', 'lid', 'talk', 'yaL', 'ybL', 'yaR', 'ybR'].map((n, i) => [n, i]));
+export const PARENT = [-1, 0, 1, 2, 2, 2, 4, 5, 6, 7, 0, 0, 10, 11, 12, 13], MAIN = 16, COUNT = 26;
+const v = () => new THREE.Vector3(), q = () => new THREE.Quaternion(), [a1, a2, a3, a4, a5, a6, d, h] = Array.from({ length: 8 }, v), [Q, Q2, Q3] = [q(), q(), q()], M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), ONE = v().set(1, 1, 1), DOWN = v().set(0, -1, 0), SC = v();
+const RAW = 1 / 16000, DECODE = new THREE.Matrix4().makeTranslation(0, 1, 0).multiply(new THREE.Matrix4().makeScale(RAW, RAW, RAW)), T = { i1: Int8Array, i2: Int16Array, u1: Uint8Array, u2: Uint16Array }, TINY = 1e-4;
+const NAMES = ['ray', 'tow', 'finn', 'otis', 'dre', 'cole', 'bao', 'june'];
+
+/** what every copy of one person shares: points, bones, shirt */
+export class Look {
+  static async all(base, step) { return Promise.all(NAMES.map(async n => { const l = await Look.load(base, n); step?.(); return l; })); }
+  static async load(base, name) {
+    const [buf, img] = await Promise.all([fetch(fresh(`${base}people/${name}.bin`)).then(r => r.arrayBuffer()), fetch(fresh(`${base}people/${name}.webp`)).then(r => r.blob()).then(b => createImageBitmap(b))]), n = new DataView(buf).getUint32(0, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), at = 4 + n, L = new Look(); L.name = name; L.bulk = j.bulk; const get = k => { const m = j.a[k]; return new T[m.t](buf, at + m.o, m.n); };
+    const att = { position: [4, 0], normal: [4, 1], tint: [4, 1], uv: [2, 1], skinIndex: [4, 0], skinWeight: [4, 1] }, G = {}; for (const k in att) G[k] = new THREE.BufferAttribute(get(k), att[k][0], !!att[k][1]);
+    L.lods = [0, 1, 2].map(i => { const g = new THREE.BufferGeometry(); for (const k in G) g.setAttribute(k, G[k]); g.setIndex(new THREE.BufferAttribute(get('lod' + i), 1)); g.boundingSphere = new THREE.Sphere(v(), 9); return g; }); L.pos = G.position.array; L.si = G.skinIndex.array; L.sw = G.skinWeight.array; L.tri = get('lod1'); L.n = j.n;
+    const t = L.map = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; L.rest = j.bones.map(b => v().fromArray(b)); L.yoke = j.yoke.map((y, i) => ({ s: y.s, k: v().fromArray(y.k), k2: v().fromArray(y.k2), sh: B.shL + i, a: B.yaL + i * 2, b: B.ybL + i * 2 })); L.fit(); return L;
+  }
+  /** how thick each part is, measured from the model: used for the ragdoll and for a quick first check of a shot */
+  fit() {
+    const R = this.rest, A = (i, y) => v().copy(R[i]).setY(y), foot = i => v().set(R[i].x, .03, R[i].z - .1); this.top = 0; for (let i = 0; i < this.n; i++) this.top = Math.max(this.top, this.pos[i * 4 + 1] * RAW + 1);
+    this.seg = [[R[0], R[1]], [R[1], R[2]], [R[2], A(2, R[3].y - .06)], [A(3, R[3].y + .1), A(3, this.top - .1)], [R[4], R[6]], [R[5], R[7]], [R[6], R[8]], [R[7], R[9]], [R[8], A(8, R[8].y - .12)], [R[9], A(9, R[9].y - .12)], [R[10], R[12]], [R[11], R[13]], [R[12], R[14]], [R[13], R[15]], [R[14], foot(14)], [R[15], foot(15)]].map(([a, b]) => ({ a: a.clone(), b: b.clone(), r: 0, box: new THREE.Box3() }));
+    const D = Array.from({ length: MAIN }, () => []); for (let i = 0; i < this.n; i++) { const b = this.si[i * 4], m = b < MAIN ? b : b < B.yaL ? B.head : 2; a1.set(this.pos[i * 4] * RAW, this.pos[i * 4 + 1] * RAW + 1, this.pos[i * 4 + 2] * RAW); const s = this.seg[m]; d.subVectors(s.b, s.a); const t = Math.min(1, Math.max(0, a2.subVectors(a1, s.a).dot(d) / d.lengthSq())); D[m].push(a2.copy(s.a).addScaledVector(d, t).distanceTo(a1)); s.box.expandByPoint(a1); }
+    this.seg.forEach((s, i) => { D[i].sort((a, b) => a - b); s.r = D[i][D[i].length * .8 | 0] ?? .05; s.max = D[i].at(-1) ?? .1; });
+  }
+}
+
+/** colours come with the points; the shirt has a picture; marks are kept in the resting body, so they stay where they landed however the person moves */
+function material(look, U) {
+  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, map: look.map, metalness: 0, roughness: 1, envMapIntensity: .95 }); m.name = 'person';
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 tint;varying vec4 vTint;varying vec3 vRp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTint=vec4(tint.rgb*tint.rgb,tint.a);vRp=position*' + RAW.toExponential(6) + '+vec3(0.0,1.0,0.0);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec4 vTint;varying vec3 vRp;uniform vec4 uMark[8];uniform float uMarks,uFade;
+float ph(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
+float pn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix(ph(i),ph(i+vec3(1,0,0)),f.x),mix(ph(i+vec3(0,1,0)),ph(i+vec3(1,1,0)),f.x),f.y),mix(mix(ph(i+vec3(0,0,1)),ph(i+vec3(1,0,1)),f.x),mix(ph(i+vec3(0,1,1)),ph(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(uFade<1.0&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))>uFade)discard;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+diffuseColor.rgb*=vTint.rgb;float wet=0.0;if(uMarks>0.0){float w=0.0,c=0.0,n=pn(vRp*90.0)*0.6+pn(vRp*210.0)*0.4;for(int i=0;i<8;i++){vec4 k=uMark[i];if(k.w<=0.0)continue;vec3 e=vRp-k.xyz;float r=length(e*vec3(1.0,e.y<0.0?0.72:1.15,1.0));w=max(w,smoothstep(k.w*1.25,k.w*0.55,r+(n-0.5)*k.w*1.1));c=max(c,smoothstep(0.0075,0.0045,length(e)));}w*=uMarks;wet=w;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.16,0.02,0.02)+vec3(0.075,0.004,0.004),w*0.92);diffuseColor.rgb*=1.0-0.75*c*uMarks;}`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(vTint.a,0.42,wet);');
+  }; m.customProgramCacheKey = () => 'person1'; return m;
+}
+
+export class Figure {
+  constructor(look, scene) {
+    this.look = look; this.q = Array.from({ length: MAIN }, q); this.wq = Array.from({ length: MAIN }, q); this.wp = Array.from({ length: MAIN }, v); this.at = v(); this.turn = q(); this.face = [1, TINY, TINY, TINY]; this.lid = TINY; this.talk = TINY; this.off = look.rest.map((r, i) => i && i < MAIN ? r.clone().sub(look.rest[PARENT[i]]) : v());
+    this.U = { uMark: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uMarks: { value: 0 }, uFade: { value: 1 } }; const bones = Array.from({ length: COUNT }, () => new THREE.Bone()), sk = this.sk = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())); sk.computeBoneTexture(); sk.update = () => { if (this.dirty) { sk.boneTexture.needsUpdate = true; this.dirty = false; } };
+    const m = this.mesh = new THREE.SkinnedMesh(look.lods[0], material(look, this.U)); m.bindMode = THREE.DetachedBindMode; m.skeleton = sk; m.bindMatrix.identity(); m.bindMatrixInverse.identity(); m.matrixAutoUpdate = false; m.boundingSphere = new THREE.Sphere(v(), 1.25); m.castShadow = true; m.receiveShadow = false; scene.add(m); this.lod = 0; this.marks = 0; this.skinned = -1; this.vp = null; this.stamp = 0;
+    this.yinv = look.yoke.map(y => [this.yokeAt(y, Q3.identity(), M).premultiply(M2.makeTranslation(look.rest[2])).invert().clone(), this.yokeAt2.clone().premultiply(M2.makeTranslation(look.rest[2])).invert()]);
+  }
+  /** the soft shoulder: two helper bones between chest and arm. qs = the arm, seen from the chest */
+  yokeAt(y, qs, out) {
+    const o = this.off[y.sh], s = y.s; d.copy(DOWN).applyQuaternion(qs); h.set(s * 1.02, 0, 0).add(d).normalize(); Q.setFromUnitVectors(a1.set(s * Math.SQRT1_2, -Math.SQRT1_2, 0), h); a2.copy(y.k).applyQuaternion(qs).add(o).add(a3.copy(y.k).add(o)).multiplyScalar(.5); out.compose(a2, Q, ONE);
+    a4.copy(DOWN).applyQuaternion(Q); Q2.setFromUnitVectors(a4, d).multiply(Q); a5.set(1, 0, 0).applyQuaternion(Q2); a6.set(1, 0, 0).applyQuaternion(qs); const t = Math.atan2(a3.crossVectors(a5, a6).dot(d), a5.dot(a6)); Q3b.setFromAxisAngle(d, t * .5).multiply(Q2); a2.copy(y.k2).applyQuaternion(qs).add(o); (this.yokeAt2 ??= new THREE.Matrix4()).compose(a2, Q3b, ONE); return out;
+  }
+  /** places bones from..to from their parents */
+  solve(from = 0, to = MAIN) { for (let i = from; i < to; i++) this.joint(i); }
+  joint(i) { const p = PARENT[i]; if (p < 0) { this.wq[0].copy(this.turn).multiply(this.q[0]); this.wp[0].copy(this.at); } else { this.wq[i].copy(this.wq[p]).multiply(this.q[i]); this.wp[i].copy(this.off[i]).applyQuaternion(this.wq[p]).add(this.wp[p]); } }
+  /** world turn of a bone, written back as its own */
+  setWorld(i, w) { const p = PARENT[i]; this.wq[i].copy(w); this.q[i].copy(this.wq[p]).invert().multiply(w); }
+  /** a point of the resting body, where it is now */
+  toWorld(i, rest, out) { return out.copy(rest).sub(this.look.rest[i]).applyQuaternion(this.wq[i]).add(this.wp[i]); }
+  toRest(i, p, out) { return out.copy(p).sub(this.wp[i]).applyQuaternion(Q.copy(this.wq[i]).invert()).add(this.look.rest[i]); }
+  /** writes the skeleton for drawing */
+  draw() {
+    const A = this.sk.boneMatrices, R = this.look.rest, put = (i, m) => m.multiply(DECODE).toArray(A, i * 16); for (let i = 0; i < MAIN; i++) put(i, M.compose(this.wp[i], this.wq[i], ONE).multiply(M2.makeTranslation(-R[i].x, -R[i].y, -R[i].z)));
+    if (this.lod < 2) for (let i = 0; i < 6; i++) { const b = 16 + i, k = i < 4 ? this.face[i] : i === 4 ? this.lid : this.talk; a1.subVectors(R[b], R[3]).applyQuaternion(this.wq[3]).add(this.wp[3]); i === 4 ? SC.set(1, Math.max(TINY, k), 1) : SC.setScalar(Math.max(TINY, k)); put(b, M.compose(a1, this.wq[3], SC).multiply(M2.makeTranslation(-R[b].x, -R[b].y, -R[b].z))); } else for (let i = 0; i < 6; i++) for (let k = 0; k < 16; k++) A[(16 + i) * 16 + k] = A[48 + k];
+    const C = MC.compose(this.wp[2], this.wq[2], ONE); this.look.yoke.forEach((y, i) => { this.yokeAt(y, this.q[y.sh], M); put(y.a, M.premultiply(C).multiply(this.yinv[i][0])); put(y.b, M2.copy(this.yokeAt2).premultiply(C).multiply(this.yinv[i][1])); });
+    this.dirty = true; this.stamp++; this.mesh.boundingSphere.center.copy(this.wp[0]);
+  }
+  detail(k) { if (k !== this.lod) { this.lod = k; this.mesh.geometry = this.look.lods[k]; } }
+  /** the exact spot a ray meets this body: { t, bone, point, normal, rest } or null */
+  cast(o, r, far) {
+    a1.subVectors(this.wp[1], o); let t = a1.dot(r); if (t < -1.5 || t > far + 1.5 || a1.addScaledVector(r, -t).length() > 1.3) return null; const L = this.look; let near = false;
+    for (let i = 0; i < MAIN && !near; i++) { const s = L.seg[i]; this.toWorld(i, s.a, a1); this.toWorld(i, s.b, a2); near = between(o, r, a1, a2) < s.max + .05; } if (!near) return null; this.skin();
+    const P = this.vp, I = L.tri; let best = far, hit = -1, bu = 0, bw = 0; for (let k = 0; k < I.length; k += 3) {
+      const a = I[k] * 3, b = I[k + 1] * 3, c = I[k + 2] * 3, ax = P[a], ay = P[a + 1], az = P[a + 2], e1x = P[b] - ax, e1y = P[b + 1] - ay, e1z = P[b + 2] - az, e2x = P[c] - ax, e2y = P[c + 1] - ay, e2z = P[c + 2] - az, px = r.y * e2z - r.z * e2y, py = r.z * e2x - r.x * e2z, pz = r.x * e2y - r.y * e2x, det = e1x * px + e1y * py + e1z * pz; if (det < 1e-10) continue; const tx = o.x - ax, ty = o.y - ay, tz = o.z - az, u = (tx * px + ty * py + tz * pz) / det; if (u < 0 || u > 1) continue;
+      const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, w = (r.x * qx + r.y * qy + r.z * qz) / det; if (w < 0 || u + w > 1) continue; const t2 = (e2x * qx + e2y * qy + e2z * qz) / det; if (t2 > .01 && t2 < best) { best = t2; hit = k; bu = u; bw = w; } } if (hit < 0) return null;
+    const [ia, ib, ic] = [I[hit], I[hit + 1], I[hit + 2]], rest = v(), n = v(); for (const [i, k] of [[ia, 1 - bu - bw], [ib, bu], [ic, bw]]) { rest.x += L.pos[i * 4] * RAW * k; rest.y += (L.pos[i * 4 + 1] * RAW + 1) * k; rest.z += L.pos[i * 4 + 2] * RAW * k; } a1.fromArray(P, ia * 3); n.crossVectors(a2.fromArray(P, ib * 3).sub(a1), a3.fromArray(P, ic * 3).sub(a1)).normalize();
+    const main = i => { const b = L.si[i * 4]; return b < MAIN ? b : b < B.yaL ? B.head : b < B.yaR ? B.shL : B.shR; }; return { t: best, bone: main(bu > .5 ? ib : bw > .5 ? ic : ia), rest, normal: n, point: v().copy(o).addScaledVector(r, best) };
+  }
+  /** where every point of the middle model is right now; worked out once per frame at most */
+  skin() {
+    if (this.skinned === this.stamp) return; this.skinned = this.stamp; const L = this.look, P = this.vp ??= new Float32Array(L.n * 3), A = this.sk.boneMatrices, seen = L.used ??= [...new Set(L.tri)];
+    for (const i of seen) { const x = L.pos[i * 4], y = L.pos[i * 4 + 1], z = L.pos[i * 4 + 2]; let X = 0, Y = 0, Z = 0; for (let k = 0; k < 4; k++) { const w = L.sw[i * 4 + k]; if (!w) continue; const m = L.si[i * 4 + k] * 16, f = w / 255; X += f * (A[m] * x + A[m + 4] * y + A[m + 8] * z + A[m + 12]); Y += f * (A[m + 1] * x + A[m + 5] * y + A[m + 9] * z + A[m + 13]); Z += f * (A[m + 2] * x + A[m + 6] * y + A[m + 10] * z + A[m + 14]); } P[i * 3] = X; P[i * 3 + 1] = Y; P[i * 3 + 2] = Z; }
+  }
+  mark(rest, r) { this.U.uMark.value[this.marks++ % 8].set(rest.x, rest.y, rest.z, r); }
+  clean() { this.marks = 0; for (const m of this.U.uMark.value) m.set(0, 0, 0, 0); }
+}
+const Q3b = q(), MC = new THREE.Matrix4(), b1 = v(), b2 = v();
+/** how close a ray passes to a line between two points */
+function between(o, r, a, b) { b1.subVectors(b, a); b2.subVectors(o, a); const e = b1.lengthSq() || 1e-9, f = b1.dot(b2), c = r.dot(b2), g = r.dot(b1), den = e - g * g; let s = den > 1e-9 ? Math.max(0, (g * f - c * e) / den) : 0, t = (g * s + f) / e; if (t < 0) { t = 0; s = Math.max(0, -c); } else if (t > 1) { t = 1; s = Math.max(0, g - c); } return b2.copy(o).addScaledVector(r, s).sub(b1.multiplyScalar(t).add(a)).length(); }

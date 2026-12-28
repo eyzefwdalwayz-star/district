@@ -6,6 +6,10 @@ import { WEAPONS, ORDER, ATTACHMENTS, fitsWhat } from '../weapons/defs.js';
 const W = 1280, H = 860, SX = .92, SY = SX * H / W, V = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Quaternion(), INK = '#f2f0ea', DIM = '#9da3aa', HOT = '#ff6b2c', FONT = 'system-ui, "Segoe UI", Roboto, sans-serif';
 const pct = v => Math.round(v * 100) + '%';
 const ROWS = {
+  People: [
+    { k: 'people', t: 'How many', o: [[0, 'None'], [4, '4'], [8, '8']] }, { k: 'moving', t: 'Walking about', o: [[false, 'Off'], [true, 'On']] }, { k: 'tough', t: 'How much they can take', o: [[false, 'Normal'], [true, 'A lot']] },
+    { k: 'recover', t: 'Get up after a knock-down', o: [[false, 'Off'], [true, 'On']] }, { k: 'effects', t: 'Hit effects', o: [[0, 'Off'], [.5, 'Light'], [1, 'Full']] }, { t: 'Start fresh', act: 'resetPeople', o: [['reset', 'Reset people']] },
+  ],
   Testing: [
     { k: 'ammo', t: 'Ammo', o: [['real', 'Real'], ['endless', 'Endless']] }, { k: 'recoil', t: 'Recoil', o: [[0, 'Off'], [.5, 'Half'], [1, 'Full']] }, { k: 'trace', t: 'Show where shots went', o: [[false, 'Off'], [true, 'On']] },
     { k: 'slow', t: 'Slow motion', o: [[false, 'Off'], [true, 'On']] }, { k: 'cleanup', t: 'Tidy dropped things away', o: [[false, 'Off'], [true, 'On']] }, { t: 'Targets and holes', act: 'reset', o: [['reset', 'Reset range']] }, { t: 'Dropped weapons', act: 'rack', o: [['rack', 'Back to the wall']] },
@@ -43,7 +47,7 @@ export class Panel {
   btn(id, s, x, y, w, h, on, f, size = 28) { const hot = this.hot === id; this.rect(x, y, w, h, 12, on ? HOT : hot ? '#454a51' : '#2c3035', hot && !on ? '#7b828a' : null); this.text(s, x + w / 2, y + h / 2 + 1, size, on ? '#17181a' : INK, on ? 650 : 500, 'center'); this.hits.push({ id, x, y, w, h, f }); }
   draw() {
     const c = this.x; this.hits = []; c.clearRect(0, 0, W, H); this.rect(2, 2, W - 4, H - 4, 30, 'rgba(24,26,29,.97)', '#3a3e44'); this.text('DISTRICT', 48, 62, 34, INK, 750);
-    let x = 330; for (const t of ['Weapons', 'Testing', 'Settings']) { this.btn('tab' + t, t, x, 28, 200, 68, this.tab === t, () => { this.tab = t; }, 29); x += 216; } this.btn('close', '✕', W - 116, 28, 76, 68, false, () => this.toggle(), 30); c.fillStyle = '#3a3e44'; c.fillRect(48, 120, W - 96, 2);
+    let x = 318; for (const t of ['Weapons', 'People', 'Testing', 'Settings']) { this.btn('tab' + t, t, x, 28, 188, 68, this.tab === t, () => { this.tab = t; }, 28); x += 200; } this.btn('close', '✕', W - 116, 28, 76, 68, false, () => this.toggle(), 30); c.fillStyle = '#3a3e44'; c.fillRect(48, 120, W - 96, 2);
     this.tab === 'Weapons' ? this.weapons() : this.rows(ROWS[this.tab]); this.tex.needsUpdate = true;
   }
   weapons() {

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from '../../vendor/three/utils/BufferGeometryUtils.js';
 import { Spring } from '../core/spring.js';
 
-export const HALL = { x: 7, back: 5, far: -56, h: 5 };
+export const HALL = { x: 20, back: 6, far: -66, h: 6 };
 const V = new THREE.Vector3(), Q = new THREE.Quaternion();
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 let seed = 11; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -19,10 +19,15 @@ export class Range {
     const wm = std({ map: tex(wallT, len / 2.5, 2) }), wm2 = std({ map: tex(wallT, X * 2 / 2.5, 2) }); plane(len, H, wm, [-X, H / 2, mid], 0, Math.PI / 2); plane(len, H, wm, [X, H / 2, mid], 0, -Math.PI / 2); plane(X * 2, H, wm2, [0, H / 2, F], 0, 0); plane(X * 2, H, wm2, [0, H / 2, B], 0, Math.PI);
     plane(X * 2, len, std({ color: '#5a5d61' }), [0, H, mid], Math.PI / 2, 0);
     physics.box([0, -.25, mid], [X * 2, .5, len], this.solid('wall')); for (const s of [-1, 1]) physics.box([s * (X + .25), H / 2, mid], [.5, H, len], this.solid('wall')); physics.box([0, H / 2, F - .25], [X * 2, H, .5], this.solid('wall')); physics.box([0, H / 2, B + .25], [X * 2, H, .5], this.solid('wall')); physics.box([0, H + .25, mid], [X * 2, .5, len], this.solid('wall'));
-    // light strips, distance lines
-    const glow = [], L = []; for (let z = B - 2; z > F + 2; z -= 6) for (const x of [-3.2, 3.2]) { const g = new THREE.BoxGeometry(.24, .05, 3.6); g.translate(x, H - .06, z - 1.5); glow.push(g); } scene.add(this.still(new THREE.Mesh(mergeGeometries(glow), new THREE.MeshBasicMaterial({ color: '#fffaf0' }))));
-    for (const d of [5, 10, 25, 50]) { const g = new THREE.PlaneGeometry(X * 2, .06); g.rotateX(-Math.PI / 2); g.translate(0, .004, -d); L.push(g); } scene.add(this.still(new THREE.Mesh(mergeGeometries(L), new THREE.MeshBasicMaterial({ color: '#d7d9da', transparent: true, opacity: .75, polygonOffset: true, polygonOffsetFactor: -1 }))));
-    for (const d of [5, 10, 25, 50]) { const t = canvas(256, 128, (x, w, h) => { x.font = '700 100px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#eceeef'; x.fillText(d + ' m', w / 2, h / 2 + 6); }), k = d > 20 ? 2.2 : 1.1; const m = plane(k, k / 2, new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: .85, depthWrite: false }), [-X + .01, 1.5 + (d > 20 ? .5 : 0), -d], 0, Math.PI / 2); m.renderOrder = 1; }
+    // light strips between the roof beams, lanes and distance lines on the floor
+    const glow = [], L = [], beam = [], duct = [], put = (list, w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); list.push(g); }, line = (x0, x1, z0, z1) => { const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, .004, (z0 + z1) / 2); L.push(g); };
+    for (let z = B - 2; z > F + 2; z -= 6) for (const x of [-16, -9.6, -3.2, 3.2, 9.6, 16]) put(glow, .24, .05, 3.8, x, H - .42, z - 1.5); for (let z = B - 6.5; z > F; z -= 6) put(beam, X * 2, .36, .22, 0, H - .18, z); for (const x of [-12.8, -6.4, 0, 6.4, 12.8]) put(beam, .16, .3, len, x, H - .15, mid); for (const x of [-X + .3, X - .3]) for (let z = B - 6.5; z > F; z -= 12) put(beam, .6, H, .5, x, H / 2, z);
+    scene.add(this.still(new THREE.Mesh(mergeGeometries(glow), new THREE.MeshBasicMaterial({ color: '#fffaf0' })))); scene.add(this.still(new THREE.Mesh(mergeGeometries(beam), std({ color: '#4a4e53', roughness: .7 }))));
+    for (const d of [5, 10, 15, 25, 35, 50, 60]) line(-3.9, 3.9, -d - .03, -d + .03); for (const d of [5, 10, 15, 20]) line(-14.6, -4.6, -d - .03, -d + .03); for (const x of [-3.96, 3.96]) line(x - .03, x + .03, F, -2.2); line(4.6, X - .4, -2.63, -2.57); line(-14.6, -4.6, -2.63, -2.57); line(-3.9, 3.9, -2.03, -1.97); scene.add(this.still(new THREE.Mesh(mergeGeometries(L), new THREE.MeshBasicMaterial({ color: '#d7d9da', transparent: true, opacity: .7, polygonOffset: true, polygonOffsetFactor: -1 }))));
+    const word = (s, w, h, k, col = '#eceeef') => { const c = canvas(w, h, (x) => { x.font = `750 ${k}px system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = col; x.fillText(s, w / 2, h / 2 + k * .05); }); return new THREE.MeshBasicMaterial({ map: c, transparent: true, opacity: .9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); };
+    for (const [xs, D] of [[-3.1, [5, 10, 15, 25, 35, 50, 60]], [-13.7, [5, 10, 15, 20]]]) for (const d of D) { const k = d < 12 ? .8 : d < 30 ? 1.5 : 2.6, m = plane(k, k, word(String(d), 256, 256, 150), [xs, .006, -d - k * .5 + .12], -Math.PI / 2, 0); m.renderOrder = 1; }
+    // each part of the hall has its name over it
+    for (const [s, x, w] of [['CLOSE', -9.6, 3.2], ['LONG', 0, 2.6], ['OPEN FLOOR', 11.8, 5]]) { const b = new THREE.Mesh(rounded(w, .62, .07, .02), std({ color: '#23262a', roughness: .55 })); b.position.set(x, 3.75, -3); scene.add(this.still(b)); const m = plane(w, .62, word(s, Math.round(w * 200), 124, 76), [x, 3.75, -2.962], 0, 0); m.renderOrder = 2; const r = []; for (const q of [-1, 1]) put(r, .025, H - 4.05, .025, x + q * (w / 2 - .2), (H + 4.05) / 2, -3); scene.add(this.still(new THREE.Mesh(mergeGeometries(r), std({ color: '#2f3236' })))); }
     // ---- furniture, drawn as one mesh
     this.P = []; const box = (w, h, d, x, y, z, c, solid = true, r = .008) => { const g = rounded(w, h, d, r); g.translate(x, y, z); this.paint(g, c); if (solid) physics.box([x, y, z], [w, h, d], this.solid(solid === true ? 'steel' : solid, .5)); };
     // the weapon wall, on your left
@@ -32,7 +37,8 @@ export class Range {
     box(1.5, .045, .55, 0, .74, -4, '#8a6f50', 'wood'); for (const x of [-.68, .68]) for (const z of [-.2, .2]) box(.05, .72, .05, x, .36, -4 + z, '#2f3236');
     // the bench at the firing line, just in front of you
     box(1.5, .05, .46, .1, .93, -.86, '#4a4d52', 'wood', .012); box(1.44, .012, .4, .1, .96, -.86, '#23262a', 'wood', .005); for (const x of [-.6, .8]) box(.06, .9, .4, x, .455, -.86, '#2f3236'); this.bench = { x: .1, y: .967, z: -.86 };
-    this.solidAreas = [[-.95, 1.15, -1.3, -.42], [-3, -1.05, -1.75, 1.45], [-1, 1, -4.5, -3.5]];
+    this.tops = []; this.blocks = []; this.floor_(box);
+    this.solidAreas = [[-.95, 1.15, -1.3, -.42], [-2.35, -1.05, -1.75, 1.45], [-1, 1, -4.5, -3.5], ...this.blocks.filter(b => b[4] === undefined || b[4] > .35)]; this.blocks.push([-1, 1, -4.4, -3.6], [-.75, .95, -1.2, -.5]);
     // paper targets on stands
     const paper = canvas(512, 720, (x, w, h) => { x.fillStyle = '#e9e5da'; x.fillRect(0, 0, w, h); for (let i = 0; i < 6; i++) { x.beginPath(); x.arc(w / 2, h * .45, 210 - i * 36, 0, 7); x.fillStyle = i < 2 ? '#d9d4c6' : i % 2 ? '#24272b' : '#2f3338'; x.fill(); x.strokeStyle = i < 2 ? '#24272b' : '#d9d4c6'; x.lineWidth = 2.5; x.stroke(); } x.beginPath(); x.arc(w / 2, h * .45, 16, 0, 7); x.fillStyle = '#ff6b2c'; x.fill(); x.fillStyle = '#24272b'; x.font = '600 26px system-ui, sans-serif'; x.fillText('DISTRICT', 28, h - 28); }), pm = std({ map: paper });
     for (const [x, z, s] of [[1.5, -5, .55], [-1.8, -10, .6], [1.9, -25, .9], [-.4, -50, 1.5]]) { const h = s * 1.4, y = Math.max(1.35, h / 2 + .45); box(s + .05, h + .05, .03, x, y, z - .02, '#a98f68', false, .003); for (const k of [-1, 1]) box(.035, y + h / 2, .035, x + k * (s / 2 - .04), (y + h / 2) / 2, z - .055, '#6c5a40', false); box(s, .03, .5, x, .015, z - .055, '#2f3236', false); const m = plane(s, h, pm, [x, y, z - .003], 0, 0); m.receiveShadow = true; physics.box([x, y, z - .02], [s, h, .034], this.solid('paper', 1)); }
@@ -47,6 +53,26 @@ export class Range {
     [[-.55, 0], [-.43, 0], [-.31, 0], [-.49, 1], [-.37, 1], [-.43, 2]].forEach(([x, k], i) => add(new THREE.Mesh(canG, canM[i % 3]), { radius: .033, half: .06 }, 'can', [x, .824 + k * .1215, -4], .12)); [[.25, 0], [.35, 0], [.45, 0], [.3, 1], [.4, 1], [.35, 2]].forEach(([x, k]) => add(new THREE.Mesh(wg, wood), { size: [.09, .09, .09] }, 'wood', [x, .809 + k * .091, -4], .35));
 
   }
+  /** dividers, the open floor and the stations */
+  floor_(box) {
+    const solid = (w, h, d, x, z, c, kind = 'wall', y0 = 0) => { box(w, h, d, x, y0 + h / 2, z, c, kind, .02); this.blocks.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2, y0 + h]); }, top = (w, h, d, x, z, c) => { solid(w, h, d, x, z, c, 'wood'); this.tops.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2, h]); };
+    // low dividers between the lanes, open near the end so people can pass
+    for (const x of [-4.25, 4.25]) for (let z = -4.2; z > -22; z -= 3.6) { solid(.12, .92, 3.2, x, z, '#7d8186'); box(.16, .05, 3.24, x, .945, z, '#d8743a', false, .02); }
+    // open floor: a platform with steps, blocks to fall over, a rail and a ramp of crates
+    top(3.6, .8, 2.6, 14.4, -13, '#8b8f94'); for (let i = 0; i < 3; i++) top(1.5, .2 * (3 - i), .34, 14.4, -11.53 + i * .34, '#7b7f85'); box(3.66, .05, .07, 14.4, .79, -11.69, '#d8743a', false, .01);
+    solid(2.2, 1.02, .3, 8.4, -9.5, '#7d8186'); box(2.24, .05, .34, 8.4, 1.04, -9.5, '#d8743a', false, .015); solid(.3, 1.02, 2.2, 17.6, -6.4, '#7d8186'); box(.34, .05, 2.24, 17.6, 1.04, -6.4, '#d8743a', false, .015);
+    for (const [x, z, h, y] of [[10.9, -17.6, .7, 0], [11.7, -17.5, .7, 0], [11.25, -17.55, .7, .7], [6.4, -17.2, .7, 0]]) { box(.7, h, .7, x, y + h / 2, z, '#a98256', 'wood', .012); for (const s of [-1, 1]) { box(.72, .07, .72, x, y + h / 2 + s * (h / 2 - .04), z, '#8c683f', false, .008); } if (!y) this.blocks.push([x - .35, x + .35, z - .35, z + .35, h]); }
+    box(3, .05, .05, 8.6, .98, -19.2, '#2f3236'); box(3, .04, .04, 8.6, .52, -19.2, '#2f3236'); for (const x of [7.12, 8.6, 10.08]) box(.05, .96, .05, x, .48, -19.2, '#2f3236'); this.blocks.push([7.1, 10.1, -19.25, -19.15, 1]);
+    // the stations: a bench each, with the weapons that belong there
+    for (const [x, w] of [[-9.4, 2.7], [11.4, 2.3], [2.65, 1.5]]) { box(w, .05, .52, x, .93, -1.6, '#4a4d52', 'wood', .012); box(w - .06, .012, .46, x, .96, -1.6, '#23262a', 'wood', .005); for (const s of [-1, 1]) box(.06, .9, .44, x + s * (w / 2 - .08), .455, -1.6, '#2f3236'); box(w - .2, .05, .05, x, .2, -1.6, '#2f3236'); this.blocks.push([x - w / 2, x + w / 2, -1.9, -1.3]); }
+    this.stations = [['pistol', -10.45], ['revolver', -9.75], ['smg', -8.85], ['shotgun', 10.95], ['smg', 12.05], ['carbine', 2.65]].map(([id, x]) => ({ id, x, y: .967, z: -1.6, wide: 0 }));
+    // who stands where: 4 of them first, then the rest
+    const PI = Math.PI; this.places = [
+      { look: 0, x: -8.2, z: -6, yaw: PI, area: [-14, -4.8, -20, -4.6] }, { look: 2, x: 9.4, z: -6.4, yaw: PI, path: [[7.2, -6.2], [12.4, -5.6], [13.2, -8.6], [7.6, -7.8]], rest: [.4, 2.6], area: [5, 18.5, -20, -3.6] }, { look: 1, x: -10.8, z: -10.5, yaw: PI - .15, area: [-14, -4.8, -20, -4.6] }, { look: 5, x: .9, z: -13, yaw: PI, path: [[-2.9, -13], [2.9, -13]], rest: [.6, 2], area: [-3.6, 3.6, -22, -5.5] },
+      { look: 4, x: 14.2, z: -13.2, yaw: PI + .25, area: [12.9, 15.9, -14, -12] }, { look: 7, x: -7, z: -14, yaw: PI, path: [[-13, -14.5], [-5.4, -14.5]], rest: [.2, 1.6], speed: 1.5, area: [-14, -4.8, -20, -4.6] }, { look: 3, x: 1.5, z: -26, yaw: PI, area: [-3.4, 3.4, -31, -22] }, { look: 6, x: 6.8, z: -14, yaw: PI, path: [[6.6, -15.6], [6.2, -4.6]], rest: [1, 2.6], speed: .95, area: [5, 18.5, -20, -3.6] }];
+  }
+  /** how high the floor is here */
+  heightAt(x, z) { let h = 0; for (const t of this.tops) if (t[4] > h && x > t[0] && x < t[1] && z > t[2] && z < t[3]) h = t[4]; return h; }
   still(m) { m.matrixAutoUpdate = false; m.updateMatrix(); return m; }
   paint(g, c) { const k = new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); this.P.push(g); }
   /** what a bullet should know about a surface */
