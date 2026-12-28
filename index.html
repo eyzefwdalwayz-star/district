@@ -10,9 +10,10 @@ main{position:fixed;inset:0;display:flex;flex-direction:column;gap:18px;padding:
 h1{margin-top:auto;font-size:clamp(46px,min(10vw,16vh),112px);font-weight:800;letter-spacing:-.045em;line-height:.9}p{max-width:34em;color:#c9ccd0}
 button{align-self:flex-start;border:0;border-radius:12px;background:#ff6b2c;color:#17181a;font-family:inherit;font-size:26px;font-weight:700;line-height:1;padding:24px 48px;flex:none;cursor:pointer}button:hover{background:#ff8349}button:focus-visible{outline:3px solid #fff;outline-offset:3px}button:disabled{background:#3a3e44;color:#9da3aa;cursor:default}
 #load{width:min(320px,70vw);height:4px;border-radius:2px;background:#33373c;overflow:hidden}#bar{height:100%;width:0;background:#ff6b2c;transition:width .2s}.ready #load{display:none}
-dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;font-size:15px;max-width:44em}dt{color:#9da3aa}#error{color:#ff9a7a}[hidden]{display:none!important}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;font-size:15px;max-width:44em}dt{color:#9da3aa}#error{color:#ff9a7a}#build{position:fixed;right:14px;bottom:10px;font-size:13px;color:#c9ccd0;opacity:.8}.vr #build{display:none}[hidden]{display:none!important}
 </style>
-<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
+<script>/*build*/var BUILD=3;</script>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js?v=3","./src/audio/sound.js":"./src/audio/sound.js?v=3","./src/core/assets.js":"./src/core/assets.js?v=3","./src/core/fresh.js":"./src/core/fresh.js?v=3","./src/core/physics.js":"./src/core/physics.js?v=3","./src/core/settings.js":"./src/core/settings.js?v=3","./src/core/spring.js":"./src/core/spring.js?v=3","./src/core/time.js":"./src/core/time.js?v=3","./src/fx/fx.js":"./src/fx/fx.js?v=3","./src/main.js":"./src/main.js?v=3","./src/range/range.js":"./src/range/range.js?v=3","./src/range/studio.js":"./src/range/studio.js?v=3","./src/ui/panel.js":"./src/ui/panel.js?v=3","./src/weapons/ammo.js":"./src/weapons/ammo.js?v=3","./src/weapons/attachment.js":"./src/weapons/attachment.js?v=3","./src/weapons/defs.js":"./src/weapons/defs.js?v=3","./src/weapons/item.js":"./src/weapons/item.js?v=3","./src/weapons/material.js":"./src/weapons/material.js?v=3","./src/weapons/still.js":"./src/weapons/still.js?v=3","./src/weapons/weapon.js":"./src/weapons/weapon.js?v=3","./src/xr/avatar.js":"./src/xr/avatar.js?v=3","./src/xr/body.js":"./src/xr/body.js?v=3","./src/xr/frames.js":"./src/xr/frames.js?v=3","./src/xr/hand-model.js":"./src/xr/hand-model.js?v=3","./src/xr/hand-rig.js":"./src/xr/hand-rig.js?v=3","./src/xr/hands.js":"./src/xr/hands.js?v=3","./src/xr/input.js":"./src/xr/input.js?v=3","./vendor/meshopt/meshopt_simplifier.js":"./vendor/meshopt/meshopt_simplifier.js?v=3","./vendor/rapier/rapier.mjs":"./vendor/rapier/rapier.mjs?v=3","./vendor/three/loaders/GLTFLoader.js":"./vendor/three/loaders/GLTFLoader.js?v=3","./vendor/three/three.core.js":"./vendor/three/three.core.js?v=3","./vendor/three/three.module.js":"./vendor/three/three.module.js?v=3","./vendor/three/utils/BufferGeometryUtils.js":"./vendor/three/utils/BufferGeometryUtils.js?v=3","./vendor/three/utils/SkeletonUtils.js":"./vendor/three/utils/SkeletonUtils.js?v=3"}}</script>
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -20,11 +21,24 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;font-size:15px;max-w
 <h1>DISTRICT</h1>
 <p>Six weapons, a wall of attachments and a range to try them on.</p>
 <div id="load"><div id="bar"></div></div>
-<button id="enter" disabled>Loading</button>
+<button id="enter">Loading</button>
 <p id="note" hidden>This device can't show VR. Put on your headset, open its own browser and go to <b id="here"></b></p>
 <p id="error" hidden></p>
 <dl><dt>Grip</dt><dd>Pick up and hold. Use your other hand to steady, reload or work the bolt</dd><dt>Trigger</dt><dd>Fire</dd><dt>A or X</dt><dd>Drop the magazine, or open the cylinder</dd><dt>B or Y</dt><dd>Close the slide, change fire mode or cock. With an empty hand: the menu</dd><dt>Belt</dt><dd>Fresh ammo in front, holsters at your hips and over your shoulders</dd><dt>Sticks</dt><dd>Left walks, right turns. Press for the light or laser</dd></dl>
 </main>
-<script type="module" src="src/main.js"></script>
+<p id="build"></p>
+<script>
+// Works before, and without, the rest of the game: says what is wrong instead of leaving an empty page
+(function () {
+  var $ = function (id) { return document.getElementById(id); }; $('build').textContent = 'Version ' + BUILD; $('here').textContent = location.host + location.pathname;
+  window.trouble = function (m) { $('error').textContent = 'The game could not load: ' + m + ' (version ' + BUILD + ')'; $('error').hidden = false; $('enter').textContent = 'Try again'; $('enter').onclick = function () { location.reload(); }; };
+  $('enter').onclick = function () { $('error').textContent = 'Still loading, one moment.'; $('error').hidden = false; };
+  addEventListener('error', function (e) { if (!(window.game && game.ready)) trouble(e.message || 'a file did not arrive'); }, true);
+  addEventListener('unhandledrejection', function (e) { if (!(window.game && game.ready)) trouble(String(e.reason && e.reason.message || e.reason)); });
+  // an old copy of this page sends itself to the new one
+  fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (v) { if (v.build > BUILD && !new RegExp('[?&]v=' + v.build + '(&|$)').test(location.search)) location.replace(location.pathname + '?v=' + v.build); }).catch(function () {});
+})();
+</script>
+<script type="module" src="src/main.js?v=3"></script>
 </body>
 </html>

@@ -1,11 +1,12 @@
 // Sounds: short recordings, placed in the room. Each name has a few takes so nothing repeats exactly.
+import { fresh } from '../core/fresh.js';
 import { settings, onSetting } from '../core/settings.js';
 import { slowFactor } from '../core/time.js';
 export class Sound {
   constructor(base) { this.base = base; this.takes = {}; this.last = {}; this.live = 0; }
   async load() {
     const C = window.AudioContext ?? window.webkitAudioContext; if (!C) return; const c = this.ctx = new C({ latencyHint: 'interactive' }); this.out = c.createGain(); const k = c.createDynamicsCompressor(); k.threshold.value = -9; k.ratio.value = 6; k.attack.value = .002; k.release.value = .12; this.out.connect(k); k.connect(c.destination); this.level(); onSetting(n => n === 'volume' && this.level());
-    const list = await fetch(this.base + 'sounds/list.json').then(r => r.json()); await Promise.all(Object.entries(list).map(async ([n, files]) => { this.takes[n] = await Promise.all(files.map(f => fetch(this.base + 'sounds/' + f).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b)))); }));
+    const list = await fetch(fresh(this.base + 'sounds/list.json')).then(r => r.json()); await Promise.all(Object.entries(list).map(async ([n, files]) => { this.takes[n] = await Promise.all(files.map(f => fetch(fresh(this.base + 'sounds/' + f)).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b)))); }));
   }
   level() { this.out.gain.value = settings.volume; }
   wake() { this.ctx?.state !== 'running' && this.ctx?.resume(); }

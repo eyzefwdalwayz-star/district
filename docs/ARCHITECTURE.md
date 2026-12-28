@@ -27,3 +27,7 @@ Grips are fitted offline and stored in `assets/grips.json`: for each model and g
 
 ## Speed
 One material for all weapons, fixed pools for effects and cases, one shadow light near the player. The scope draws the room again only while an eye is behind it.
+
+## Releasing
+
+Run `npm run stamp` before pushing. It raises the version shown on the start page and puts it on every file address, so a browser never mixes an old file with a new one.
