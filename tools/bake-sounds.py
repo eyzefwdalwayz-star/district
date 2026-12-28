@@ -1,5 +1,5 @@
 """Builds every sound the range uses: python3 tools/bake-sounds.py <folder with the CC0 recordings>
-Shots are layered: real recordings at two pitches, the pressure of the blast, burning powder, a low thump and the action. The hall answering is a sound of its own (tail-*), in stereo. Mechanical sounds are trimmed recordings, retuned per weapon."""
+Shots are layered: real recordings at two pitches, the pressure of the blast, burning powder, a low thump and the action. They are dry: the range adds no echo of its own. Mechanical sounds are trimmed recordings, retuned per weapon."""
 import sys, os, json, subprocess, numpy as np
 SRC, HERE = sys.argv[1], os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'sounds'); SR = 44100; R = np.random.default_rng(7); LIST = {}
 def load(f): b = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(SRC, f), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout; return np.frombuffer(b, np.float32).astype(float).copy()
@@ -29,17 +29,6 @@ def loud(x, want, ms=90):       # same loudness for the first moment of every ta
     n = int(ms / 1000 * SR)
     for _ in range(6): x = push(x * (want / max(1e-9, np.sqrt((x[:n] ** 2).mean()))), 1.15)
     return x / max(1, np.abs(x).max() / .97)
-def hall(s, rt, dark, slap):    # a long concrete hall, left and right answering differently; the far wall comes back late
-    t = T(s); out = []
-    for ch in range(2):
-        y = noise(s) * np.exp(-t / rt * 6.9) * np.minimum(1, t / .035) * .5; y = band(y, 90, dark) * .6 + band(noise(s) * np.exp(-t / (rt * .45) * 6.9), 90, dark * 2) * .45
-        for d, g in ((.009, .9), (.017, .75), (.026, .7), (.041, .55), (.058, .45), (.083, .34), (.118, .26)): k = int(d * R.uniform(.9, 1.1) * SR); y[k:k + 40] += g * R.choice([-1, 1]) * np.hanning(40) * 5
-        for d, g in ((slap, .34), (slap * 1.62, .18), (slap * 2.3, .09)): k = int(d * R.uniform(.985, 1.015) * SR); w = int(.012 * SR); y[k:k + w] += band(noise(.012), 100, dark)[:w] * np.hanning(w) * g * 6
-        out.append(y)
-    return out
-def save2(name, l, r, q='144k'):
-    LIST.setdefault(name, []); f = f'{name}-{len(LIST[name]) + 1}.mp3'; LIST[name].append(f); x = np.stack([l, r], 1)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-b:a', q, '-map_metadata', '-1', os.path.join(HERE, f)], input=x.astype(np.float32).tobytes(), check=True)
 EDGE = (30, 80, 250, 1000, 4000, 17000)
 def balance(x, want, first=.12):          # match how real shots spread over deep, low, middle, high and top; small speakers play only the middle and up
     n = len(x) * 2; f = np.fft.rfftfreq(n, 1 / SR); k = int(first * SR)
@@ -61,10 +50,7 @@ def shot(name, ms, crack, takes, pitch, weight, meat, low, sub, bright, tail, da
         d, k, g = clack; act = np.zeros_like(t)
         if g:
             for f_, dd, kk, gg in ((L3, 0, k, 1), (LA, d, k * 1.15, .9)): y = norm(tune(cache.setdefault(f_, onset(load(f_), .06)), kk)); i = int((.02 + dd) * SR); y = y[:len(t) - i]; act[i:i + len(y)] += band(y, 700, 14000) * g * gg
-        dry = loud(balance(x, mix), want); save(name, fit(norm(push(dry + act * .3, 1.05), .97), length, .2), '144k')
-        if v < 2:
-            H = hall(tail + .5, tail, dark, .19); src = dry[:int(.2 * SR)]; W_ = [balance(conv(src, h)[:int((tail + .5) * SR)], (.12, .33, .36, .17, .02), .5) for h in H]; g = .42 / max(np.abs(w).max() for w in W_); n = len(W_[0]); rumble = fit(tune(boom[v], j(1.0 if sub > .9 else 1.5)), n / SR, .2) * np.exp(-T(n / SR + .01)[:n] / (tail * .4)) * .22 * sub
-            save2('tail-' + name[5:], *(fit(push(w * g + band(rumble, 40, 700), 1.1), n / SR, .4) for w in W_))
+        dry = loud(balance(x, mix), want); rum = band(fit(tune(boom[v % 2], j(1.0 if sub > .9 else 1.5)), length, .2), 45, 520) * np.exp(-t / (.1 + .14 * sub)) * .3 * min(1.2, sub); save(name, fit(norm(push(dry + act * .3 + rum, 1.05), .97), length, .25), '144k')
 cache = {}; L3, LA = 'opengameart/reload-3.mp3', 'rpg-audio/metalLatch.mp3'
 #     name            ms  crack takes      pitch weight meat low sub bright tail dark clack               loud
 shot('shot-pistol',   1.1, .8, (3, 4, 1),  1.12, .55,  .35, 74, .75, 9000, 1.3, 4200, (.045, 1.25, 1.0), .25, (.06, .2, .34, .32, .08))
@@ -101,4 +87,12 @@ for i in (1, 2, 3): mech('case-brass', [(f'freesound/casing-{i}.mp3', 0, 1, 1, 0
 for i in (0, 2, 4): mech('case-shell', [(imp + f'impactSoft_medium_00{i}.mp3', 0, 1.6, .8, 0, 6000), (imp + f'impactPlate_light_00{i}.mp3', 0, 1.9, .3, .01, 7000)], .25, .5)
 for i in (0, 1, 2, 3): mech('hit-steel', [(imp + f'impactBell_heavy_00{i}.mp3', 0, 1.35, .8, 0, 12000), (M('heavy', i), 0, 1.1, 1, 0, 11000)], .9 if i < 2 else .7, .85)
 for i in (0, 1, 2): mech('hit-paper', [(imp + f'impactSoft_medium_00{i}.mp3', 0, 1.5, .9, 0, 5000), (imp + f'impactWood_light_00{i}.mp3', 0, 1.3, .5, 0, 6000)], .2, .6); mech('hit-wall', [(imp + f'impactMining_00{(0, 1, 3)[i]}.mp3', 0, 1.2, 1, 0, 8000)], .4, .7); mech('hit-can', [(imp + f'impactTin_medium_00{(0, 2, 3)[i]}.mp3', 0, 1.1, 1, 0, 12000)], .3, .8); mech('hit-wood', [(imp + f'impactWood_heavy_00{(1, 2, 4)[i]}.mp3', 0, 1, 1, 0, 8000)], .3, .8); mech('drop', [(M('medium', i), 0, .85, .8, 0, 7000), (imp + f'impactPlate_light_00{i}.mp3', 0, 1, .4, .01, 6000)], .35, .7); mech('step', [(imp + f'footstep_concrete_00{i}.mp3', 0, 1, 1, 0, 6000)], .18, .5)
+# people: feet, bodies meeting the floor, and bullets meeting bodies
+P = lambda k, i: imp + f'impactPunch_{k}_00{i}.mp3'; SO = lambda k, i: imp + f'impactSoft_{k}_00{i}.mp3'
+for i in range(5): mech('step', [(imp + f'footstep_concrete_00{i}.mp3', 0, .94, 1, 0, 6500), (rpg + f'cloth{i % 4 + 1}.mp3', 0, 1.3, .12, .02, 5000)], .24, .7)
+for i in range(4): mech('fall-big', [(SO('heavy', i), 0, .8, 1, 0, 2600), (P('heavy', i), 0, .7, .5, .004, 2200), (rpg + f'cloth{i % 4 + 1}.mp3', 0, .95, .35, .02, 5000)], .42, .9, thud=62)
+for i in range(4): mech('fall-small', [(SO('medium', i), 0, .95, 1, 0, 3500), (rpg + f'cloth{(i + 2) % 4 + 1}.mp3', 0, 1.15, .3, .01, 5000)], .24, .7)
+for i in range(4): mech('hit-body', [(P('medium', i), 0, .92, 1, 0, 4200), (SO('medium', i), 0, 1.15, .6, .003, 3200), (rpg + f'cloth{i % 4 + 1}.mp3', 0, 1.6, .22, 0, 7000)], .24, .9, thud=115)
+for i in range(4): mech('hit-body-big', [(P('heavy', i), 0, .82, 1, 0, 3600), (SO('heavy', i), 0, 1.0, .7, .003, 2600), (rpg + f'cloth{(i + 1) % 4 + 1}.mp3', 0, 1.4, .22, 0, 7000)], .32, .95, thud=82)
+for i in range(3): mech('hit-head', [(P('medium', i + 1), 0, 1.2, .9, 0, 5200), (imp + f'impactWood_light_00{i}.mp3', 0, .85, .45, 0, 4200)], .2, .9, thud=150)
 json.dump(LIST, open(os.path.join(HERE, 'list.json'), 'w')); print(len(LIST), 'sounds', sum(len(v) for v in LIST.values()), 'files')

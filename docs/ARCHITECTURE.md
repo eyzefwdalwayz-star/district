@@ -28,6 +28,26 @@ Grips are fitted offline and stored in `assets/grips.json`: for each model and g
 ## Speed
 One material for all weapons, fixed pools for effects and cases, one shadow light near the player. The scope draws the room again only while an eye is behind it.
 
+## People
+`src/people`, one job per file:
+
+| File | Job |
+| --- | --- |
+| `people.js` | Everybody: who is near enough for detail, who has a barrel pointed at them, which bullet met whom, steps and thumps |
+| `person.js` | One person: what they do, the pose, a hit, a fall, getting up, the face |
+| `nerve.js` | Fear: hands up, running for cover, crouching, calming down |
+| `nav.js` | Where one can walk, routes, places to run to |
+| `gait.js` | Feet. Walking is single steps, running is a rhythm; a planted foot never slides |
+| `ragdoll.js` | The physical body: joints with limits, muscles that fade, limbs that push each other away |
+| `figure.js` | The model: skeleton, three levels of detail, marks |
+| `voice.js`, `impact.js` | Cries and body sounds; dust, drops and marks |
+
+States: `up` (standing, moving, hurt) to `kneel` to `down` (physics) to `rise` and back to `up`, or `gone`. Poses are worked out every frame, not played back: springs for the jolt, hands sent to where they are needed, and the last pose blended into the next, so nothing snaps. `Person.hit` turns bone, direction and power into jolt, lost balance, pain and a choice of reaction, never the same one twice running.
+
+Models: `tools/bake-people.mjs` makes `assets/people`. Voices: `tools/bake-voices.py`, one file per person, cut up by `assets/sounds/list.json`.
+
+To look closely without a headset: `tools/test/people-rig.mjs` steps the hall by exact frames and takes pictures.
+
 ## Releasing
 
 Run `npm run stamp` before pushing. It raises the version shown on the start page and puts it on every file address, so a browser never mixes an old file with a new one.

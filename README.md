@@ -1,11 +1,14 @@
 # DISTRICT
 
-A VR weapon range that runs in the headset's browser. This is phase 1 of the game: the weapon system, on its own, in a plain test hall.
+A VR weapon range that runs in the headset's browser. This is phase 1 of the game: the weapon system, on its own, and the people it is tested against, in a large plain test hall.
 
 - **Six weapons**, each with its own model, sound, recoil and way of loading: pistol, revolver, submachine gun, carbine, pump shotgun, bolt rifle
 - **Real handling**: two hands, magazines you pull out and push in, shells one at a time, a swing-out cylinder, a bolt you lift and pull
 - **Attachments** that click on and pull off: dot sight, zoom scope, suppressor, flashlight, laser, foregrip
 - **Belt and holsters** on your body, and one menu for weapons, testing and settings
+
+- **People** who walk, run, look around, put their hands up or run when a gun is pointed at them, react to where they are hit, stagger, fall as physical bodies and get up again
+- **A hall with three areas**: close lane, long lane, and an open floor with a platform, crates and low walls
 
 ## Play
 
@@ -27,6 +30,6 @@ Fresh ammo is at the front of the belt while the other hand holds a weapon. Hols
 
 There is no build step. `npm start` serves the folder; WebXR needs `https` or `localhost`.
 
-`npm test` picks up, loads, fires and reloads every weapon in an emulated headset (needs `npm i`).
+`npm test` picks up, loads, fires and reloads every weapon in an emulated headset (needs `npm i`). `node tools/test/people.mjs` does the same for the people.
 
 More: [how it is built](docs/ARCHITECTURE.md), [adding a weapon](docs/WEAPONS.md), [roadmap](docs/ROADMAP.md).
