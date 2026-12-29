@@ -25,14 +25,7 @@ export class Driver {
   drive(dt) {
     const c = this.car, s = c.move; if (dt <= 0) return; this.t += dt; this.sore = Math.max(0, (this.sore ?? 0) - dt); if (!this.man) { /* nobody steers any more */ this.dead -= dt; this.wheel += (this.slump ?? 0) * dt * .8; this.wheel = clamp(this.wheel, -1.6, 1.6); this.set_(dt, .16, 0); return; }
     this.dead = 0; H.copy(this.game.body.head); const you = this.garage.list.find(q => q.yours), out = H.z > 6.4; this.shy = Math.max(0, this.shy - dt); if (this.car === this.garage.rival && settings.rivals === 'hunt' && out && !this.hunting && this.mode !== 'flee' && this.t > (this.mode === 'wait' ? this.rest : 2.5) && !this.game.health.down) { this.set('hunt'); this.rest = 1e9; }
-    let speed = 0, goal = null; if (this.mode === 'wait') { if (this.t > this.rest) { this.set('round'); } }
-    if (this.mode === 'round') { goal = this.track(6.5); speed = 7.2; if (Math.hypot(s.x - STOP.x, s.z - STOP.z) < 3.4 && this.t > 9) { this.mode = 'wait'; this.t = 0; this.rest = rnd(6, 9); } }
-    else if (this.mode === 'flee') { goal = this.track(11); speed = 14.5; if (this.t > this.rest) { this.set('round'); this.angry = 0; } }
-    else if (this.mode === 'hunt') {
-      this.lostT = out ? 0 : this.lostT + dt; if (this.game.health.down || this.lostT > 6 || settings.rivals !== 'hunt' && this.t > this.rest + 25) { this.angry = 0; this.set('round'); this.t = 5; }
-      if (you && you.speed > 2.6) { /* alongside, with you on the side of the gun */ const m = you.move, rx = Math.cos(m.way), rz = -Math.sin(m.way), fx = -Math.sin(m.way), fz = -Math.cos(m.way), D = 1.1; if ((this.ram -= dt) < -rnd(5, 9)) this.ram = 1.6; const off = this.ram > 0 ? .4 : 3.1; goal = G.set(m.x + fx * (m.u * D + .5) - rx * off, 0, m.z + fz * (m.u * D + .5) - rz * off); const ahead = (m.x - s.x) * fx + (m.z - s.z) * fz; speed = clamp(m.u + ahead * .85, 3, 21); }
-      else { /* round and round you, always the same way, so the gun can see you */ const rx = s.x - H.x, rz = s.z - H.z, d = Math.hypot(rx, rz) || 1, want = you ? 7.5 : 9; goal = G.set(H.x + rx / d * want - rz / d * 7, 0, H.z + rz / d * want + rx / d * 7); speed = d > 22 ? 13 : 7; }
-    }
+    let [goal, speed] = this.want(dt, you, out);
     if (goal) speed = Math.min(speed, this.bounds(goal, s));
     if (this.shy > .3 && c.speed < 3 || this.man.grips.length && c.speed < 4) speed = 0; /* a car that only has rims left is given up */ this.done = this.over ? (this.done ?? 0) + dt : 0; if (this.done > 2.2) speed = 0; const p = goal && speed ? this.ahead(goal, dt) : null;
     if (p) { if (p.hit < .55 + c.speed * .035) speed = Math.min(speed, 2.6 + p.hit * 5); speed = Math.min(speed, Math.sqrt(7.6 / Math.max(.02, Math.abs(Math.tan(p.turn)) / this.spec.base))); }
@@ -42,6 +35,18 @@ export class Driver {
     if (speed > 1.5 && !wait && c.speed < .5 && this.back <= 0) { if ((this.jam += dt) > .6) { this.jam = 0; this.back = 4.5; this.from = { x: s.x, z: s.z }; this.still = 0; this.flip = this.free(goal); this.stuck = (this.stuck ?? 0) + 1; } } else this.jam = Math.max(0, this.jam - dt); if (c.speed > 4) this.stuck = 0;
     if (this.back > 0) { this.back -= dt; /* something behind too: another way */ this.still = Math.abs(s.u) < .25 ? this.still + dt : 0; if (this.still > .7) { this.still = 0; if (Math.hypot(s.x - this.from.x, s.z - this.from.z) > .7 || this.back < 2) this.back = 0; else this.flip = this.free(goal); } /* far enough as soon as there is a way forward */ const f = goal ? this.ahead(goal, dt) : null; const w = goal ? Math.atan2(-(goal.x - s.x), -(goal.z - s.z)) - s.yaw : 0, off = Math.abs(Math.atan2(Math.sin(w), Math.cos(w))), gone = Math.hypot(s.x - this.from.x, s.z - this.from.z); if (f && f.hit > 8 && gone > 1.6 && (off < .9 || gone > 7.5)) this.back = 0; this.aim(this.flip, dt); this.set_(dt, 0, s.u > .4 ? 1 : .75); return; }
     this.aim(p?.turn ?? 0, dt); const e = speed - s.u; this.set_(dt, speed > .2 ? clamp(e * .32 + (e > 0 ? .1 : 0)) : 0, speed < .2 ? (Math.abs(s.u) > .3 ? .7 : 0) : clamp(-e * .22 - .12)); /* a foot left on the brake would become reverse */ if (speed < .2 && Math.abs(s.u) < .3) c.brake = 0;
+  }
+  /** where to, and how fast */
+  want(dt, you, out) {
+    const s = this.car.move; let speed = 0, goal = null; if (this.mode === 'wait') { if (this.t > this.rest) { this.set('round'); } }
+    if (this.mode === 'round') { goal = this.track(6.5); speed = 7.2; if (Math.hypot(s.x - STOP.x, s.z - STOP.z) < 3.4 && this.t > 9) { this.mode = 'wait'; this.t = 0; this.rest = rnd(6, 9); } }
+    else if (this.mode === 'flee') { goal = this.track(11); speed = 14.5; if (this.t > this.rest) { this.set('round'); this.angry = 0; } }
+    else if (this.mode === 'hunt') {
+      this.lostT = out ? 0 : this.lostT + dt; if (this.game.health.down || this.lostT > 6 || settings.rivals !== 'hunt' && this.t > this.rest + 25) { this.angry = 0; this.set('round'); this.t = 5; }
+      if (you && you.speed > 2.6) { /* alongside, with you on the side of the gun */ const m = you.move, rx = Math.cos(m.way), rz = -Math.sin(m.way), fx = -Math.sin(m.way), fz = -Math.cos(m.way), D = 1.1; if ((this.ram -= dt) < -rnd(5, 9)) this.ram = 1.6; const off = this.ram > 0 ? .4 : 3.1; goal = G.set(m.x + fx * (m.u * D + .5) - rx * off, 0, m.z + fz * (m.u * D + .5) - rz * off); const ahead = (m.x - s.x) * fx + (m.z - s.z) * fz; speed = clamp(m.u + ahead * .85, 3, 21); }
+      else { /* round and round you, always the same way, so the gun can see you */ const rx = s.x - H.x, rz = s.z - H.z, d = Math.hypot(rx, rz) || 1, want = you ? 7.5 : 9; goal = G.set(H.x + rx / d * want - rz / d * 7, 0, H.z + rz / d * want + rx / d * 7); speed = d > 22 ? 13 : 7; }
+    }
+    return [goal, speed];
   }
   set_(dt, g, b) { const c = this.car; c.gas += (g - c.gas) * ease(7, dt); c.brake += (b - c.brake) * ease(12, dt); if (c.gas < .01) c.gas = 0; if (c.brake < .02) c.brake = 0; }
   aim(turn, dt) { this.turn = turn; const to = clamp(turn * this.spec.ratio, -this.spec.lock, this.spec.lock); this.wheel += clamp((to - this.wheel) * 7, -8, 8) * dt; }

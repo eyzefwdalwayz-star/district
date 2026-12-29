@@ -11,6 +11,8 @@ Built by `tools/bake-sounds.py`. Apart from the voices below, the recordings mix
 
 https://creativecommons.org/publicdomain/zero/1.0/
 
+`siren-*.mp3`, `radio-*.mp3` and `dial-tone-*.mp3` contain no recordings: `tools/bake-law-sounds.py` works them out from scratch. `cuffs-*.mp3` and `cuff-open-*.mp3` are cut from CC0 recordings of a ratchet, a latch and a lock in @fastmotion/sfx.
+
 `car-*.mp3` contain no recordings: `tools/bake-car-sounds.py` works them out from scratch.
 
 ## Voices

@@ -5,7 +5,7 @@ const KEY = 'district.cash';
 /** your money. seen = what the counter shows while it runs up or down */
 export class Wallet {
   constructor() { let n = 200; try { const v = localStorage.getItem(KEY); if (v !== null && Number.isFinite(+v)) n = Math.max(0, +v); } catch { /* a private window has no storage */ } this.cash = this.seen = n; }
-  add(n) { this.cash = Math.max(0, Math.round((this.cash + n) * 100) / 100); try { localStorage.setItem(KEY, String(this.cash)); } catch { /* same */ } }
+  add(n, quiet) { if (n > 0 && !quiet) this.got?.(n); this.cash = Math.max(0, Math.round((this.cash + n) * 100) / 100); try { localStorage.setItem(KEY, String(this.cash)); } catch { /* same */ } }
   update(dt) { const d = this.cash - this.seen; this.seen = Math.abs(d) < 1 ? this.cash : this.seen + d * ease(7, dt) + Math.sign(d) * Math.min(Math.abs(d), .5); }
 }
 /** click the left stick to run. It lasts about ten seconds, then you need your breath back */

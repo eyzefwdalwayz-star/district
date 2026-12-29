@@ -98,3 +98,11 @@ Budget, both eyes together: under 580 thousand triangles and 280 draws anywhere;
 Robbing: `src/city/backs.js` builds the back rooms and leaves the places of the alarm, screen, safe and cameras in `street.secure[shop]`. `src/shop/guard.js` is the alarm, cameras, tape and closing of one shop, `holdup.js` the cashier at gunpoint and the register drawer, `safe.js` the keypad (every back room must have a safe and at least two `hide` places for its code; `Guard.hide` picks the computer or one of them), `money.js` bank notes as things you hold. Crimes go to `game.law?.report(...)`, which nothing listens to yet. `Door` in `src/city/door.js` can be locked, pried, rammed and broken, which rings the alarm; opened with a pick (`src/city/pick.js`, the pin game) it is `quiet` and the alarm sleeps. Picks are ordinary goods in the bag (`pick` in `goods.js`), sold on the pawn broker's counter.
 
 To add a product: one line in `goods.js`, and its id in a rack in `src/city/rooms.js`. A new form also needs a grip (`tools/grips.config.mjs`, `npm run grips`).
+
+## Police
+
+`src/law/law.js` keeps the level (`heat`), whether they see you (`chase`) or look for you (`search`, a circle of `r` metres round `last`), the phone call, and what you stole since it began. Everything that is a crime calls `game.law.did(kind, who, at)`; the table at the top of the file says what each is worth. Only an officer who sees it, a finished phone call, an alarm or a camera tape (after 45 s) makes it count.
+
+`officer.js` is the officer as a person: an order, walking up, cuffs; it extends the fighting in `src/people/fight.js`. `patrol.js` is a police car with its two people; it extends the driver in `src/vehicle/driver.js` and only exists for the physics while it is on duty. The four officers of the cars are `people.force`, shown only while `p.duty`. With officers about, fewer people are drawn in full detail.
+
+`node tools/test/law.mjs [arrest|call|hide|shoot|chase|lot|east|shop|cost]` plays each of these; the clock of the page runs as fast as the computer can.

@@ -20,7 +20,7 @@ export class Bed {
   // ---------- asking people along
   /** the nearest ones who feel like it walk over. seats: which places are to be filled */
   invite(seats) {
-    const c = this.car, g = this.game, at = c.root.position; const L = g.people.on.filter(p => p.up && p.hp > 45 && !p.foe.on && !p.nerve.scared && !p.grips.length && !p.errand && !p.place.stay && !g.people.crew.includes(p) && Math.abs(p.limp) < .5 && p.pos.distanceTo(at) < 34).sort((a, b) => a.pos.distanceTo(at) - b.pos.distanceTo(at)); let n = 0;
+    const c = this.car, g = this.game, at = c.root.position; const L = g.people.on.filter(p => p.up && p.hp > 45 && !p.foe.on && !p.nerve.scared && !p.grips.length && !p.errand && !p.place.stay && !g.people.crew.includes(p) && !p.cop && Math.abs(p.limp) < .5 && p.pos.distanceTo(at) < 34).sort((a, b) => a.pos.distanceTo(at) - b.pos.distanceTo(at)); let n = 0;
     for (const i of seats) { if (c.crew[i] || this.claim[i]) continue; const p = L.shift(); if (!p) break; this.claim[i] = p; n++; const drop = () => { if (this.claim[i] === p) this.claim[i] = null; }; p.errand = { car: c, t: 0, to: () => this.spot(i), off: drop, done: () => { if (c.crew[i] || c.speed > 1) return drop(); p.aboard.board(c, i, drop); if (i === 0) c.doors.L.swing(1); } }; g.people.voice.say(p, 'breath', .5); } return n;
   }
   /** where to stand before climbing in */

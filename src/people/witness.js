@@ -15,14 +15,14 @@ export class Witness {
   /** nothing in between, and not behind them unless it is close enough to hear */
   sees(p, at, hear = 4) { const h = p.fig.wp[3]; A.subVectors(at, h); const l = A.length(); if (l > hear && Math.abs(wrap(Math.atan2(-A.x, -A.z) - p.yaw - p.sp.hy.x)) > 1.35) return false; return l < .6 || !this.game.physics.cast(h.clone(), A.divideScalar(l).clone(), Math.max(.1, l - .45)); }
   /** somebody who is not already busy with something worse */
-  free(p) { return p.up && p.gy !== undefined && !p.grips.length && !p.nerve.scared && !p.foe.on && !p.desk?.busy && !(p.asleep > 0) && p.hp > 40 && !this.people.crew.includes(p); }
+  free(p) { return p.up && p.gy !== undefined && !p.grips.length && !p.nerve.scared && !p.foe.on && !p.desk?.busy && !(p.asleep > 0) && p.hp > 40 && !p.cop && !this.people.crew.includes(p); }
   /** the player did something. who = to whom, or null; at = where */
   report(kind, who, at = who?.fig.wp[2]) {
-    const g = this.game, now = g.time; if (g.range.hall || !at) return; const [bad, far] = WHAT[kind], old = this.last.get(who ?? kind); if (old && now - old.t < 1.4 && bad <= old.bad) return; this.last.set(who ?? kind, { t: now, bad }); if (this.last.size > 40) this.last.clear(); this.calm = 0; if (who && kind !== 'aim') (this.down ??= new Set()).add(who);
+    const g = this.game, now = g.time; if (g.range.hall || !at) return; const [bad, far] = WHAT[kind], old = this.last.get(who ?? kind); if (old && now - old.t < 1.4 && bad <= old.bad) return; this.last.set(who ?? kind, { t: now, bad }); if (this.last.size > 40) this.last.clear(); this.calm = 0; g.law?.did(kind, who, at); if (who && kind !== 'aim') (this.down ??= new Set()).add(who);
     const loud = kind === 'shot' || kind === 'blast'; for (const p of this.people.on) { if (p === who || !this.free(p)) continue; const d = p.fig.wp[2].distanceTo(at); if (d > far || Math.abs(p.fig.wp[3].y - at.y) > (loud ? 4 : 2.6)) continue; if (!(loud && d < 18) && !this.sees(p, at, loud ? 99 : kind === 'aim' ? 2 : 4.5)) continue; const s = p.saw; if (!s || s.bad < bad) p.saw = { kind, bad, who, d, t: s ? Math.min(s.t, .2) : rnd(.12, .4) + d * .018 + .12 * p.nerve.bold }; }
   }
   react(p) {
-    const { kind, bad, who, d } = p.saw, g = this.game, n = p.nerve, now = g.time; p.saw = null; if (!this.free(p)) return; const m = p.grudge && now < p.grudge.until ? p.grudge : { n: 0 }; p.grudge = { n: Math.min(4, m.n + bad), until: now + 75, told: now + 6 }; this.seen++; (p.threatV ??= v()).copy(g.body.head); p.threat = p.threatV; p.errand = null; p.lookT = 0; p.wait = Math.max(p.wait, 1.5); if (kind === 'gun') { p.turnTo = n.angle(); if (n.mode !== 'shy') this.shy(p, 2.6); this.line(p, 'gun', .8); return; }
+    const { kind, bad, who, d } = p.saw, g = this.game, n = p.nerve, now = g.time; p.saw = null; if (!this.free(p)) return; const m = p.grudge && now < p.grudge.until ? p.grudge : { n: 0 }; p.grudge = { n: Math.min(4, m.n + bad), until: now + 75, told: now + 6 }; this.seen++; g.law?.tip(p, kind); (p.threatV ??= v()).copy(g.body.head); p.threat = p.threatV; p.errand = null; p.lookT = 0; p.wait = Math.max(p.wait, 1.5); if (kind === 'gun') { p.turnTo = n.angle(); if (n.mode !== 'shy') this.shy(p, 2.6); this.line(p, 'gun', .8); return; }
     const total = bad + m.n * .16, loud = kind === 'shot' || kind === 'blast'; p.sp.shug.v += .8 + total; p.sp.dip.v += .3 * total; p.sp.hx.v -= .8; p.fear = Math.max(p.fear, Math.min(1, total)); if (total > .5 || Math.random() < .5) p.people.voice.say(p, 'gasp', clamp(.35 + total * .5));
     if (p.desk || p.place.stay) { if (total > .85 && settings.fear) { n.hide = true; n.go('cower'); this.line(p, 'hide', .8); } else { this.shy(p, 4); this.line(p, 'shop'); } return; }
     // somebody with the nerve for it steps in; with a gun going off only the boldest
@@ -32,7 +32,7 @@ export class Witness {
   /** keeps an eye on you and some room in between, hands in front */
   shy(p, sec) { const n = p.nerve; n.go('shy'); n.until = sec; p.away = null; p.shift = 0; p.free = true; p.home_ = null; }
   back(p, dt) {
-    const n = p.nerve, H = this.game.body.head; (p.threatV ??= v()).copy(H); p.threat = p.threatV; p.lookT = Math.min(p.lookT, 0); p.fear = Math.max(p.fear, .4); const d = Math.hypot(H.x - p.pos.x, H.z - p.pos.z); if (d < 3.4 && n.t > .2) for (const a of p.arms) { if (a.grip || a.kind === 'wound' && a.goal) continue; if (a.kind !== 'guard' || !a.goal) p.arm(a, 'guard', 1, 6, rnd(0, .15)); a.until = this.game.time + .4; }
+    const n = p.nerve, H = this.game.body.head; (p.threatV ??= v()).copy(H); p.threat = p.threatV; p.lookT = Math.min(p.lookT, 0); p.fear = Math.max(p.fear, .4); const d = Math.hypot(H.x - p.pos.x, H.z - p.pos.z); if (d < 3.4 && n.t > .2) for (const a of p.arms) { if (a.grip || a.kind === 'wound' && a.goal || a.kind === 'phone' && a.goal) continue; if (a.kind !== 'guard' || !a.goal) p.arm(a, 'guard', 1, 6, rnd(0, .15)); a.until = this.game.time + .4; }
     if (d < 1.5 && n.t > 1 && !p.desk && (p.grudge?.n ?? 0) > .5 && settings.fear && Math.random() < dt * 1.5 && n.run()) return this.line(p, 'run', .7); if (n.t > n.until && (d > 3 || n.t > n.until + 5)) { n.go('watch'); n.drop(); }
   }
   /** back away from you, and round what is behind */
