@@ -18,7 +18,8 @@ A phase starts only when the one before it is finished and good.
 In this order, each step playable before the next one starts:
 1. **Working shops (done)**: real goods on the shelves, picked up by hand, paid at the counter; shopkeepers who greet, serve and notice theft; a bag that is kept; food and drink that do something; lunch at the diner
 2. **People (done)**: fourteen of them, women and men, young and old, in winter clothes that fit; uniforms for people at work. Still to come: a clothes shop and clothes for you
-3. **Robbery and police**: alarm, a wanted level, officers and cars that come from somewhere, look for you, chase, arrest; what you wear matters; a robbed shop stays shut for a while and remembers
+3. **Robbery (done)**: hold-ups, back doors, alarm codes, camera tapes, safes; a robbed shop shuts for a while and remembers you if the tape is still there
+   **Police (next)**: a wanted level, officers and cars that come from somewhere, look for you, chase, arrest; what you wear matters
 4. **More city**: neighbourhoods that look and sound different, side streets, alleys, a gas station, parking, houses, a works area; moving traffic with lights and right of way
 5. **People with a day of their own**: errands, talk, groups, benches, memory of what they saw; events in the street; a phone
 6. **Homes**: flats and houses to buy, furniture you place, storage, a wardrobe

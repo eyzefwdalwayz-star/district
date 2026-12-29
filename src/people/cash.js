@@ -1,19 +1,18 @@
 // Money on the ground: somebody who is knocked out loses what was in their pocket. Reach down for it or walk over it.
 import * as THREE from 'three';
+import { scatter, money } from '../shop/money.js';
 
 const V = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), U = new THREE.Vector3(0, 1, 0), N = 8;
 export class Cash {
   constructor(game) {
-    this.game = game; this.piles = Array.from({ length: N }, () => ({ on: false, p: new THREE.Vector3(), n: 0, t: 0, yaw: 0 })); const c = document.createElement('canvas'); c.width = 256; c.height = 112; const x = c.getContext('2d'); x.fillStyle = '#a9b892'; x.fillRect(0, 0, 256, 112); x.strokeStyle = '#3f5c3a'; x.lineWidth = 7; x.strokeRect(9, 9, 238, 94); x.lineWidth = 2; x.strokeRect(17, 17, 222, 78); x.fillStyle = '#5f7a55'; x.beginPath(); x.ellipse(128, 56, 28, 34, 0, 0, 7); x.fill(); x.fillStyle = '#c3cfae'; x.beginPath(); x.ellipse(128, 48, 10, 13, 0, 0, 7); x.fill(); x.fillRect(112, 62, 32, 18); x.font = '900 34px Arial, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#3f5c3a'; for (const [a, b] of [[42, 42], [214, 94], [42, 94], [214, 42]]) x.fillText('20', a, b); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-    // a loose handful of notes
-    const P = [], UV = [], I = []; for (let i = 0; i < 7; i++) { const a = i * 2.3, r = i ? .05 + (i % 3) * .025 : 0, cx = Math.cos(a) * r, cz = Math.sin(a) * r, w = .078, h = .034, y = .004 + i * .0045, q = i * 1.1, co = Math.cos(q), si = Math.sin(q); const b = P.length / 3; for (let k = 0; k <= 4; k++) for (const s of [-1, 1]) { const u = -w + w * 2 * k / 4, bend = .012 * Math.cos(u / w * 1.5 + i); P.push(cx + u * co - s * h * si, y + bend, cz + u * si + s * h * co); UV.push(k / 4, s < 0 ? 1 : 0); } for (let k = 0; k < 4; k++) { const o = b + k * 2; I.push(o, o + 1, o + 3, o, o + 3, o + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I); g.computeVertexNormals();
-    const m = this.mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ map: t, roughness: .85, side: THREE.DoubleSide }), N); m.frustumCulled = false; m.count = 0; m.visible = false; game.scene.add(m);
+    this.game = game; this.piles = Array.from({ length: N }, () => ({ on: false, p: new THREE.Vector3(), n: 0, t: 0, yaw: 0 }));
+    const m = this.mesh = new THREE.InstancedMesh(scatter(), money(), N); m.frustumCulled = false; m.receiveShadow = true; m.count = 0; m.visible = false; game.scene.add(m);
   }
   drop(p, n) { const c = this.piles.find(q => !q.on) ?? this.piles.reduce((a, b) => a.t > b.t ? a : b); c.on = true; c.t = 0; c.n = n; c.yaw = Math.random() * 6; c.p.copy(p); c.p.y = this.game.range.heightAt(p.x, p.z) + .004; this.dirty = true; }
-  take(c) { c.on = false; this.dirty = true; const g = this.game; g.wallet.add(c.n); g.sound.play('grab', c.p, .7, 1.25, 1.2); g.sound.play('load-revolver', c.p, .3, 1.6, 1.2); }
+  take(c) { c.on = false; this.dirty = true; const g = this.game; g.wallet.add(c.n); g.sound.play('pocket-cash', c.p, .85, 1, 1.2); }
   update(dt) {
     const g = this.game; for (const p of g.people.on) { if (p.paid) { continue; } if ((p.state === 'down' || p.state === 'gone') && (p.hp <= 0 || p.asleep > 0) && p.t > .7) { p.paid = true; const w = p.fig.wp[0]; for (let i = 0; i < 8; i++) { const a = Math.random() * 6.28; V.set(w.x + Math.cos(a) * .55, 0, w.z + Math.sin(a) * .55); if (g.range.free(V, .12)) break; } this.drop(V, 12 + Math.floor(Math.random() * 55)); } }
     const H = g.body.head, feet = !g.car.seated && !g.garage.deck; for (const c of this.piles) { if (!c.on) continue; c.t += dt; if (c.t > 90) { c.on = false; this.dirty = true; continue; } if (c.t < .35 || !feet) continue; if (Math.hypot(H.x - c.p.x, H.z - c.p.z) < .5 && H.y - c.p.y < 2.3) { this.take(c); continue; } for (const h of Object.values(g.hands)) if (h.input.on && !h.held && h.input.grip.down && h.palmOf().distanceTo(c.p) < .3) { h.input.buzz(.5, 40); this.take(c); break; } }
-    if (!this.dirty) return; this.dirty = false; let n = 0; for (const c of this.piles) if (c.on) this.mesh.setMatrixAt(n++, M.compose(c.p, Q.setFromAxisAngle(U, c.yaw), S.set(1.15, 1.15, 1.15))); this.mesh.count = n; this.mesh.visible = n > 0; this.mesh.instanceMatrix.needsUpdate = true;
+    if (!this.dirty) return; this.dirty = false; let n = 0; for (const c of this.piles) if (c.on) this.mesh.setMatrixAt(n++, M.compose(c.p, Q.setFromAxisAngle(U, c.yaw), S.set(1, 1, 1))); this.mesh.count = n; this.mesh.visible = n > 0; this.mesh.instanceMatrix.needsUpdate = true;
   }
 }

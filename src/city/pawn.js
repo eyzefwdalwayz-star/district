@@ -3,6 +3,7 @@ import { Side } from './kit.js';
 import { fireEscape, R, pick } from './facade.js';
 import { room, lampStrip, glassFront, shell, register } from './rooms.js';
 import { odds, drill, jewels } from './odds.js';
+import { corner } from './backs.js';
 
 const UP = .12;
 export function pawn(st, k, S, house) {
@@ -45,7 +46,5 @@ export function pawn(st, k, S, house) {
   // the rug you start on
   { const a = 21.35, b = 23.3, c = 116.95 + 1.35, d = 121.1, e = y + .022; k.quad('flat', [a, e, d], [b, e, d], [b, e, c], [a, e, c], '#6e2f28', null, [.8, .8, .8, .8]); k.quad('flat', [a + .1, e + .008, d - .1], [b - .1, e + .008, d - .1], [b - .1, e + .008, c + .1], [a + .1, e + .008, c + .1], '#c9b27e', null, [.75, .75, .75, .75]); k.quad('flat', [a + .15, e + .016, d - .15], [b - .15, e + .016, d - .15], [b - .15, e + .016, c + .15], [a + .15, e + .016, c + .15], '#5c2822', null, [.85, .85, .85, .85]); }
   { const P = [[.28, 2.5, 8.6], [.7, 2.5, 8.6]]; const W = new Side(k, X0, Z1, 'E'); W.face('sign', .4, 1.5, y + 1.5, y + 2.3, .02, '#ffffff', S.words(300, 220, '#efe7d2', [['LAKESIDE', 50, '#1f3448', .2, '900', 'Georgia, serif'], ['SINCE 1951', 34, '#b7302c', .44, '800'], ['LOANS ON ANYTHING', 28, '#1d1a17', .66, '800'], ['OF VALUE', 28, '#1d1a17', .82, '800']]), true); }
-  k.inside = false; shell(st, x0, x1, z0, z1, h.H, top, [[x1 - 11.4, x1 - .6]], []);
-  // somebody works behind the counter: only they go there
-  st.stop(c0, X1, cz, Z1, 0); return h;
+  corner(st, k, S, E, X1, top); k.inside = false; shell(st, x0, x1, z0, z1, h.H, top, [[x1 - 11.4, x1 - .6]], []); return h;
 }
