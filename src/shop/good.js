@@ -17,7 +17,7 @@ export class Good extends Item {
   mouth(out) { return this.root.localToWorld(out.set(0, this.size[1] * (this.good.form === 'dog' || this.good.form === 'pie' ? 0 : .3), this.good.form === 'dog' ? this.size[2] * .4 : 0)); }
   letGo(hand) { const g = this.game; if (Object.keys(this.holds).length === 1 && g.shops.putBack(this, hand)) return; super.letGo(hand); }
   update(dt) {
-    super.update(); if (this.idle > 0 && !this.held) return; const h = this.hand('main'), g = this.game; if (!h) return; this.wait = Math.max(0, (this.wait ?? 0) - dt);
+    if (this.dock && this.held) { this.place(this.dock); return; } super.update(); if (this.idle > 0 && !this.held) return; const h = this.hand('main'), g = this.game; if (!h) return; this.wait = Math.max(0, (this.wait ?? 0) - dt);
     if (h.input.a.hit && this.what_ !== 'sack') { g.shops.stow(this, h); return; } if (this.good.kind === 'health') { if (h.input.trigger.hit) this.use(h); return; } if (!this.good.heal && !this.good.air && !this.good.boost) return;
     const e = g.headM.elements; V.copy(g.body.head).add(W.set(-e[8] * .09 - e[4] * .075, -e[9] * .09 - e[5] * .075, -e[10] * .09 - e[6] * .075)); const at = this.mouth(new THREE.Vector3()), d = at.distanceTo(V); if (d < .15 && !this.wait) this.bite(h, V);
   }

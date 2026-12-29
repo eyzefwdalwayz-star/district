@@ -68,6 +68,7 @@ export const GOODS = {
   pie: g('Cherry Pie', 'pie', 4, 'meal', ['#d09a52', '#fbf4e2', '#f4f1ea', '#8a1220'], null, { heal: 18, cook: 2.5, says: 'Baked at four this morning.' }),
   cup: g('Coffee', 'mug', 2, 'meal', ['#f4f1ea', '#f4f1ea', '#f4f1ea', '#24120a'], x => { bg(x, '#f4f1ea'); band(x, 150, 12, '#a5302a'); word(x, 'Nora’s', 92, 62, '#a5302a', { f: SERIF, w: 'italic 900' }); }, { heal: 4, boost: 90, cook: 2, drink: true, says: 'No bottom.' }),
   shake: g('Cherry Malt', 'shake', 5, 'meal', ['#fbf4ec', '#c81e2c', '#dfe8ea', '#e8a0ae'], null, { heal: 18, air: .6, cook: 4, drink: true, says: 'Hurts your forehead.' }),
+  pick: g('Lock Pick', 'pick', 25, 'find', ['#8e2f22', '#d2b45c', '#c4cacd', '#1b1d1f'], x => { bg(x, '#8e2f22'); }, { stack: 5, says: 'Opens a back door without a sound. Force it and it snaps.' }),
   sack: g('Paper Bag', 'sack', 0, 'bag', ['#b98f5e', '#a87e4e', '#d8a552', '#8a663c'], x => { bg(x, '#bd935f', '#b0854f'); word(x, 'LAKESHORE', 104, 36, '#7a4a22', { f: SERIF }); word(x, 'thank you', 146, 26, '#7a4a22', { f: SERIF, w: 'italic 700' }); }),
 };
 export const KINDS = { food: 'Food', drink: 'Drink', meal: 'Food', health: 'Health', find: 'Finds' };
