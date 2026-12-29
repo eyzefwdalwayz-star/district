@@ -23,6 +23,8 @@ A test drive behind the hall: one car with doors you open, a wheel you hold, win
 
 People who fight back: some use their fists, some a knife, some a gun, from behind cover. You can be hurt, block, take their weapon, and make them give up. Who does it, and whether you can be hurt, is in the menu.
 
-Being built, one after the other: grab moves, things to throw, fights with cars, a motorcycle and a pickup, a first city block.
+Holding people: from behind with an arm round the neck they stand between you and the room and go where you go; the trigger squeezes; an arm pulled hard swings them round; a turned wrist drops what it holds; let go with speed and they fly into whatever is there.
+
+Being built, one after the other: things to throw, fights with cars, a motorcycle and a pickup, a first city block.
 
 Then: tuning the car, punches and voices by feel in a real headset, a frame-rate check on a real headset.

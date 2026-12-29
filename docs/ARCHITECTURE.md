@@ -45,6 +45,7 @@ One material for all weapons, fixed pools for effects and cases, one shadow ligh
 | `blow.js` | What a blow, a push or a pull does, by weight: jolt, daze, lost breath, balance. Head hits add up and wear off slowly; a knock-out takes several solid ones, never a single punch |
 | `clash.js` | Bat, crowbar and knife against bodies and the room: small steps, stops at the skin, blows, cuts, a blade that stays in |
 | `fight.js` | People who fight back: when they start, fists, knife or gun, cover, reloading, missing, giving up, dropping or losing the weapon |
+| `grapple.js` | What a hold turns into: held from behind, choked out, swung round, a weapon twisted loose, thrown into walls and the car |
 | `fist.js` | Folds the fingers of every person into a fist or round a grip |
 | `voice.js` | Cries and body sounds |
 | `impact.js` | Blood: stains that soak and run, exit wounds, spatter on what is behind, drips, a pool under somebody down. The Blood setting (Off, Light, Realistic) scales it |

@@ -54,7 +54,7 @@ export class Fight {
   // ---------- every frame
   update(dt, gun) {
     const p = this.p, g = p.game, H = g.body.head, now = g.time; this.t += dt; this.wait -= dt; if (g.health.down) return this.stop(6);
-    if (p.grips.length) return void (this.hit = null, p.nerve.wrestle(dt, null));
+    if (p.grips.length) { this.hit = null; this.wait = Math.max(this.wait, .4); return p.nerve.wrestle(dt, gun); }
     if ((this.look -= dt) < 0) { this.look = .2; this.sees = this.open(p.fig.wp[3], H) || this.open(p.fig.wp[3], A.copy(H).setY(H.y - .45)); } if (this.sees) { this.seenAt.copy(H); this.lost = 0; } else if ((this.lost += dt) > 11) return this.stop(5);
     (p.threatV ??= v()).copy(this.sees ? H : this.seenAt); p.threat = p.threatV; p.lookT = Math.min(p.lookT, 0); const d = this.d = A.copy(this.seenAt).sub(p.pos).setY(0).length();
     // a gun in the face of somebody without one
@@ -99,7 +99,7 @@ export class Fight {
   }
   /** one shot. sure = 0..1, how long they have been at it */
   fire(sure) {
-    const p = this.p, g = p.game, i = this.item, H = g.body.head; if (!i || this.rounds <= 0) return; this.rounds--; const from = i.muzzle(new THREE.Vector3()), speed = g.health.speed, chance = clamp(.4 + .26 * sure - this.d * .028 - speed * .13 - p.pain * .3 - (g.car.seated ? .18 : 0), .07, .75), hits = Math.random() < chance, to = D.copy(H); to.y -= hits ? rnd(.05, .55) : rnd(-.35, .4);
+    const p = this.p, g = p.game, i = this.item, H = g.body.head; if (!i || this.rounds <= 0) return; const from = i.muzzle(new THREE.Vector3()); /* somebody is in the way: most of the time they will not risk it, and look for a better spot */ E.subVectors(H, from); const l = E.length(), shield = p.people.on.find(o => o !== p && o.up && (o.lockon.lock || o.fig.wp[1].distanceTo(from) > .5) && segment(o.fig.wp[2], from, H) < .3); if (shield && Math.random() < .85) { this.burst = 0; if (Math.random() < .5) { this.spare = null; this.go('seek'); this.route = this.path(this.strafe(l)); } return; } this.rounds--; const speed = g.health.speed, chance = clamp(.4 + .26 * sure - this.d * .028 - speed * .13 - p.pain * .3 - (g.car.seated ? .18 : 0), .07, .75), hits = Math.random() < chance, to = D.copy(H); to.y -= hits ? rnd(.05, .55) : rnd(-.35, .4);
     E.subVectors(to, from); F.set(-E.z, 0, E.x).normalize(); if (!hits) to.addScaledVector(F, (Math.random() < .5 ? -1 : 1) * rnd(.3, .75)); else to.addScaledVector(F, rnd(-.1, .1)); const dir = new THREE.Vector3().subVectors(to, from).normalize(); g.incoming(from, dir, .55, p, i.what); this.shotAt = g.time; const q = i.root.quaternion; g.sound.shot(i.def.sound, from, false, false); g.fx.flash(from, dir, q, i.def.blast, false, false); p.sp.tx.v += .7; p.sp.aR.v += 1.6; p.sp.eR.v += 1.2; this.kick = 1;
   }
   /** a spot near them that hides somebody who ducks and not somebody who stands; behind something taller will do as well */
