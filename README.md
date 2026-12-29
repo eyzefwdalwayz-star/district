@@ -4,6 +4,7 @@ A VR weapon range that runs in the headset's browser. This is phase 1 of the gam
 
 - **Six weapons**, each with its own model, sound, recoil and way of loading: pistol, revolver, submachine gun, carbine, pump shotgun, bolt rifle
 - **Real handling**: two hands, magazines you pull out and push in, shells one at a time, a swing-out cylinder, a bolt you lift and pull
+- **A bat, a crowbar and a knife** with weight in the hand: they stop on what they hit, a blade goes in and has to come out again, and all three can be thrown. Hitting somebody with a gun works too
 - **Attachments** that click on and pull off: dot sight, zoom scope, suppressor, flashlight, laser, foregrip
 - **Belt and holsters** on your body, and one menu for weapons, testing and settings
 
@@ -20,7 +21,7 @@ Open the page in a VR headset's browser and press **Enter VR**.
 | Grip | Pick up and hold. The other hand steadies, reloads and works the bolt |
 | Grip, empty hand | A fist. Squeeze on somebody to take hold of them |
 | Trigger | Fire |
-| A / X | Drop the magazine, or open the cylinder |
+| A / X | Drop the magazine, or open the cylinder. Turns a knife round in the hand |
 | B / Y | Close the slide, change fire mode, cock. Empty hand: the menu |
 | Left stick | Walk |
 | Right stick | Turn. Up and down zooms a scope |
@@ -34,6 +35,6 @@ Fresh ammo is at the front of the belt while the other hand holds a weapon. Hols
 
 There is no build step. `npm start` serves the folder; WebXR needs `https` or `localhost`.
 
-`npm test` picks up, loads, fires and reloads every weapon in an emulated headset (needs `npm i`). `node tools/test/people.mjs` does the same for the people.
+`node tools/test/melee.mjs` swings the bat, crowbar and knife. `npm test` picks up, loads, fires and reloads every weapon in an emulated headset (needs `npm i`). `node tools/test/people.mjs` does the same for the people.
 
 More: [how it is built](docs/ARCHITECTURE.md), [adding a weapon](docs/WEAPONS.md), [roadmap](docs/ROADMAP.md).

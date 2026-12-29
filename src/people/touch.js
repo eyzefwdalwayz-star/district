@@ -6,6 +6,7 @@ import { strike, press, pull, flinch, ZONE, weight } from './blow.js';
 import { FREE, palmPoint } from '../xr/frames.js';
 import { clamp, ease, smooth } from '../core/spring.js';
 import { settings } from '../core/settings.js';
+import { clash } from './clash.js';
 
 const v = () => new THREE.Vector3(), q = () => new THREE.Quaternion(), [A, C, D, E, P, U, W, N] = Array.from({ length: 8 }, v), [Q, Q2] = [q(), q()], M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), S = v(), ONE = v().set(1, 1, 1);
 // the points of a hand that meet things, and how thick it is there
@@ -15,12 +16,12 @@ export class Touch {
   constructor(people) { this.people = people; this.game = people.game; this.sides = Object.fromEntries(['left', 'right'].map(s => [s, { side: s, at: v(), raw: v(), quat: q(), off: v(), shown: v(), on: false, pts: Array.from({ length: SPOTS.length + 3 }, () => ({ l: v(), r: 0, w: v(), was: v(), vel: v() })), n: 0, touching: 0, cool: 0, ghost: 0, hold: null, close: 0, hit: feel(), swing: 0, last: v() }])); this.f = feel(); this.best = feel(); this.reach = []; this.palm = v(); }
   // ---------- every frame, after the people have moved
   update(dt) {
-    const g = this.game, real = Math.max(.004, g.realDt || dt), head = g.body.head; for (const s of ['left', 'right']) this.side(this.sides[s], g.hands[s], dt, real, head);
+    const g = this.game, real = Math.max(.004, g.realDt || dt), head = g.body.head; for (const s of ['left', 'right']) this.side(this.sides[s], g.hands[s], dt, real, head); clash.update(this.people, dt, real, head);
     // two bodies never share one place: walking into somebody, or pulling them close, moves them and not the player
     if (g.renderer.xr.isPresenting || this.solid) for (const p of this.people.on) { if (!p.up) continue; A.set(p.pos.x - head.x, 0, p.pos.z - head.z); const d = A.length(), room = .25 + p.look.seg[B.chest].r * .85; if (d >= room || d < .01) continue; A.divideScalar(d); const into = -(p.shove.x + p.vel.x) * A.x - (p.shove.z + p.vel.z) * A.z; if (into > 0) p.shove.addScaledVector(A, into); p.pos.addScaledVector(A, (room - d) * ease(13, dt)); }
   }
   side(o, h, dt, real, head) {
-    const i = h?.input; if (!i?.on) { if (o.hold) this.release(o); if (o.w) { o.w.nudge = null; o.w = null; } o.on = false; o.off.set(0, 0, 0); return; } M.copy(i.matrix).multiply(FREE[o.side]); M.decompose(o.raw, o.quat, S); if (o.hold) { this.keep(o, h, dt, real, head); return; }
+    const i = h?.input; if (!i?.on || h.held?.kind === 'melee') { if (o.hold) this.release(o); if (o.w) { o.w.nudge = null; o.w = null; } o.on = false; o.off.set(0, 0, 0); return; } M.copy(i.matrix).multiply(FREE[o.side]); M.decompose(o.raw, o.quat, S); if (o.hold) { this.keep(o, h, dt, real, head); return; }
     // where the parts of the hand are, and how fast
     const J = h.model, F = J.flip.matrix, fresh = !o.on || o.raw.distanceTo(o.last) > .5; let n = 0; const add = (local, r) => { const t = o.pts[n++]; t.l.copy(local); t.r = r; }; for (const [name, r] of SPOTS) add(A.setFromMatrixPosition(J.joints[J.rig.index(name)]).applyMatrix4(F), r); const w = h.held?.kind === 'weapon' && h.held.hand('main') === h ? h.held : null; if (o.w && o.w !== w) { o.w.nudge = null; o.w = null; } o.gun = !!w; if (w) { M2.copy(M).invert(); w.muzzle(P); w.line(P, D); if (o.w) P.sub(o.w.nudge); add(A.copy(P).addScaledVector(D, -.01).applyMatrix4(M2), .016); add(A.copy(P).addScaledVector(D, -.1).applyMatrix4(M2), .02); if (w.at.butt) { A.copy(w.at.butt).applyMatrix4(w.root.matrixWorld); if (o.w) A.sub(o.w.nudge); add(E.copy(A).applyMatrix4(M2), .02); } }
     o.n = n; for (let k = 0; k < n; k++) { const t = o.pts[k]; t.w.copy(t.l).applyQuaternion(o.quat).add(o.raw); if (fresh) t.vel.set(0, 0, 0); else t.vel.lerp(A.subVectors(t.w, t.was).divideScalar(real), .62); t.was.copy(t.w); } o.last.copy(o.raw); if (fresh) { o.at.copy(o.raw); o.off.set(0, 0, 0); } o.on = true; o.cool -= real; o.ghost -= real; const fist = i.grip.v > .5 || !!h.held, tip = o.pts[0], speed = tip.vel.length();
@@ -41,7 +42,7 @@ export class Touch {
     if (ZONE[f.bone] === 'chest' && f.rest.y > p.look.rest[B.head].y - .035) f.bone = B.head; // the neck and what is under the jaw
     const vel = t.vel, into = N.copy(f.n).negate(), speed = vel.length(), vn = vel.dot(into), first = o.touching <= 0, eff = Math.max(0, .38 * speed + .62 * vn), z = ZONE[f.bone]; o.since = first ? 0 : (o.since ?? 0) + real; if (first) o.done = false; /* a hand that brushes on before it lands still counts, once */ if (vn > .15 || o.off.length() > .01) o.touching = .07; const at = { bone: f.bone, point: f.point, normal: f.n, rest: f.rest };
     if (o.cool <= 0 && !o.done && o.since < .09 && (fist ? eff > 1.45 : eff > 2.4 && (z === 'head' || z === 'arm' && speed > 4))) {
-      o.cool = .17; o.done = true; const slap = !fist, k = clamp((eff - .95) / 5, .07, 1) * (o.gun ? 1.3 : 1); W.copy(vel).normalize().multiplyScalar(.75).addScaledVector(into, .45).normalize(); strike(p, at, W, k, slap ? 'slap' : o.gun ? 'gun' : 'fist', head); this.sound(p, f.point, k, z, slap); this.mark(p, at, W, k, z, slap); h.input.thump(.45 + .6 * k, 30 + 45 * k); return;
+      o.cool = .17; o.done = true; const slap = !fist, k = clamp((eff - .95) / 5, .07, 1) * (o.gun ? 1.3 : 1); W.copy(vel).normalize().multiplyScalar(.75).addScaledVector(into, .45).normalize(); strike(p, at, W, k, slap ? 'slap' : o.gun ? 'gun' : 'fist', head); this.sound(p, f.point, k, z, slap); if (o.gun) { this.game.sound.play('whip', f.point, .3 + .55 * k, 1, 1.8); if (z === 'head' && k > .4) clash.gash(this, p, at, W, k); } this.mark(p, at, W, k, z, slap); h.input.thump(.45 + .6 * k, 30 + 45 * k); return;
     }
     // a push: the body is brought up to the speed of the hand, as far as its weight lets it
     A.copy(into); A.addScaledVector(vel, .12 / Math.max(.4, speed)).normalize(); const own = p.up ? p.shove.x * A.x + p.shove.z * A.z + p.vel.x * A.x + p.vel.z * A.z : 0, by = Math.max(0, vel.dot(A)) + Math.min(.3, o.off.length()) * 5.5 - own; if (by <= .02) return;

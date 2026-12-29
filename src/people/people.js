@@ -26,10 +26,14 @@ export class People {
   update(dt) {
     const cam = this.game.body.head, vr = this.game.renderer.xr.isPresenting; let near = 0; for (const p of this.on) { const d = p.dist = p.fig.at.distanceTo(cam), f = p.fig, k = f.lod; const want = d < (k === 0 ? 5.6 : 5) ? 0 : d < (k <= 1 ? 9.5 : 8.8) ? 1 : 2; p.rank = d; f.want = want; near += want === 0; }
     if (near > 3) [...this.on].sort((a, b) => a.dist - b.dist).slice(3).forEach(p => { if (p.fig.want === 0) p.fig.want = 1; }); for (const p of this.on) { p.fig.detail(p.fig.want); p.fig.mesh.castShadow = p.dist < 5 || !vr; }
-    if (dt > 0) { this.barrels(); for (const p of this.on) { if (p.up) p.nerve.update(dt, this.aimed(p)); p.update(dt); } } if (dt > 0) this.touch.update(dt); this.voice.update(dt); this.fx.update(dt); if (dt > 0) for (const p of this.on) this.fx.bleed(p, dt); this.shadows();
+    if (dt > 0) { this.barrels(); for (const p of this.on) { if (p.up) p.nerve.update(dt, this.aimed(p) ?? this.raised(p)); p.update(dt); } } if (dt > 0) this.touch.update(dt); this.voice.update(dt); this.fx.update(dt); if (dt > 0) for (const p of this.on) this.fx.bleed(p, dt); this.shadows();
   }
   // ---------- who has a gun pointed at them
   barrels() { let n = 0; for (const h of Object.values(this.game.hands)) { const w = h.held; if (w?.kind !== 'weapon') continue; const g = (this.guns ??= [])[n] ??= { from: v(), dir: v() }; n++; w.muzzle(g.from); w.line(g.from, g.dir); } this.barrel = n; if (this.pretend) { (this.guns ??= [])[n] = this.pretend; this.barrel = ++n; } }
+  /** something heavy or sharp in a hand that means it, close by and in plain sight */
+  raised(p) {
+    const H = this.game.body.head; if (Math.hypot(H.x - p.pos.x, H.z - p.pos.z) > 2.7) return null; for (const s of ['right', 'left']) { const it = this.game.hands[s].held; if (it?.kind !== 'melee') continue; const e = it.end, w = p.fig.wp[2]; A.set(0, 1, 0).applyQuaternion(it.quat); const d = C.subVectors(w, e.w).length(), up = e.w.y > w.y + .12 && A.y > .1, point = it.id === 'knife' && d < 1.3 && A.dot(C) / d > .72, wild = e.vel.length() > 3; if (up || point || wild) { const g = this.club ??= { from: v(), dir: v(), club: true }; g.from.copy(H); return g; } } return null;
+  }
   aimed(p) {
     for (let i = 0; i < this.barrel; i++) { const g = this.guns[i], w = p.fig.wp; let hit = false; for (const b of [3, 2, 0]) { A.subVectors(w[b], g.from); const t = A.dot(g.dir); if (t < .1 || t > 26) continue; if (C.copy(g.dir).multiplyScalar(t).sub(A).length() < .26 + .022 * t) { hit = true; break; } } if (!hit) continue; const now = this.game.time; if (now > (p.lookAgain ?? 0)) { p.lookAgain = now + .2; A.subVectors(w[2], g.from); const l = A.length(); p.behind = !!this.game.physics.cast(g.from, A.divideScalar(l), l - .3) && !!this.game.physics.cast(g.from, C.subVectors(w[3], g.from).normalize(), l - .3); } if (!p.behind) return g; } return null;
   }

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import RAPIER from '../../vendor/rapier/rapier.mjs';
 
-const P = new THREE.Vector3(), Q = new THREE.Quaternion();
+const NP = { x: 0, y: 0, z: 0 }, P = new THREE.Vector3(), Q = new THREE.Quaternion();
 export class Physics {
   static async create() { const say = console.warn; console.warn = (...a) => /deprecated parameters/.test(a[0]) || say(...a); try { await RAPIER.init(); } finally { console.warn = say; } return new Physics(); }
   constructor() { this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); this.world.timestep = 1 / 90; this.loose = new Set(); this.acc = 0; this.owner = new Map(); this.ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }); this.events = new RAPIER.EventQueue(true); this.onImpact = null; this.onBody = null; this.hooks = new Set(); this.limbs = new Map(); /* parts of one body push each other apart, except where they are joined or not clear of each other yet */ this.filter = { filterContactPair: (a, b) => { const p = this.limbs.get(a), q = this.limbs.get(b); return p && q && p.body === q.body && !p.body.apart(p.i, q.i) ? null : RAPIER.SolverFlags.COMPUTE_IMPULSE; }, filterIntersectionPair: () => true }; }
@@ -28,6 +28,8 @@ export class Physics {
     }
     const a = this.acc / h; for (const L of this.loose) if (L.on) { L.obj.position.lerpVectors(L.p0, L.p1, a); L.obj.quaternion.slerpQuaternions(L.q0, L.q1, a); } for (const k of this.hooks) k.blend(a);
   }
+  /** the nearest solid surface within far of a point: { d (below zero inside), n (away from it), what, body }. People are not in it */
+  near(p, far, skip) { Object.assign(NP, { x: p.x, y: p.y, z: p.z }); const h = this.world.projectPoint(NP, false, undefined, undefined, undefined, undefined, c => { const w = this.owner.get(c.handle); return w !== skip && w?.kind !== 'body'; }); if (!h) return null; const o = this.found ??= { n: new THREE.Vector3() }, q = h.point; o.n.set(p.x - q.x, p.y - q.y, p.z - q.z); const l = o.n.length(); o.d = h.isInside ? -l : l; if (o.d > far) return null; if (l > 1e-6) o.n.multiplyScalar((h.isInside ? -1 : 1) / l); else o.n.set(0, 1, 0); o.what = this.owner.get(h.collider.handle); o.body = h.collider.parent(); return o; }
   /** the first thing a bullet meets */
   cast(from, dir, far, skip) { Object.assign(this.ray.origin, { x: from.x, y: from.y, z: from.z }); Object.assign(this.ray.dir, { x: dir.x, y: dir.y, z: dir.z }); const h = this.world.castRayAndGetNormal(this.ray, far, true, undefined, undefined, undefined, undefined, c => { const w = this.owner.get(c.handle); return w !== skip && w?.kind !== 'body'; }); if (!h) return null; return { t: h.timeOfImpact, point: from.clone().addScaledVector(dir, h.timeOfImpact), normal: new THREE.Vector3(h.normal.x, h.normal.y, h.normal.z), what: this.owner.get(h.collider.handle), body: h.collider.parent() }; }
 }

@@ -43,6 +43,7 @@ One material for all weapons, fixed pools for effects and cases, one shadow ligh
 | `figure.js` | The model: skeleton, three levels of detail, marks |
 | `touch.js` | The player's hands on a body: keeps the visible hand on the skin, tells a blow from a push, holding on and letting go |
 | `blow.js` | What a blow, a push or a pull does, by weight: jolt, daze, lost breath, balance. Head hits add up and wear off slowly; a knock-out takes several solid ones, never a single punch |
+| `clash.js` | Bat, crowbar and knife against bodies and the room: small steps, stops at the skin, blows, cuts, a blade that stays in |
 | `voice.js` | Cries and body sounds |
 | `impact.js` | Blood: stains that soak and run, exit wounds, spatter on what is behind, drips, a pool under somebody down. The Blood setting (Off, Light, Realistic) scales it |
 

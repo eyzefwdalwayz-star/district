@@ -33,12 +33,14 @@ export class Range {
     // the weapon wall, on your left
     const wx = -1.78; box(.05, 1.42, 2.7, wx, 1.33, -.15, '#54585d'); for (const z of [-1.44, 1.14]) box(.09, 2.08, .09, wx - .02, 1.04, z, '#2f3236'); box(.5, .045, 2.7, wx + .24, .78, -.15, '#6b6f74', 'wood'); for (const z of [-1.4, 1.1]) box(.05, .76, .05, wx + .43, .38, z, '#2f3236');
     this.wallX = wx + .025;
+    // and a narrower one beside it, for what has no trigger
+    box(.05, 1.42, 1.1, wx, 1.33, 1.95, '#54585d'); for (const z of [1.36, 2.54]) box(.09, 2.08, .09, wx - .02, 1.04, z, '#2f3236'); for (const [y, z] of [[.968, 1.72], [1.258, 1.72], [.966, 2.04], [1.216, 2.04], [1.29, 2.3]]) for (const k of [-1, 1]) { box(.05, .014, .012, wx + .045, y, z + k * .026, '#2f3236', false, .004); box(.012, .03, .012, wx + .068, y + .008, z + k * .026, '#2f3236', false, .004); }
     // a table with things to knock over
     box(1.5, .045, .55, 0, .74, -4, '#8a6f50', 'wood'); for (const x of [-.68, .68]) for (const z of [-.2, .2]) box(.05, .72, .05, x, .36, -4 + z, '#2f3236');
     // the bench at the firing line, just in front of you
     box(1.5, .05, .46, .1, .93, -.86, '#4a4d52', 'wood', .012); box(1.44, .012, .4, .1, .96, -.86, '#23262a', 'wood', .005); for (const x of [-.6, .8]) box(.06, .9, .4, x, .455, -.86, '#2f3236'); this.bench = { x: .1, y: .967, z: -.86 };
     this.tops = []; this.blocks = []; this.floor_(box);
-    this.solidAreas = [[-.95, 1.15, -1.3, -.42], [-2.35, -1.05, -1.75, 1.45], [-1, 1, -4.5, -3.5], ...this.blocks.filter(b => b[4] === undefined || b[4] > .35)]; this.blocks.push([-1, 1, -4.4, -3.6], [-.75, .95, -1.2, -.5]);
+    this.solidAreas = [[-.95, 1.15, -1.3, -.42], [-2.35, -1.05, -1.75, 1.45], [-2.1, -1.45, 1.45, 2.65], [-1, 1, -4.5, -3.5], ...this.blocks.filter(b => b[4] === undefined || b[4] > .35)]; this.blocks.push([-1, 1, -4.4, -3.6], [-.75, .95, -1.2, -.5]);
     // paper targets on stands
     const paper = canvas(512, 720, (x, w, h) => { x.fillStyle = '#e9e5da'; x.fillRect(0, 0, w, h); for (let i = 0; i < 6; i++) { x.beginPath(); x.arc(w / 2, h * .45, 210 - i * 36, 0, 7); x.fillStyle = i < 2 ? '#d9d4c6' : i % 2 ? '#24272b' : '#2f3338'; x.fill(); x.strokeStyle = i < 2 ? '#24272b' : '#d9d4c6'; x.lineWidth = 2.5; x.stroke(); } x.beginPath(); x.arc(w / 2, h * .45, 16, 0, 7); x.fillStyle = '#ff6b2c'; x.fill(); x.fillStyle = '#24272b'; x.font = '600 26px system-ui, sans-serif'; x.fillText('DISTRICT', 28, h - 28); }), pm = std({ map: paper });
     for (const [x, z, s] of [[1.5, -5, .55], [-1.8, -10, .6], [1.9, -25, .9], [-.4, -50, 1.5]]) { const h = s * 1.4, y = Math.max(1.35, h / 2 + .45); box(s + .05, h + .05, .03, x, y, z - .02, '#a98f68', false, .003); for (const k of [-1, 1]) box(.035, y + h / 2, .035, x + k * (s / 2 - .04), (y + h / 2) / 2, z - .055, '#6c5a40', false); box(s, .03, .5, x, .015, z - .055, '#2f3236', false); const m = plane(s, h, pm, [x, y, z - .003], 0, 0); m.receiveShadow = true; physics.box([x, y, z - .02], [s, h, .034], this.solid('paper', 1)); }
@@ -81,12 +83,12 @@ export class Range {
     const y = Math.max(1.35, r + .9), top = y + r + .16, g = new THREE.Group(); g.position.set(x, top, z); const steel = new THREE.MeshStandardMaterial({ color: '#c9ccd0', metalness: .35, roughness: .5 }), dark = new THREE.MeshStandardMaterial({ color: '#2b2d30', metalness: .6, roughness: .5 });
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d, 36).rotateX(Math.PI / 2), steel); disc.position.y = y - top; g.add(disc); for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .22 + r * .15, 6), dark); c.position.set(s * r * .62, -.09, 0); g.add(c); } this.scene.add(g);
     const w = r * 2 + .3; box(w, .05, .05, x, top + .02, z, '#2f3236', true); for (const s of [-1, 1]) box(.05, top, .05, x + s * w / 2, top / 2, z, '#2f3236', true); const o = { g, sp: new Spring(.62 / Math.sqrt(top - y + .2) * .7, .07), yaw: new Spring(1.6, .08), L: top - y, body: null };
-    o.body = this.physics.mover([r * 1.8, r * 1.8, d], { kind: 'steel', hit: (h, dir, power) => { this.sound.play('hit-steel', h.point, .9, 1.25 - r * 1.3, 4); this.fx.impact(h, 'steel'); o.sp.v += (dir.z < 0 ? 1 : -1) * power * .55 / (.5 + r * 5); o.yaw.v += (h.point.x - x) / r * power * .9; o.still = 0; } }); this.swing.push(o); this.place(o);
+    o.body = this.physics.mover([r * 1.8, r * 1.8, d], { kind: 'steel', swing: true, hit: (h, dir, power) => { this.sound.play('hit-steel', h.point, .9, 1.25 - r * 1.3, 4); this.fx.impact(h, 'steel'); o.sp.v += (dir.z < 0 ? 1 : -1) * power * .55 / (.5 + r * 5); o.yaw.v += (h.point.x - x) / r * power * .9; o.still = 0; } }); this.swing.push(o); this.place(o);
   }
   place(o) { o.g.rotation.set(o.sp.x, o.yaw.x, 0, 'XYZ'); V.set(0, -o.L, 0).applyEuler(o.g.rotation).add(o.g.position); o.body.setNextKinematicTranslation(V); o.body.setNextKinematicRotation(Q.setFromEuler(o.g.rotation)); }
   faller(x, z, h) {
     const w = .15, g = new THREE.Group(); g.position.set(x, .75, z); const m = new THREE.Mesh(rounded(w, h, .014, .005), new THREE.MeshStandardMaterial({ color: '#e07a3a', metalness: .25, roughness: .5 })); m.position.y = h / 2; g.add(m); this.scene.add(g); const o = { g, h, a: 0, v: 0, down: false, t: 0 };
-    o.body = this.physics.mover([w, h, .014], { kind: 'steel', hit: (q, dir, power) => { this.sound.play('hit-steel', q.point, .7, 1.45, 3); this.fx.impact(q, 'steel'); if (!o.down) { o.down = true; o.v = -3 - power * 3; } } }); this.fallers.push(o); this.lay(o);
+    o.body = this.physics.mover([w, h, .014], { kind: 'steel', swing: true, hit: (q, dir, power) => { this.sound.play('hit-steel', q.point, .7, 1.45, 3); this.fx.impact(q, 'steel'); if (!o.down) { o.down = true; o.v = -3 - power * 3; } } }); this.fallers.push(o); this.lay(o);
   }
   lay(o) { o.g.rotation.x = o.a; V.set(0, o.h / 2, 0).applyEuler(o.g.rotation).add(o.g.position); o.body.setNextKinematicTranslation(V); o.body.setNextKinematicRotation(Q.setFromEuler(o.g.rotation)); }
   /** everything back where it started */

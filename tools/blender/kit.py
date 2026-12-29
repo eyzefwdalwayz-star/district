@@ -11,7 +11,8 @@ from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 
 MATS = dict(black=0, steel=1, bright=2, polymer=3, grip=4, rubber=5, wood=6, brass=7, glass=8, white=9, red=10,
-            glow=11, tan=12, bore=13, copper=14, grey=15, shell=16, accent=17, lens=18, blue=19)
+            glow=11, tan=12, bore=13, copper=14, grey=15, shell=16, accent=17, lens=18, blue=19,
+            ash=20, blade=21, paint=22, tape=23)
 MM = 0.001
 
 

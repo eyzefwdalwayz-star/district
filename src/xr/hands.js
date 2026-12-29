@@ -12,6 +12,8 @@ export class Hand {
   constructor(game, side, data) {
     this.game = game; this.side = side; this.input = new HandInput(side); this.model = new HandModel(data, side); this.model.mesh.castShadow = true; game.scene.add(this.model.root); this.held = null; this.h = null; this.near = null; this.palm = new THREE.Vector3(); this.blend = 1; this.dp = new THREE.Vector3(); this.dq = new THREE.Quaternion(); this.shown = new THREE.Matrix4(); this.want = 0; this.busy = false; this.body = null; this.curl = 0;
   }
+  /** where the palm really is, in the world */
+  palmOf() { return palmPoint(M.copy(this.input.matrix).multiply(FREE[this.side]), this.side, this.palmV ??= new THREE.Vector3()); }
   get other() { return this.game.hands[this.side === 'left' ? 'right' : 'left']; }
   /** pick up, let go */
   think(dt) {

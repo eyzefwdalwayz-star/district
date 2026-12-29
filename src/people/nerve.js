@@ -12,7 +12,7 @@ export class Nerve {
   go(mode) { this.mode = mode; this.t = 0; this.stuck = 0; this.next = rnd(1.2, 3); }
   /** gun: how a barrel is pointing at this person right now, or null */
   update(dt, gun) {
-    const p = this.p; this.t += dt; this.safe = gun ? 0 : this.safe + dt; if (gun) (p.threatV ??= v()).copy(gun.from), p.threat = p.threatV; if (p.grips.length) return this.wrestle(dt, gun); if (this.mode === 'wary') { if (gun) return this.spot(p.pos.distanceTo(gun.from)); return this.wary(dt); } if (!settings.fear) { if (this.mode) { this.mode = null; this.drop(); } return; } if (this.after > 0 && (this.after -= dt) <= 0) { if (!this.run()) this.surrender(); return; }
+    const p = this.p; this.club = !!gun?.club; this.t += dt; this.safe = gun ? 0 : this.safe + dt; if (gun) (p.threatV ??= v()).copy(gun.from), p.threat = p.threatV; if (p.grips.length) return this.wrestle(dt, gun); if (this.mode === 'wary') { if (gun) return this.spot(p.pos.distanceTo(gun.from)); return this.wary(dt); } if (!settings.fear) { if (this.mode) { this.mode = null; this.drop(); } return; } if (this.after > 0 && (this.after -= dt) <= 0) { if (!this.run()) this.surrender(); return; }
     const d = p.threat ? A.copy(p.threat).sub(p.pos).setY(0).length() : 99;
     if (!this.mode || this.mode === 'watch') {
       if (gun) { const at = Math.abs(Math.atan2(Math.sin(this.angle() - p.yaw), Math.cos(this.angle() - p.yaw))); this.seen += dt * (at < 1.7 ? 1 : .3) * (d < 4 ? 1.5 : 1) * (this.mode ? 2.5 : 1); if (this.seen > .3 + .25 * this.bold && p.pain < .9) this.spot(d); } else this.seen = Math.max(0, this.seen - dt * .8);
@@ -24,13 +24,13 @@ export class Nerve {
       if ((this.next -= dt) < 0) { this.next = rnd(2.2, 5); p.people.voice.say(p, Math.random() < .6 ? 'gasp' : 'effort', .35); p.sp.hy.v += rnd(-1, 1); p.sp.shug.v += .6; }
       if (this.safe > 1.7 + this.bold * 1.6) { if (Math.random() < .42 && this.run()) return; this.go('watch'); this.drop(); }
     } else if (this.mode === 'flee') { if (!this.route) this.arrive(); else if (this.t > .4 && p.speed < .7) { if ((this.stuck += dt) > .7) this.arrive(); } else this.stuck = 0; if (this.t > 1 && (this.next -= dt) < 0) { this.next = rnd(1.6, 2.8); if (Math.random() < .5) p.glance = p.game.time + .55; } }
-    else if (this.mode === 'cower') { for (const a of p.arms) if (a.kind === 'up' || !a.goal) p.arm(a, this.hide ? 'ears' : 'guard', 2, 7, rnd(0, .15)); if (gun && d < 14 && this.t > .5) return this.surrender(); if (this.t > 3 + 3 * this.bold && this.safe > 2.5) { this.go('watch'); this.drop(); } }
+    else if (this.mode === 'cower') { for (const a of p.arms) if (a.kind === 'up' || !a.goal) p.arm(a, this.hide ? 'ears' : 'guard', 2, 7, rnd(0, .15)); if (gun && !gun.club && d < 14 && this.t > .5) return this.surrender(); if (gun?.club && d < 1.7 && this.t > 1.4) { if (Math.random() < .5 && this.run()) return; return this.surrender(); } if (this.t > 3 + 3 * this.bold && this.safe > 2.5) { this.go('watch'); this.drop(); } }
   }
   angle() { const p = this.p; return Math.atan2(-(p.threat.x - p.pos.x), -(p.threat.z - p.pos.z)); }
   drop() { for (const a of this.p.arms) if (a.kind === 'up' || a.kind === 'ears' || a.kind === 'guard') a.until = Math.min(a.until, this.p.game.time + rnd(.05, .5)); }
   /** the moment they notice */
   spot(d) { const p = this.p; p.sp.dip.v += .55; p.sp.shug.v += 1.4; p.sp.tx.v -= 1.3; p.sp.hx.v -= .8; p.fear = 1; p.away = null; p.people.voice.say(p, 'gasp', .8); const chance = this.mode === 'watch' ? .35 : d < 3.5 ? .16 : d < 8 ? .42 : .62; if (!(Math.random() < chance * (1.25 - .5 * this.bold) && this.run())) this.surrender(); }
-  surrender() { const p = this.p; this.go('up'); p.away = null; p.shift = 0; this.route = null; }
+  surrender() { const p = this.p; if (this.club) { /* against a bat you cover yourself and back away */ this.hide = Math.random() < .5; this.go('cower'); p.shift = 0; this.route = null; const d = A.copy(p.pos).sub(p.threat).setY(0).normalize(), r = rnd(1, 1.8); if (!p.place.stay) { p.away = { t: 2.4, delay: .05, to: v().copy(p.pos).addScaledVector(d, r), from: p.threat.clone(), back: true, speed: 1.3 }; p.people.inside(p, p.away.to); } return; } this.go('up'); p.away = null; p.shift = 0; this.route = null; }
   run() {
     const p = this.p; if (!p.up || p.gy > .4 || p.place.stay || Math.abs(p.limp) > .75 || !p.threat) return false; const r = p.people.nav.escape(p.pos, p.threat, p.people.on.filter(o => o !== p).map(o => o.pos)); if (!r) return false; this.go('flee'); this.route = r; p.free = true; p.away = null; p.crouch = p.hunch = 0; this.drop(); for (const a of p.arms) if (a.kind === 'front' || a.kind === 'hips' || a.kind === 'neck') a.goal = 0; return true;
   }

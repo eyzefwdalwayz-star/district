@@ -24,7 +24,7 @@ export class Body {
   shoulderDistance(p) { let d = 9; for (const s of [-1, 1]) d = Math.min(d, V.set(s * .13, -.2, -.03).applyAxisAngle(Y, this.yaw).add(this.head).distanceTo(p)); return d; }
   /** a free place on the body for this weapon, near the hand */
   spotFor(w, palm) { let best = null, bd = .19; for (const s of this.spots) { if (s.item || s.kind !== w.def.holster) continue; const d = V.copy(s.x).applyMatrix4(s.at.matrixWorld).distanceTo(palm); if (d < bd) { bd = d; best = s; } } return best; }
-  hang(w, s) { const g = w.at.grip; s.pose = new THREE.Matrix4().makeTranslation(s.x.x, s.x.y, s.x.z).multiply(M.makeRotationFromEuler(s.tilt)).multiply(new THREE.Matrix4().makeTranslation(-g.x, -g.y, -g.z)); w.park(s); }
+  hang(w, s) { const g = w.at.grip; s.pose = new THREE.Matrix4().makeTranslation(s.x.x, s.x.y, s.x.z).multiply(M.makeRotationFromEuler(w.def.tilt?.(s.s) ?? s.tilt)).multiply(new THREE.Matrix4().makeTranslation(-g.x, -g.y, -g.z)); w.park(s); }
 }
 function beltMesh() {
   const G = [], add = (g, c) => { const k = new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); G.push(g); };

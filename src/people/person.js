@@ -156,7 +156,7 @@ export class Person {
   /** h = { bone, point, normal, rest }, dir = the way the bullet flies */
   hit(h, dir, power, from) {
     const z = ZONE[h.bone], [harm, tip, loud] = HARM[z], f = this.fig, s = this.sp, dmg = power * 34 * harm * (settings.tough ? .4 : 1), first = this.hp > 0, now = this.game.time; this.threat = (this.threatV ??= v()).copy(from); this.lastHit = { z, bone: h.bone, dir: dir.clone(), power, t: now }; this.hits++; this.hp -= dmg; const alive = this.hp > 0;
-    this.people.fx.wound(this, h, dir, power, z); this.people.fx.hit(this, h, dir, power, z); this.people.voice.thud(h.point, power, z);
+    this.people.fx.wound(this, h, dir, power, z); this.people.fx.hit(this, h, dir, power, z); if (!h.blade) this.people.voice.thud(h.point, power, z);
     if (this.state === 'down') { this.rag.push(h.bone, h.point, dir, power * 26); this.rag.still = 0; if (first) this.people.voice.say(this, alive ? 'hurt' : 'out', loud); this.pain = Math.min(1.4, this.pain + .3 * power); this.t = Math.min(this.t, 1.2); return; } if (this.state === 'gone') return; if (this.state === 'rise' || this.state === 'sit') { this.push = { h, dir: dir.clone(), J: power * 26 }; this.fall(alive ? 'trip' : 'crumple'); this.people.voice.say(this, alive ? 'hurt' : 'out', loud); return; }
     // the jolt itself: a push at a point on a body that hangs together
     A.copy(dir).applyAxisAngle(Y, -this.yaw); const fx = A.x, fz = A.z, rel = C.copy(h.rest).sub(this.look.rest[1]), k = power * 5.2, lx = rel.x, ly = rel.y, vary = () => rnd(.75, 1.3);

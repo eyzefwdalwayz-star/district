@@ -11,6 +11,8 @@ const TAKE = { head: [1, 0, .5, .75, 9], chest: [.1, .42, .46, 1.15, 4], belly: 
 /** 1 = an average grown-up. A big person takes more to move, to stun and to throw */
 export const weight = p => p.rag.kg / 78;
 
+// what is harder than a fist: how it breaks a leg's hold, and how hard it must land on a head to end it there and then
+const HARD = { bat: { leg: 1.05, out: .62 }, bar: { leg: 1.15, out: .58 }, gun: { leg: .5, out: 1.15 }, butt: { leg: .3, out: 9 } };
 /** turns a push at a point into what the springs of the body do with it: bend, twist and tip, each by its own lever */
 function jolt(p, h, dir, k, hard) {
   const s = p.sp, rest = p.look.rest; L.copy(dir).applyAxisAngle(Y, -p.yaw); const z = ZONE[h.bone];
@@ -22,17 +24,18 @@ function jolt(p, h, dir, k, hard) {
 
 /** a fist (or an open hand, or something held in it). h = { bone, point, normal, rest }, k = 0..1.2 how hard, from = where the player's head is */
 export function strike(p, h, dir, k, kind, from) {
-  const z = ZONE[h.bone], [stun, air, tip, move, harm] = TAKE[z], m = weight(p), soft = settings.tough ? .5 : 1, awake = p.hp > 0 && !p.asleep, now = p.game.time, slap = kind === 'slap'; p.threat = (p.threatV ??= v()).copy(from); p.lastHit = { z, bone: h.bone, dir: dir.clone(), power: k, t: now, kind };
+  const z = ZONE[h.bone], [stun, air, tip, move, harm] = TAKE[z], m = weight(p), soft = settings.tough ? .5 : 1, awake = p.hp > 0 && !p.asleep, now = p.game.time, slap = kind === 'slap', hard = HARD[kind]; p.threat = (p.threatV ??= v()).copy(from); p.lastHit = { z, bone: h.bone, dir: dir.clone(), power: k, t: now, kind };
   const J = k * 30, shove = () => { p.push = { h: { bone: h.bone, point: h.point.clone() }, dir: dir.clone(), J }; };
   if (p.state === 'gone') return; if (p.state === 'down') { p.rag.push(h.bone, h.point, dir, J); for (const P of p.rag.parts) if (P.b.isSleeping()) P.b.wakeUp(); p.rag.still = 0; if (awake && k > .25) { p.people.voice.say(p, 'oof', .4 + .4 * k); p.pain = Math.min(1.4, p.pain + .3 * k); p.floorT = Math.max(p.floorT, p.t + 1.2); if (z === 'head' && rattle(p, k ** 1.4 * soft) && k > .5) sleep(p); } return; }
   p.pain = Math.min(1.4, p.pain + .1 + .38 * k * (slap ? .5 : 1)); p.hp = Math.max(Math.min(p.hp, 12), p.hp - k * harm * soft); p.blink = -.001; if (z === 'head') p.wince = now + .25 + .3 * k;
   if (p.state !== 'up') { if (k > .28) { shove(); p.people.voice.say(p, 'oof', .5 + .4 * k); p.fall(p.state === 'kneel' ? 'slump' : 'trip'); } return; }
   jolt(p, h, dir, k * (slap ? .62 : 1) / Math.sqrt(m), true); const f = move * k * 1.35 / m; p.shove.x += dir.x * f; p.shove.z += dir.z * f; if (p.shove.length() > 2.6) p.shove.setLength(2.6); p.balance += k * tip * .62 * rnd(.85, 1.15) / Math.sqrt(m); p.shift = 0; p.fear = Math.max(p.fear, .7);
+  if (hard && k * hard.leg > .36 && (z === 'thigh' || z === 'shin' || z === 'foot' || z === 'pelvis' && k > 1)) { p.people.voice.say(p, 'hurt', clamp(.4 + k * .6)); p.react(h, z, dir, k, now); p.carry(h, z, dir, k * hard.leg * .8); p.nerve.struck(k); return; }
   if (h.bone >= B.hipL) { const sd = h.bone % 2 ? 1 : -1; p.limp = clamp(p.limp + sd * .3 * k, -.8, .8); }
   // across the jaw is worst
-  const jaw = z === 'head' && h.rest.y < p.look.rest[B.head].y + .19 ? 1.2 : 1; p.winded += k ** 1.25 * air * .74 / Math.sqrt(m) * soft; if (rattle(p, (k * (slap ? .35 : 1)) ** 1.35 * stun * jaw * soft * rnd(.88, 1.12)) && k > .5 && !slap) { shove(); return knockOut(p); }
+  const jaw = z === 'head' && h.rest.y < p.look.rest[B.head].y + .19 ? 1.2 : 1; p.winded += k ** 1.25 * air * .74 / Math.sqrt(m) * soft; if (rattle(p, (k * (slap ? .35 : 1)) ** 1.35 * stun * jaw * soft * rnd(.88, 1.12)) && k > .5 && !slap || hard && z === 'head' && k > hard.out * rnd(.9, 1.15) * Math.sqrt(m) / soft) { shove(); return knockOut(p); }
   // a light one often gets no sound out of them at all
-  if (z === 'belly' || z === 'chest' && k > .6) p.people.voice.say(p, 'effort', clamp(.35 + k * .7)); else if (k > .3) p.people.voice.say(p, 'oof', clamp(.3 + k * .75)); else if (Math.random() < .4) p.people.voice.say(p, Math.random() < .5 ? 'gasp' : 'oof', .4);
+  if (hard && k > .55) p.people.voice.say(p, 'hurt', clamp(.45 + k * .5)); else if (z === 'belly' || z === 'chest' && k > .6) p.people.voice.say(p, 'effort', clamp(.35 + k * .7)); else if (k > .3) p.people.voice.say(p, 'oof', clamp(.3 + k * .75)); else if (Math.random() < .4) p.people.voice.say(p, Math.random() < .5 ? 'gasp' : 'oof', .4);
   if (p.winded >= 1) { p.winded = .3; p.react(h, 'belly', dir, k, now); p.away = null; p.state = 'kneel'; p.t = 0; p.hold = rnd(1.7, 3); p.hunch = 1; p.crouch = 0; p.vel.set(0, 0, 0); for (const a of p.arms) if (!a.goal) p.arm(a, 'knee', 3, 5, .3); return; }
   if (k > .24) { p.react(h, z, dir, k, now); for (const a of p.arms) a.until = Math.min(a.until, now + rnd(.5, .9) + k * 1.1); p.hunch *= .4 + .5 * k; p.crouch *= .5; p.away = null; } p.nerve.struck(k);
 }

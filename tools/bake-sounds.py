@@ -90,7 +90,7 @@ for i in (0, 2, 4): mech('case-shell', [(imp + f'impactSoft_medium_00{i}.mp3', 0
 for i in (0, 1, 2, 3): mech('hit-steel', [(imp + f'impactBell_heavy_00{i}.mp3', 0, 1.35, .8, 0, 12000), (M('heavy', i), 0, 1.1, 1, 0, 11000)], .9 if i < 2 else .7, .85)
 for i in (0, 1, 2): mech('hit-paper', [(imp + f'impactSoft_medium_00{i}.mp3', 0, 1.5, .9, 0, 5000), (imp + f'impactWood_light_00{i}.mp3', 0, 1.3, .5, 0, 6000)], .2, .6); mech('hit-wall', [(imp + f'impactMining_00{(0, 1, 3)[i]}.mp3', 0, 1.2, 1, 0, 8000)], .4, .7); mech('hit-can', [(imp + f'impactTin_medium_00{(0, 2, 3)[i]}.mp3', 0, 1.1, 1, 0, 12000)], .3, .8); mech('hit-wood', [(imp + f'impactWood_heavy_00{(1, 2, 4)[i]}.mp3', 0, 1, 1, 0, 8000)], .3, .8); mech('drop', [(M('medium', i), 0, .85, .8, 0, 7000), (imp + f'impactPlate_light_00{i}.mp3', 0, 1, .4, .01, 6000)], .35, .7); mech('step', [(imp + f'footstep_concrete_00{i}.mp3', 0, 1, 1, 0, 6000)], .18, .5)
 # people: feet, bodies meeting the floor, and bullets meeting bodies
-P = lambda k, i: imp + f'impactPunch_{k}_00{i}.mp3'; SO = lambda k, i: imp + f'impactSoft_{k}_00{i}.mp3'
+P = lambda k, i: imp + f'impactPunch_{k}_00{i % 5}.mp3'; SO = lambda k, i: imp + f'impactSoft_{k}_00{i % 5}.mp3'
 for i in range(5): mech('step', [(imp + f'footstep_concrete_00{i}.mp3', 0, .94, 1, 0, 6500), (rpg + f'cloth{i % 4 + 1}.mp3', 0, 1.3, .12, .02, 5000)], .24, .7)
 for i in range(4): mech('fall-big', [(SO('heavy', i), 0, .8, 1, 0, 2600), (P('heavy', i), 0, .7, .5, .004, 2200), (rpg + f'cloth{i % 4 + 1}.mp3', 0, .95, .35, .02, 5000)], .42, .9, thud=62)
 for i in range(4): mech('fall-small', [(SO('medium', i), 0, .95, 1, 0, 3500), (rpg + f'cloth{(i + 2) % 4 + 1}.mp3', 0, 1.15, .3, .01, 5000)], .24, .7)
@@ -115,6 +115,37 @@ for i in range(4): mech('shove', [(SO('medium', i), 0, .85, 1, 0, 2200), (rpg + 
 for i in range(4): mech('handful', [(rpg + f'cloth{i % 4 + 1}.mp3', 0, 1.35, 1, 0, 6500), (SO('medium', i), 0, 1.5, .22, 0, 2000)], .26, .7)
 for i in range(4):
     L = .3 + .03 * i; t = T(L); u = t / L; env = np.sin(np.pi * u ** .8) ** 3; n = noise(L); lo, mid = band(n, 180, 620), band(n, 420, 1500); save('swing', fit(norm(lo * env + mid * np.sin(np.pi * u ** .8) ** 7 * .8, .6), L, .08), '96k')
+# things to hit with. Wood rings short and hollow, steel rings long and bright; on a body the ring is choked by what it lands in
+def blow(name, i, body, ring, meat, low, dur=.4, keep=.05, want=.3):
+    """body: [(file, tune, gain, lo, hi)] of the thing itself   keep: how long it rings   meat, low: what it lands in"""
+    t = T(dur); y = np.zeros(len(t)); lay = lambda f, k, g, lo, hi, at=0.: np.concatenate([np.zeros(int(at * SR)), fit(band(norm(tune(onset(load(f)), k)), lo, hi), dur, .08) * g])[:len(t)]
+    for f, k, g, lo, hi in body: y += lay(f, k * R.uniform(.97, 1.03), g, lo, hi) * np.exp(-t / keep)
+    for hz, g, d in ring: y += np.sin(2 * np.pi * hz * R.uniform(.98, 1.02) * t + R.uniform(0, 6)) * np.exp(-t / d) * g * np.minimum(1, t / .0008)
+    if meat: y += lay(P('heavy', i), .86, meat, 50, 2800, .001) + lay(SO('heavy', (i + 1) % 5), .8, meat * .8, 40, 2000, .003)
+    if low: f = low * (.55 + .8 * np.exp(-t / .03)); y += np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / .07) * np.minimum(1, t / .002)
+    n = noise(dur); y += band(n, 1500, 9000) * np.exp(-t / .0028) * .3; save(name, fit(loud(norm(y), want, 70), dur, .12), '128k')
+W_ = lambda k, i: imp + f'impactWood_{k}_00{i}.mp3'
+for i in range(4):
+    blow('bat-hit', i, [(W_('heavy', i), 1.12, 1, 60, 9000), (W_('medium', i), 1.35, .8, 200, 11000)], [(412, .3, .05), (1130, .22, .028), (2150, .1, .014)], 0, 0, .38, .11, .28)
+    blow('bat-body', i, [(W_('heavy', i), .92, .55, 60, 3200)], [(330, .16, .03)], 1.1, 74, .42, .06, .33)
+    blow('bat-head', i, [(W_('heavy', (i + 1) % 5), 1.05, 1, 80, 7000), (W_('medium', i), 1.15, .7, 200, 9000)], [(395, .35, .04), (980, .28, .022)], .55, 96, .4, .055, .33)
+    blow('bar-hit', i, [(M('heavy', i), 1.05, .8, 80, 13000), (M('medium', i), 1.3, .7, 200, 14000)], [(1240, .34, .16), (2890, .26, .11), (4730, .16, .07), (6900, .08, .04)], 0, 0, .6, .16, .27)
+    blow('bar-body', i, [(M('medium', i), .8, .3, 80, 3600)], [(1240, .1, .05), (2890, .06, .03)], 1.1, 70, .42, .05, .33)
+    blow('bar-head', i, [(M('heavy', i), .95, .6, 100, 9000), (W_('light', i), .8, .5, 200, 3500)], [(1240, .24, .08), (2890, .15, .05)], .65, 98, .45, .06, .33)
+    blow('knife-hit', i, [(M('light', i), 1.5, 1, 500, 15000)], [(3150, .3, .09), (5420, .22, .06)], 0, 0, .35, .09, .16)
+    blow('whip', i, [(M('light', i), .95, .8, 200, 8000), (M('medium', i), 1.2, .4, 200, 6000)], [], .5, 105, .3, .035, .28)
+def wet(L, d, lo, hi): t = T(L); g = np.maximum(0, band(noise(L), 14, 70)); return band(noise(L), lo, hi) * (g / g.max()) ** 1.4 * np.exp(-t / d) * np.minimum(1, t / .003)
+for i in range(4):
+    L = .3; t = T(L); y = fit(band(norm(tune(onset(load(rpg + ('knifeSlice.mp3', 'knifeSlice2.mp3')[i % 2])), 1.15 + .1 * i)), 700, 11000), L, .08) * .7 + fit(band(norm(onset(load(rpg + f'cloth{i + 1}.mp3'))), 900, 9000), L, .08) * np.exp(-t / .05) * .55 + norm(wet(L, .05, 500, 3800)) * .5; save('cut', fit(loud(norm(y), .2, 80), L, .08), '128k')
+    y = np.zeros(int(SR * .34)); t = T(.34); lay = lambda x, g, at=0.: np.concatenate([np.zeros(int(at * SR)), fit(x, .34, .08)])[:len(y)] * g
+    y += lay(band(norm(tune(onset(load(P('medium', i))), 1.05)), 60, 2600), 1) + lay(norm(wet(.3, .055, 300, 3000)), .75, .004) + lay(band(norm(tune(onset(load(rpg + 'chop.mp3')), 1.1 + .06 * i)), 120, 4200), .55) + lay(band(norm(tune(onset(load(rpg + f'cloth{i + 1}.mp3')), 1.4)), 1200, 9000), .3); save('stab', fit(loud(norm(y), .27, 80), .34, .1), '128k')
+    y = np.zeros(int(SR * .32)); t = T(.32); y += norm(wet(.32, .11, 420, 3400)) * .9 * np.sin(np.pi * np.minimum(1, t / .2) ** .6) + band(noise(.32), 2600, 9000) * np.exp(-((t - .1) / .04) ** 2) * .1; save('pull', fit(norm(y, .6), .3, .1), '128k')
+for i in range(3):
+    mech('draw', [(rpg + f'drawKnife{i + 1}.mp3', 0, 1.2, 1, 0, 13000)], .5, .6); mech('flip', [(rpg + f'cloth{i + 1}.mp3', 0, 1.7, .9, 0, 7000), (M('light', i), 0, 1.6, .2, .05, 9000)], .16, .4)
+    mech('stick', [(W_('heavy', i), 0, 1.25, 1, 0, 6500), (rpg + 'chop.mp3', 0, 1.2, .7, 0, 7000)], .3, .85); t = T(.3)
+for nm, L, lo, hi, d in (('bat', .36, 130, 700, 0), ('bar', .32, 160, 950, .12), ('knife', .2, 900, 5200, .3)):
+    for i in range(3):
+        l = L * (1 + .08 * i); t = T(l); u = t / l; env = np.sin(np.pi * u ** .85) ** 3; n = noise(l); f = 1 + .5 * np.sin(np.pi * u); y = band(n, lo, hi * .6) * env + band(n, hi * .5, hi * 1.7) * np.sin(np.pi * u ** .85) ** 8 * (.55 + d); save('whoosh-' + nm, fit(norm(y, .7), l, .08), '96k')
 OUT = os.path.join(HERE, 'list.json')
 if os.path.exists(OUT): LIST = {**json.load(open(OUT)), **LIST}
 json.dump(LIST, open(os.path.join(HERE, 'list.json'), 'w')); print(len(LIST), 'sounds', sum(len(v) for v in LIST.values()), 'files')

@@ -23,6 +23,10 @@ const P = [
   ['#ff6b2c', .5, 0, .3, 0, .1],       // 17 accent
   ['#1a3a55', .03, .6, 0, 0, 0],       // 18 coated lens
   ['#2c4a6b', .5, .1, .4, 0, .1],      // 19 blue
+  ['#a8763f', .36, 0, 0, 0, .1],       // 20 ash: pale wood, the grain runs up
+  ['#b4b9bf', .24, 1, .8, 0, .1],      // 21 blade: brushed steel, brushed across
+  ['#1f4a50', .44, .1, .5, 0, .95],    // 22 paint on steel, chipped at the edges
+  ['#1b1c1e', .86, 0, .5, .35, 0],     // 23 cloth tape
 ];
 const pal = P.map(([c, r]) => { const k = new THREE.Color(c); return new THREE.Vector4(k.r, k.g, k.b, r); });
 const pal2 = P.map(([, , m, g, b, w]) => new THREE.Vector4(m, g, b, w));
@@ -56,8 +60,8 @@ export function weaponMaterial() {
 varying vec3 vDat;varying vec3 vOp;varying vec3 vOn;uniform vec4 uPal[${P.length}];uniform vec4 uPal2[${P.length}];uniform sampler2D uNz;
 vec4 gP,gQ,gN;float gW,gId;`)
       .replace('#include <map_fragment>', `gId=floor(vDat.b*32.0+0.5);int id=int(gId);gP=uPal[id];gQ=uPal2[id];
-vec3 an=abs(vOn);vec2 uv=an.x>max(an.y,an.z)?vOp.zy:an.y>an.z?vOp.zx:vOp.xy;gN=texture2D(uNz,uv*(id==6?vec2(3.0,21.0):vec2(id==4?25.0:16.0)));vec4 big=texture2D(uNz,uv*5.3+0.31);
-vec3 alb=gP.rgb;if(id==6)alb=mix(alb*0.6,alb*1.22,gN.a*0.6+0.4*big.r);
+vec3 an=abs(vOn);vec2 uv=an.x>max(an.y,an.z)?vOp.zy:an.y>an.z?vOp.zx:vOp.xy;gN=texture2D(uNz,(id==20?uv.yx:uv)*(id==6||id==20?vec2(3.0,21.0):id==21?vec2(6.0,60.0):vec2(id==4||id==23?25.0:16.0)));vec4 big=texture2D(uNz,uv*5.3+0.31);
+vec3 alb=gP.rgb;if(id==20)alb=mix(alb*0.74,alb*1.16,gN.a*0.55+0.45*big.r);if(id==6)alb=mix(alb*0.6,alb*1.22,gN.a*0.6+0.4*big.r);
 alb*=1.0+(gN.r-0.5)*gQ.y*0.5+(big.r-0.5)*gQ.y*0.35;
 /* bare metal where an edge has rubbed, broken up by the noise */gW=smoothstep(0.5,1.05,vDat.g*(0.25+1.35*big.r)+big.g*0.2*vDat.g)*gQ.w;
 vec3 bare=gQ.x>0.4?vec3(0.62,0.63,0.65):alb*1.9+0.05;diffuseColor.rgb=mix(alb,bare,gW);if(id==11)diffuseColor.rgb=vec3(0.02);`)

@@ -9,7 +9,13 @@ const fist = (at, more = {}) => ({ at, fingers: [1, 0, .3], palm: [.25, 0, -1], 
 
 const tuck = { 3: [1.0, 1.25, .5], 4: [1.05, 1.3, .5] }; // ring and little finger start folded into the palm
 
+// a round handle that stands up out of the fist
+const haft = (at, more = {}) => ({ at, fingers: [1, 0, .3], palm: [.3, 0, -1], reach: 90, wrap: [1, 1, 1, 1, .8], ...more });
+
 export const GRIPS = {
+  bat: { main: haft([-5, 12, 17]), low: haft([-5, -84, 17]) },
+  crowbar: { main: haft([-5, -44, 17]), fore: haft([-3, 190, 13]) },
+  knife: { main: haft([-6.5, -1, 18], { stay: .8 }), flip: haft([5, -2, 14], { fingers: [-1, 0, .3], palm: [-.3, 0, -1] }) },
   pistol: {
     main: main([-22, -50, 15], 17, [48, -22, 2], [52, -4, 15]),
     support: { at: [2, -46, 30], fingers: [.75, -.35, -.55], palm: [-.1, .1, -1], over: 'main', wrap: [.5, .8, .8, .8, .6], skip: ['rounds'], stay: .5, touch: [[0, [48, -5, 13], 2.5]] },
