@@ -6,6 +6,7 @@ A VR weapon range that runs in the headset's browser. This is phase 1 of the gam
 - **Real handling**: two hands, magazines you pull out and push in, shells one at a time, a swing-out cylinder, a bolt you lift and pull
 - **A bat, a crowbar and a knife** with weight in the hand: they stop on what they hit, a blade goes in and has to come out again, and all three can be thrown. Hitting somebody with a gun works too
 - **Grenades, smoke, petrol bottles, bottles and bricks** to throw. Pull the ring with your other hand (or press A), let go and the lever flies off. Hold a lighter to the rag before you throw the petrol
+- **Another car, with people in it.** They drive rounds until you shoot at them or ram them. Then they come after you and shoot out of the window. Shoot the tyres flat, or open the door and pull the driver out
 - **Attachments** that click on and pull off: dot sight, zoom scope, suppressor, flashlight, laser, foregrip
 - **Belt and holsters** on your body, and one menu for weapons, testing and settings
 
@@ -36,6 +37,6 @@ Fresh ammo is at the front of the belt while the other hand holds a weapon. Hols
 
 There is no build step. `npm start` serves the folder; WebXR needs `https` or `localhost`.
 
-`node tools/test/melee.mjs` swings the bat, crowbar and knife. `node tools/test/drive.mjs hands` (or `road`, `shots`) opens the car, drives it and shoots from it. `node tools/test/fight.mjs` checks the people who fight back, `node tools/test/grapple.mjs` the holds and throws, `node tools/test/throw.mjs` everything that is thrown. `npm test` picks up, loads, fires and reloads every weapon in an emulated headset (needs `npm i`). `node tools/test/people.mjs` does the same for the people.
+`node tools/test/melee.mjs` swings the bat, crowbar and knife. `node tools/test/drive.mjs hands` (or `road`, `shots`) opens the car, drives it and shoots from it. `node tools/test/chase.mjs tyres` (or `round`, `hunt`, `foot`, `pull`, `ram`) checks the other car and the people in it. `node tools/test/fight.mjs` checks the people who fight back, `node tools/test/grapple.mjs` the holds and throws, `node tools/test/throw.mjs` everything that is thrown. `npm test` picks up, loads, fires and reloads every weapon in an emulated headset (needs `npm i`). `node tools/test/people.mjs` does the same for the people.
 
 More: [how it is built](docs/ARCHITECTURE.md), [adding a weapon](docs/WEAPONS.md), [roadmap](docs/ROADMAP.md).

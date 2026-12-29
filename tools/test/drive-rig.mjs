@@ -1,7 +1,7 @@
 // The car, stepped by exact frames: hands follow places given in the car's own space, the head sits in the seat. Used by drive.mjs and for looking closely.
 import { handsRig } from './hands-rig.mjs';
 export async function driveRig(o) { const r = await handsRig(o); await r.p.addScriptTag({ type: 'module', content: LIB }); await r.p.waitForFunction(() => window.R); return r; }
-const LIB = `import * as THREE from 'three';const G=window.game,H=window.H,V3=THREE.Vector3,Qn=THREE.Quaternion,M4=THREE.Matrix4,DT=1/(window.FPS??72),ONE=new V3(1,1,1),E=new THREE.Euler(),c=G.car;
+const LIB = `import * as THREE from 'three';const G=window.game,H=window.H,V3=THREE.Vector3,Qn=THREE.Quaternion,M4=THREE.Matrix4,DT=1/(window.FPS??72),ONE=new V3(1,1,1),E=new THREE.Euler(),c=G.garage.home;
 const R=window.R={car:c,free:false,look:new Qn(),lean:new V3(),stick:[0,0],
  /* a place in the car, in the world */
  at(x,y,z){return c.root.localToWorld(new V3(x,y,z));},
@@ -16,8 +16,8 @@ const R=window.R={car:c,free:false,look:new Qn(),lean:new V3(),stick:[0,0],
  frameStep(){const B=G.body;H.t+=DT;G.realDt=DT;G.time+=DT;
   if(!c.seated){G.rig.position.set(0,0,0);G.rig.quaternion.identity();G.rig.updateMatrixWorld(true);G.headL.compose(H.eye,H.gaze??H.turn(-.12),ONE);}else{const p=R.base;if(p)G.headL.compose(p.p.clone().add(R.lean.clone().applyQuaternion(p.y)),p.y.clone().multiply(R.look),ONE);}
   G.headM.multiplyMatrices(G.rig.matrixWorld,G.headL);B.head.setFromMatrixPosition(G.headM);const L=G.hands.left.input;[L.x,L.y]=R.stick;const was=c.seated;if(!was){const e=G.headL.elements;R.base={p:new V3(e[12],e[13],e[14]),y:new Qn().setFromEuler(E.set(0,Math.atan2(e[8],e[10]),0))};}
-  c.drive(DT,DT);if(!c.seated&&!R.free){const p=H.eye.clone();G.range.lot.keep(p,.35,{x:20,far:-66});c.block(p,Math.hypot(...R.stick)>.3);H.eye.x=p.x;H.eye.z=p.z;}
-  for(const s of['left','right'])if(R.ride[s])R.set(s,R.ride[s]());H.feed();B.update(G.headM,DT);if(c.seated)B.yaw=c.move.yaw;for(const s of['right','left'])G.hands[s].think(DT);G.physics.step(DT);for(const i of[...G.items])i.update(DT);G.range.update(DT);G.range.lot.update(c);G.people.update(DT);c.update(DT,DT);G.fx.update(DT);for(const s of['left','right'])G.hands[s].show(DT);G.avatar.update(DT,true);R.each?.();},
+  G.garage.drive(DT,DT);if(!c.seated&&!R.free){const p=H.eye.clone();G.range.lot.keep(p,.35,{x:20,far:-66});G.garage.block(p,Math.hypot(...R.stick)>.3);H.eye.x=p.x;H.eye.z=p.z;}
+  for(const s of['left','right'])if(R.ride[s])R.set(s,R.ride[s]());H.feed();B.update(G.headM,DT);if(c.seated)B.yaw=c.move.yaw;for(const s of['right','left'])G.hands[s].think(DT);G.physics.step(DT);for(const i of[...G.items])i.update(DT);G.range.update(DT);G.range.lot.update(G.garage.list);G.people.update(DT);G.garage.update(DT,DT);G.fx.update(DT);for(const s of['left','right'])G.hands[s].show(DT);G.avatar.update(DT,true);R.each?.();},
  step(n=1){for(let i=0;i<n;i++)R.frameStep();},
  /* straight into the seat */
  sit(){c.doors.L.a=1;c.doors.L.shut=false;H.eye.copy(R.at(-1.5,1.65,.2)).setY(1.65);c.root.updateMatrixWorld();H.yaw=c.move.yaw;R.step(2);c.seat.sit();R.step(40);c.doors.L.slam(1);R.step(8);return c.seated;},

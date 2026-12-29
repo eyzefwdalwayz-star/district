@@ -65,12 +65,14 @@ function noiseTex() {
 /** how bright the brake lamps are */
 export const LAMP = { value: 0 };
 let shared = null;
-export function weaponMaterial() {
-  if (shared) return shared;
-  const m = shared = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, envMapIntensity: 1 });
+export function weaponMaterial() { return shared ??= surface(pal, LAMP); }
+/** a car of another colour, with its own brake lamps */
+export function carMaterial(paint, lamp) { const p = pal.map(v => v.clone()), k = new THREE.Color(paint); p[24].set(k.r, k.g, k.b, p[24].w); return surface(p, lamp); }
+function surface(pal, lamp) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, envMapIntensity: 1 });
   m.name = 'weapon';
   m.onBeforeCompile = s => {
-    s.uniforms.uPal = { value: pal }; s.uniforms.uPal2 = { value: pal2 }; s.uniforms.uNz = { value: noiseTex() }; s.uniforms.uLamp = LAMP;
+    s.uniforms.uPal = { value: pal }; s.uniforms.uPal2 = { value: pal2 }; s.uniforms.uNz = { value: noiseTex() }; s.uniforms.uLamp = lamp;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aDat;varying vec3 vDat;varying vec3 vOp;varying vec3 vOn;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDat=aDat.rgb;vOp=position;vOn=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>

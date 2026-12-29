@@ -21,7 +21,7 @@ export class Dash {
     const c = this.x, m = this.car.move; c.fillStyle = '#08090b'; c.fillRect(0, 0, W, H); this.tex.needsUpdate = true; if (!this.car.on) return;
     // revs round the outside, speed in the middle
     const k = clamp(this.boot < 1.1 ? Math.sin(clamp(this.boot / 1.1) * Math.PI) : (m.rpm - 0) / 6500), cx = 256, cy = 150, r = 128, a0 = Math.PI * .97, a1 = Math.PI * 2.03; c.lineWidth = 13; c.lineCap = 'butt'; c.strokeStyle = '#23272d'; c.beginPath(); c.arc(cx, cy, r, a0, a1); c.stroke(); c.strokeStyle = '#6b2318'; c.beginPath(); c.arc(cx, cy, r, a0 + (a1 - a0) * .86, a1); c.stroke(); c.strokeStyle = k > .86 ? '#ff3b2c' : HOT; c.beginPath(); c.arc(cx, cy, r, a0, a0 + (a1 - a0) * Math.max(.004, k)); c.stroke(); for (let i = 0; i <= 6; i++) { const a = a0 + (a1 - a0) * i / 6.5; this.text(String(i), cx + Math.cos(a) * (r - 26), cy + Math.sin(a) * (r - 26), 19, DIM, 600); }
-    this.text(String(Math.round(this.car.speed * 2.237)), cx, cy - 22, 92, INK, 700); this.text('mph', cx, cy + 36, 24, DIM); this.text(m.back ? 'R' : this.car.speed < .15 && !this.car.gas ? 'P' : String(m.gear), cx + 190, 52, 64, HOT, 700); this.text('SOLANO', 58, 26, 19, DIM, 700);
+    this.text(String(Math.round(this.car.speed * 2.237)), cx, cy - 22, 92, INK, 700); this.text('mph', cx, cy + 36, 24, DIM); this.text(m.back ? 'R' : this.car.speed < .15 && !this.car.gas ? 'P' : String(m.gear), cx + 190, 52, 64, HOT, 700); this.text(this.car.label, 58, 26, 19, DIM, 700);
     this.right(c, m);
   }
   right(c, m) {

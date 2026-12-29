@@ -27,6 +27,8 @@ Holding people: from behind with an arm round the neck they stand between you an
 
 Things to throw, on a table by the weapon wall: grenades with a ring to pull and a lever that flies off when you let go, smoke that hides you from people who shoot, petrol bottles you light with a lighter, plain bottles and bricks. People run from a grenade they see land, and from fire.
 
-Being built, one after the other: fights with cars, a motorcycle and a pickup, a first city block.
+A second car in the lot with two people in it. It drives rounds and stops for people; shoot at it or ram it and it hunts you, with the passenger shooting out of the window. Tyres go flat when shot and pull the car to that side. Doors can be opened and people pulled out of their seats, and then the car is yours. The panel sets it to off, drives or hunts.
+
+Being built, one after the other: a motorcycle and a pickup, a first city block.
 
 Then: tuning the car, punches and voices by feel in a real headset, a frame-rate check on a real headset.

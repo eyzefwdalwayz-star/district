@@ -54,8 +54,8 @@ export class Lot {
     at.forEach(([x, z], i) => { const o = new THREE.Object3D(); o.position.set(x, .002, z); const L = this.range.physics.body(o, [{ size: [.32, .03, .32], pos: [0, .015, 0] }, { radius: .08, half: .22, pos: [0, .25, 0] }], { mass: 2.4, what, friction: .8, bounce: .2 }); L.kind = 'cone'; L.quiet = 1e9; L.body.setAdditionalMass(1.6); this.cones.push({ o, L, x, z, up: true }); m.setMatrixAt(i, M.compose(o.position, o.quaternion, S)); });
   }
   /** cones wake when something comes near them */
-  update(car) {
-    const m = this.coneMesh; let n = 0; if (car.speed > .5 || this.awake) { this.awake = 0; this.cones.forEach((c, i) => { const L = c.L; if (!L.on && Math.hypot(c.o.position.x - car.move.x, c.o.position.z - car.move.z) < 4.5) this.range.physics.put(L); if (!L.on) return; this.awake++; if (L.body.isSleeping()) { if (Math.hypot(c.o.position.x - car.move.x, c.o.position.z - car.move.z) > 5.5) this.range.physics.take(L); } M.compose(c.o.position, c.o.quaternion, S); m.setMatrixAt(i, M); n++; }); } if (n) m.instanceMatrix.needsUpdate = true;
+  update(cars) {
+    const m = this.coneMesh, near = (c, d) => cars.some(q => Math.hypot(c.o.position.x - q.move.x, c.o.position.z - q.move.z) < d); let n = 0; if (this.awake || cars.some(c => c.speed > .5)) { this.awake = 0; this.cones.forEach((c, i) => { const L = c.L; if (!L.on && near(c, 4.5)) this.range.physics.put(L); if (!L.on) return; this.awake++; if (L.body.isSleeping()) { if (!near(c, 5.5)) this.range.physics.take(L); } M.compose(c.o.position, c.o.quaternion, S); m.setMatrixAt(i, M); n++; }); } if (n) m.instanceMatrix.needsUpdate = true;
   }
   /** a car against everything that stands still: the shallowest way out, as normal and depth */
   meet(x, z, yaw, half) {

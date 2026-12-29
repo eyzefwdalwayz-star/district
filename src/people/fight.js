@@ -14,7 +14,7 @@ const ROLE = ['fists', null, 'fists', 'pistol', 'knife', null, 'pistol', null], 
 const SPEED = { fists: 2.9, knife: 3.2, pistol: 2.7 };
 export class Fight {
   constructor(p) { this.p = p; this.on = false; this.item = null; this.bold = rnd(.35, 1); this.aimDir = v(); this.hand = v(); this.from = v(); this.seenAt = v(); this.duck = 0; this.calmTill = 0; this.reset(true); }
-  get role() { const i = this.p.slot % 8; return settings.foes === 'off' ? null : ROLE[i] ?? (settings.foes === 'all' ? REST[i] : null); }
+  get role() { if (this.p.place.role) return settings.foes === 'off' ? null : this.p.place.role; const i = this.p.slot % 8; return settings.foes === 'off' ? null : ROLE[i] ?? (settings.foes === 'all' ? REST[i] : null); }
   get armed() { return !!this.item; }
   reset(all) { this.on = false; this.s = null; this.t = 0; this.hit = null; this.route = null; this.duck = 0; this.sees = false; this.lost = 0; this.next = 0; this.look = 0; this.kind = null; this.spare = null; if (all !== true) this.clear(); }
   /** their weapon goes with them */
@@ -36,7 +36,7 @@ export class Fight {
   take() {
     const p = this.p, g = p.game, i = this.item = this.kind === 'pistol' ? new Weapon(g, 'pistol') : new Melee(g, 'knife'); i.spare = true; this.spot = i.parked = { person: p, item: i }; g.physics.take(i.body); i.hung = 0; if (this.kind === 'pistol') { i.chamber = 'live'; i.cocked = true; } this.rounds = 9; g.sound.play(this.kind === 'pistol' ? 'switch' : 'draw', p.fig.wp[B.haR], .6, .9, 1.4); this.carry();
   }
-  hide() { const i = this.item; if (i?.parked === this.spot) { this.item = null; i.remove(); } }
+  hide() { const i = this.item; if (i && i.parked === this.spot) { this.item = null; i.remove(); } }
   /** it falls out of the hand, and is anybody's */
   drop(sp = .6) { const i = this.item; if (!i) return; this.item = null; if (i.parked !== this.spot) return; i.unpark(); i.idle = 0; i.drop(D.set(rnd(-1, 1), rnd(.2, 1), rnd(-1, 1)).multiplyScalar(sp), E.set(rnd(-4, 4), rnd(-4, 4), rnd(-4, 4))); }
   /** in the hand, wherever the hand is */

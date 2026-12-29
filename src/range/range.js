@@ -73,7 +73,7 @@ export class Range {
     for (const [x, w] of [[-9.4, 2.7], [11.4, 2.3], [2.65, 1.5]]) { box(w, .05, .52, x, .93, -1.6, '#4a4d52', 'wood', .012); box(w - .06, .012, .46, x, .96, -1.6, '#23262a', 'wood', .005); for (const s of [-1, 1]) box(.06, .9, .44, x + s * (w / 2 - .08), .455, -1.6, '#2f3236'); box(w - .2, .05, .05, x, .2, -1.6, '#2f3236'); this.blocks.push([x - w / 2, x + w / 2, -1.9, -1.3]); }
     this.stations = [['pistol', -10.45], ['revolver', -9.75], ['smg', -8.85], ['shotgun', 10.95], ['smg', 12.05], ['carbine', 2.65]].map(([id, x]) => ({ id, x, y: .967, z: -1.6, wide: 0 }));
     // who stands where: 4 of them first, then the rest
-    const PI = Math.PI; this.places = [
+    const PI = Math.PI; this.crew = [0, 1].map(i => ({ look: i ? 1 : 4, seat: i, role: i ? 'pistol' : 'fists', x: -3.5 + 2 * i, z: 18, yaw: PI, area: [-28, 40, 8.4, 80] })); this.places = [
       { look: 0, x: -8.2, z: -6, yaw: PI, area: [-14, -4.8, -20, -4.6] }, { look: 2, x: 9.4, z: -6.4, yaw: PI, path: [[7.2, -6.2], [12.4, -5.6], [13.2, -8.6], [7.6, -7.8]], rest: [.4, 2.6], area: [5, 18.5, -20, -3.6] }, { look: 1, x: -10.8, z: -10.5, yaw: PI - .15, area: [-14, -4.8, -20, -4.6] }, { look: 5, x: .9, z: -13, yaw: PI, path: [[-2.9, -13], [2.9, -13]], rest: [.6, 2], area: [-3.6, 3.6, -22, -5.5] },
       { look: 4, x: 14.2, z: -13.2, yaw: PI + .25, area: [12.9, 15.9, -14, -12] }, { look: 7, x: -7, z: -14, yaw: PI, path: [[-13, -14.5], [-5.4, -14.5]], rest: [.2, 1.6], speed: 1.5, area: [-14, -4.8, -20, -4.6] }, { look: 3, x: 13.2, z: 12.4, yaw: .9, area: [10, 19, 8.4, 20] }, { look: 6, x: 16, z: 17, yaw: PI, path: [[11.4, 17.6], [18.6, 18.4], [17.6, 10.6]], rest: [1, 2.6], speed: .95, area: [10, 19, 8.4, 20] }];
   }

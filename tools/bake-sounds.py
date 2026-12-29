@@ -168,6 +168,11 @@ for i in range(4):
     L = .8; t = T(L); u = t / L; f = 60 + 40 * u; y = band(noise(L), 90, 700) * (np.minimum(1, t / .05) * np.exp(-t / .22)) + band(noise(L), 500, 3500) * np.minimum(1, t / .03) * np.exp(-t / .12) * .6 + np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(1, t / .04) * np.exp(-t / .16) * .8; save('ignite', fit(norm(push(norm(y), 1.6), .85), L, .2), '112k')
 n = int(5.6 * SR); camp = norm(band(load('opengameart/campfire-1.mp3'), 60, 12000)[SR:][:n]); save('fire', norm(loopable(camp + norm(band(noise(6), 70, 420))[:n] * .3, 5), .8), '112k')
 h = noise(3); save('hiss', norm(loopable(band(h, 1300, 9000) + band(h, 300, 1100) * .5, 2.4), .5), '96k')
+for i in range(3):      # a tyre: the bang of the air, a flutter of rubber, and what is left hissing out
+    t = T(1.5); n = noise(1.5); bang = band(n, 70, 1500 - 180 * i) * np.exp(-t * 46) * 1.5 + np.sin(2 * np.pi * (92 - 7 * i) * t * (1 - .9 * t)) * np.exp(-t * 24) * .8; h = band(noise(1.5), 900, 7000 - 700 * i)
+    air = h * np.exp(-t * (2.8 + .5 * i)) * np.clip(t * 60, 0, 1) * (1 + .5 * np.sin(2 * np.pi * (31 - 12 * t) * t)) * .2; save('tyre-pop', fit(norm(push(bang / np.abs(bang).max(), 2) + air / np.abs(air).max() * .34, .9), 1.5, .3))
+for i in range(4):      # a flat one going round: a soft slap on the road
+    t = T(.17); n = noise(.17); y = band(n, 60, 520 + 90 * i) * np.exp(-t * 42) + band(noise(.17), 900, 3200) * np.exp(-t * 75) * .18 + np.sin(2 * np.pi * (74 + 6 * i) * t) * np.exp(-t * 30) * .02; save('tyre-flap', fit(norm(y, .8), .17, .05))
 mech('lighter-open', [(M('light', 1), 0, 2.4, .9, 0, 14000), (rpg + 'metalClick.mp3', 0, 1.9, .8, .008, 14000)], .2, .5); mech('lighter-close', [(M('light', 3), 0, 1.9, 1, 0, 12000), (rpg + 'metalLatch.mp3', 0, 1.8, .6, .004, 12000)], .18, .55)
 for i in range(2): t = T(.26); y = band(noise(.26), 2500, 14000) * np.exp(-((t - .03) / .018) ** 2) + band(noise(.26), 300, 1800) * np.minimum(1, np.maximum(0, t - .05) / .03) * np.exp(-np.maximum(0, t - .08) / .06) * .8; save('lighter-strike', fit(norm(y, .55), .26, .08), '96k')
 OUT = os.path.join(HERE, 'list.json')

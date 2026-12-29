@@ -25,7 +25,7 @@ export class Wheel extends Fixture {
   handMatrix(h, side, out) { return out.copy(this.root.matrixWorld).multiply(this.around(side, this.phi[side] + this.off[side], N)).multiply(h.m[side]); }
   onGrab(hand) { this.local(hand, V); this.phi[hand.side] = Math.atan2(V.y, V.x); this.off[hand.side] = this.shift(hand.side, this.phi[hand.side]); }
   update(dt) {
-    let sum = 0, n = 0; for (const s in this.holds) { const hand = this.game.hands[s]; this.local(hand, V); const r = Math.hypot(V.x, V.y); if (Math.hypot(r - .185, V.z) > .34) { hand.drop(); continue; } if (r > .07) { const p = Math.atan2(V.y, V.x), d = wrap(p - this.phi[s]); this.phi[s] = p; sum += d; } n++; }
+    if (this.car.driven) { this.turn = this.car.pilot.wheel; for (const p of this.spin) p.rotation.z = this.turn; return; } let sum = 0, n = 0; for (const s in this.holds) { const hand = this.game.hands[s]; this.local(hand, V); const r = Math.hypot(V.x, V.y); if (Math.hypot(r - .185, V.z) > .34) { hand.drop(); continue; } if (r > .07) { const p = Math.atan2(V.y, V.x), d = wrap(p - this.phi[s]); this.phi[s] = p; sum += d; } n++; }
     const was = this.turn; if (n) this.turn += sum / n; else this.turn -= this.turn * ease(1.1 * Math.min(6, Math.abs(this.car.move.u)), dt); const free = this.turn; this.turn = clamp(this.turn, -CAR.lock, CAR.lock);
     for (const s in this.holds) { const h = this.game.hands[s]; this.off[s] += (this.shift(s, this.phi[s]) - this.off[s]) * ease(9, dt); if (free !== this.turn && Math.abs(was) < CAR.lock) h.input.buzz(.5, 40); }
     const t = Math.round(this.turn / .24); if (n && t !== this.tick) for (const s in this.holds) this.game.hands[s].input.buzz(.07, 7); this.tick = t; for (const p of this.spin) p.rotation.z = this.turn; this.horn(dt);

@@ -7,12 +7,12 @@ const v = () => new THREE.Vector3(), A = v(), C = v(), D = v(), E = v(), rnd = (
 export class Blast {
   constructor(game) { this.game = game; this.clouds = []; this.late = []; }
   /** nothing solid between two places? The car counts */
-  clear(a, b) { D.subVectors(b, a); const l = D.length(); if (l < .05) return true; D.divideScalar(l); return !this.game.physics.cast(a, D, l - .05) && !this.game.car.cast(a, D, l - .05); }
+  clear(a, b) { D.subVectors(b, a); const l = D.length(); if (l < .05) return true; D.divideScalar(l); return !this.game.physics.cast(a, D, l - .05) && !this.game.garage.cast(a, D, l - .05); }
   /** it goes off */
   boom(at, from = null) {
     const g = this.game, y = g.range.heightAt(at.x, at.z), p = v().copy(at); p.y = Math.max(p.y, y + .12); this.show(p, y); g.sound.play('boom', p, 1.25, 1, 7, g.sound.out); this.people(p); this.things(p);
     // bits of it fly everywhere
-    const hits = []; for (let i = 0; i < 26; i++) { ball(E); E.y = Math.abs(E.y) * .8 - .12; E.normalize(); const h = g.physics.cast(p, E, 13), c = g.car.cast(p, E, h?.t ?? 13) ?? h; if (c && c.t > .25) hits.push([c, E.clone()]); if (i < 9) g.car.pierce(p, E, c?.t ?? 7); } hits.sort((a, b) => a[0].t - b[0].t).forEach(([h, d], i) => { this.late.push({ t: h.t / 260 + i * .004, h, d, loud: i < 7 }); });
+    const hits = []; for (let i = 0; i < 26; i++) { ball(E); E.y = Math.abs(E.y) * .8 - .12; E.normalize(); const h = g.physics.cast(p, E, 13), c = g.garage.cast(p, E, h?.t ?? 13) ?? h; if (c && c.t > .25) hits.push([c, E.clone()]); if (i < 9) g.garage.pierce(p, E, c?.t ?? 7); } hits.sort((a, b) => a[0].t - b[0].t).forEach(([h, d], i) => { this.late.push({ t: h.t / 260 + i * .004, h, d, loud: i < 7 }); });
     const H = g.body.head, d = H.distanceTo(p), open = this.clear(p, H) || this.clear(p, A.copy(H).setY(H.y - .5)); if (d < 8) { const k = clamp(1 - (d - 1) / 6.2) ** 1.5 * (open ? 1 : .12); if (k > .02) g.health.hurt(130 * k, p, 'blast'); for (const h of Object.values(g.hands)) h.input.buzz(clamp(1.2 - d / 9), 260); if (d < 6.5 && open) g.sound.deaf(clamp(1.2 - d / 6.5)); } else for (const h of Object.values(g.hands)) h.input.buzz(clamp(.5 - d / 50, 0, .5), 120);
   }
   show(p, y) {
@@ -37,7 +37,7 @@ export class Blast {
   }
   things(p) {
     const g = this.game; for (const L of g.physics.loose) { if (!L.on) continue; const b = L.body, t = b.translation(); D.set(t.x - p.x, t.y - p.y + .15, t.z - p.z); const d = D.length(), k = clamp(1 - d / 6.5); if (k <= 0) continue; const m = b.mass(), w = 13 * k ** 1.5; D.divideScalar(d || 1); b.wakeUp(); b.applyImpulse({ x: D.x * m * w, y: (D.y * .6 + .45) * m * w, z: D.z * m * w }, true); b.applyTorqueImpulse({ x: rnd(-1, 1) * m * .02 * w, y: rnd(-1, 1) * m * .02 * w, z: rnd(-1, 1) * m * .02 * w }, true); if (k > .55) L.item?.shock?.(d); }
-    const c = g.car, d = c.root.position.distanceTo(p); if (d < 6.5) { const k = clamp(1 - (d - 1.2) / 5); if (d < 5.2) for (const s of ['L', 'R']) if (this.clear(p, c.panes[s].node.getWorldPosition(C)) || Math.random() < k * .5) c.shatter(s); c.rock?.(p, k); }
+    g.garage.rock(p, at => this.clear(p, at));
   }
   /** a smoke can is open: a cloud that grows, stays and thins out */
   smoke(item) { const c = { item, p: v(), r: .3, t: 0, life: 21, puff: 0, loop: this.game.sound.loop('hiss', 1.2) }; this.clouds.push(c); return c; }
