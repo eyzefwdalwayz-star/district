@@ -65,9 +65,9 @@ function noiseTex() {
 /** how bright the brake lamps are */
 export const LAMP = { value: 0 };
 let shared = null;
-export function weaponMaterial() { return shared ??= surface(pal, LAMP); }
+export function weaponMaterial() { if (!shared) { shared = surface(pal, LAMP); shared.userData.paint = pal[24]; } return shared; }
 /** a car of another colour, with its own brake lamps */
-export function carMaterial(paint, lamp) { const p = pal.map(v => v.clone()), k = new THREE.Color(paint); p[24].set(k.r, k.g, k.b, p[24].w); return surface(p, lamp); }
+export function carMaterial(paint, lamp) { const p = pal.map(v => v.clone()), k = new THREE.Color(paint); p[24].set(k.r, k.g, k.b, p[24].w); const m = surface(p, lamp); m.userData.paint = p[24]; return m; }
 function surface(pal, lamp) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, envMapIntensity: 1 });
   m.name = 'weapon';

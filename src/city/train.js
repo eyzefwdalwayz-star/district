@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Kit, Side } from './kit.js';
 import { smooth, clamp } from '../core/spring.js';
 
-const L = 14.4, GAP = .7, END = 118, V = new THREE.Vector3();
+const L = 14.4, GAP = .7, LO = -118, HI = 172, V = new THREE.Vector3();
 export class Train {
   constructor(st, M) {
     this.st = st; this.t = 14; this.way = 1; this.x = -999; this.g = new THREE.Group(); const k = new Kit(0, 1e4), h = L / 2, w = 1.38, y0 = .95, y1 = 3.55, steel = '#b9bec0', win = (F) => { const W = L; F.face('metal', 0, W, y0, y0 + .85, 0, steel, [[0, 0], [W, 0], [W, 2.4], [0, 2.4]], true); F.face('flat', 0, W, y0 + .85, y0 + 1, .012, '#2c5a86', null, true); F.face('flat', 0, W, y0 + 1, y0 + 1.03, .012, '#c23a2a', null, true); F.face('flat', 0, W, y0 + 1.03, y1, 0, '#c9cdce', null, true); for (const a of [2.6, W - 3.9]) { F.face('flat', a, a + 1.3, y0 + .05, y1 - .35, .024, '#a9aeb0', null, true); for (const s of [.08, .7]) F.face('glow', a + s, a + s + .52, y0 + 1.05, y1 - .5, .05, '#8a8468', null, true); F.face('flat', a + .64, a + .66, y0 + .05, y1 - .35, .037, '#4a4e50', null, true); } for (const [a, b] of [[.5, 2.3], [4.3, 5.7], [5.9, 7.1], [7.3, 8.5], [8.7, 10.1], [W - 2.3, W - .5]]) { F.face('flat', a - .05, b + .05, y0 + 1.12, y1 - .42, .024, '#3a3e40', null, true); F.face('glow', a, b, y0 + 1.17, y1 - .47, .037, '#9a9272', null, true); for (let q = a + .3; q < b - .2; q += .62) if ((q * 7 | 0) % 3) { F.face('flat', q, q + .26, y0 + 1.17, y0 + 1.42, .05, '#2a2826', null, true); F.face('flat', q + .05, q + .2, y0 + 1.42, y0 + 1.62, .05, '#2f2a26', null, true); } } };
@@ -14,9 +14,9 @@ export class Train {
   hush() { this.loop?.stop(); this.loop = null; if (this.on) { this.on = false; this.g.visible = false; this.t = 20; } }
   /** how close it is to overhead, 0 to 1 */
   near(p) { return this.on ? 1 - smooth(20, 46, Math.max(0, Math.abs(p.x - this.x)) + Math.max(0, Math.abs(p.z - 104.6) - 8)) : 0; }
-  start(way = -this.way) { this.way = way; this.on = true; this.x = -way * (END + 24); this.g.visible = true; this.g.position.set(this.x, this.st.rail, way > 0 ? 106.1 : 103.1); }
+  start(way = -this.way) { this.way = way; this.on = true; this.x = way > 0 ? LO - 24 : HI + 24; this.g.visible = true; this.g.position.set(this.x, this.st.rail, way > 0 ? 106.1 : 103.1); }
   update(game, dt) {
-    const H = game.body.head; if (!this.on) { if ((this.t -= dt) < 0) this.start(); else return; } this.x += this.way * 11.5 * dt; this.g.position.x = this.x; const wob = Math.sin(game.time * 9) * .004; this.g.rotation.x = wob; for (const c of this.g.children) c.visible = Math.abs(this.x + c.position.x) < END; if (this.x * this.way > END + 24) { this.on = false; this.g.visible = false; this.t = 48 + Math.random() * 30; this.loop?.stop(); this.loop = null; return; }
+    const H = game.body.head; if (!this.on) { if ((this.t -= dt) < 0) this.start(); else return; } this.x += this.way * 11.5 * dt; this.g.position.x = this.x; const wob = Math.sin(game.time * 9) * .004; this.g.rotation.x = wob; for (const c of this.g.children) { const q = this.x + c.position.x; c.visible = q > LO && q < HI; } if (this.way > 0 ? this.x > HI + 24 : this.x < LO - 24) { this.on = false; this.g.visible = false; this.t = 48 + Math.random() * 30; this.loop?.stop(); this.loop = null; return; }
     const S = game.sound, k = this.near(H), d = Math.abs(H.x - this.x) - 21; this.loop ??= S.loop('train', 5); V.set(clamp(H.x, this.x - 21, this.x + 21), this.st.rail + .5, this.g.position.z); this.loop?.set(clamp(1.1 - Math.max(0, d) / 95) * (this.st.indoors(H) ? .55 : 1), 1, V); if (k > .75 && (this.shakeT = (this.shakeT ?? 0) - dt) < 0) { this.shakeT = .19; for (const h of Object.values(game.hands)) h.input?.buzz?.(.08 + .1 * k, 60); }
   }
 }

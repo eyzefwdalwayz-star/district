@@ -79,6 +79,8 @@ Order in a frame: the car moves first and carries you along, then the hands are 
 ## The street
 `src/city/` is the first block. `kit.js` collects walls, boxes and pipes and melts them into one mesh per material and stretch of street; `paint.js` draws every texture and all signs on canvases; `facade.js` has windows, cornices, shop fronts and fire escapes; `street.js` puts the street together and knows what is solid, how high the ground is and which panes can break; `rooms.js` furnishes the grocery and the diner, `home.js` the flat with the pieces in `furnish.js` (cushions, lamps, books, curtains, soft shadows); `door.js` and `train.js` move. Rooms are drawn only when they can be seen, and people across the street use a much lighter shape.
 
+`basin.js` is the second district, east of x = 62: the avenue, the river, the court and the houses, with `gas.js` (gas station), `bodyshop.js` and `hall.js` (the truck plant) for the buildings you can enter. `turn.js` lets everything that builds a house along Lake Street build it along the avenue. Its parts are shown and hidden by where you stand (`Basin.update`). What happens there: `src/shop/workshop.js` repairs and paints cars, `src/shop/crates.js` has the crates that break, `src/range/hoop.js` the ball and the ring.
+
 What is solid is one list for people on foot (`solidAreas`), one for cars (`rects`) and one for bullets (physics). `Street.solid()` fills all three.
 
 `src/people/witness.js` is what people do about something they saw happen to somebody else. Whatever happens calls `people.witness.report(kind, who, at)`; everybody who had a clear view reacts in their own way (steps in, backs off, runs, freezes, shouts), remembers it for a while, and later somebody goes to help whoever is on the ground.

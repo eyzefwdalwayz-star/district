@@ -7,6 +7,7 @@ Built by `tools/bake-sounds.py`. Apart from the voices below, the recordings mix
 - impact, interface and prop recordings by Kenney (kenney.nl)
 - eating, drinking, paper and coins from OpenGameArt, the till and the shop bell from SFX Kit by Wyzowl (`tools/bake-shop-sounds.py`)
 - the register's drawer, bank notes, locks, doors being forced and the safe from Kenney and SFX Kit by Wyzowl; the alarm bell and the keypad are worked out from scratch (`tools/bake-rob-sounds.py`)
+- crates, sheet metal, the ring and the ratchet from Kenney, OpenGameArt and SFX Kit by Wyzowl, the fire from OpenGameArt; the ball, the net, the spray gun and the river are worked out from scratch (`tools/bake-basin-sounds.py`)
 
 https://creativecommons.org/publicdomain/zero/1.0/
 

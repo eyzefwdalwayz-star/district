@@ -9,11 +9,13 @@ export const TILLS = {
   store: { x: -9.14, z: 117.6, k: [1, 0], a: [0, -1], y: UP + 1, cash: ['20', '20', '10', '5'] },
   diner: { x: 4.22, z: 120.45, k: [0, 1], a: [-1, 0], y: UP + 1.03, near: -.14, cash: ['20', '10', '5'] },
   pawn: { x: 26.4, z: 122.7, k: [0, 1], a: [1, 0], y: UP + 1, cash: ['20', '20', '20', '10', '5'] },
+  gas: { x: 102.55, z: 118.3, k: [0, -1], a: [-1, 0], y: UP + 1, cash: ['20', '10', '10', '5'] },
 };
 const SAYS = {
   store: { up: ['Whoa! Okay! Okay! Don’t shoot!', 'Please! I’ve got kids!'], open: ['The register. I’m opening it. See?', 'Just take the money, man.'], end: ['That’s everything! I swear!', 'That’s all there is! Take it!'], none: ['It’s empty! You got it all!'], slow: ['I’m going, I’m going!'] },
   diner: { up: ['Oh my God. Okay. Okay, hon.', 'Don’t hurt anybody. Please.'], open: ['I’ll open it. I’m opening it.', 'Here. Just stay calm.'], end: ['That’s all of it. Please go.', 'It’s a diner, hon. That’s all there is.'], none: ['There’s nothing left in it!'], slow: ['My hands are shaking, okay?'] },
   pawn: { up: ['Easy. Easy with that.', 'You’re robbing me? With my own wall behind you?'], open: ['Fine. Watch my hands.', 'You know I know your face, right?'], end: ['That’s it. Now get out of my shop.', 'You happy? That’s the drawer.'], none: ['You cleaned me out. What more do you want?'], slow: ['I’m doing it.'] },
+  gas: { up: ['Okay! Okay! Don’t!', 'Not again. Please, not again.'], open: ['I only get tens and fives here. Look.', 'It’s opening. It sticks. Wait.'], end: ['That’s it. That’s the whole night.', 'There’s no more. Just go.'], none: ['Somebody already took it all!'], slow: ['Don’t point it at my face, okay?'] },
 };
 export class Holdup {
   constructor(shops, s, st) {

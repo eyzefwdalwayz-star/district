@@ -37,7 +37,7 @@ export class Blast {
   }
   things(p) {
     const g = this.game; for (const L of g.physics.loose) { if (!L.on) continue; const b = L.body, t = b.translation(); D.set(t.x - p.x, t.y - p.y + .15, t.z - p.z); const d = D.length(), k = clamp(1 - d / 6.5); if (k <= 0) continue; const m = b.mass(), w = 13 * k ** 1.5; D.divideScalar(d || 1); b.wakeUp(); b.applyImpulse({ x: D.x * m * w, y: (D.y * .6 + .45) * m * w, z: D.z * m * w }, true); b.applyTorqueImpulse({ x: rnd(-1, 1) * m * .02 * w, y: rnd(-1, 1) * m * .02 * w, z: rnd(-1, 1) * m * .02 * w }, true); if (k > .55) L.item?.shock?.(d); }
-    g.garage.rock(p, at => this.clear(p, at)); g.range.lot.street.shock(p, 9, at => this.clear(p, at));
+    g.garage.rock(p, at => this.clear(p, at)); g.range.lot.street.shock(p, 9, at => this.clear(p, at)); g.crates?.blast(p, at => this.clear(p, at));
   }
   /** a smoke can is open: a cloud that grows, stays and thins out */
   smoke(item) { const c = { item, p: v(), r: .3, t: 0, life: 21, puff: 0, loop: this.game.sound.loop('hiss', 1.2) }; this.clouds.push(c); return c; }
