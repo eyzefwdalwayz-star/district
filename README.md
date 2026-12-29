@@ -8,6 +8,7 @@ A VR weapon range that runs in the headset's browser. This is phase 1 of the gam
 - **Belt and holsters** on your body, and one menu for weapons, testing and settings
 
 - **People** who walk, run, look around, put their hands up or run when a gun is pointed at them, react to where they are hit, stagger, fall as physical bodies and get up again
+- **Your hands on people**: punch, slap, push, take hold of a shirt or an arm, drag somebody, pull somebody to their feet
 - **A hall with three areas**: close lane, long lane, and an open floor with a platform, crates and low walls
 
 ## Play
@@ -17,12 +18,15 @@ Open the page in a VR headset's browser and press **Enter VR**.
 | Control | Does |
 | --- | --- |
 | Grip | Pick up and hold. The other hand steadies, reloads and works the bolt |
+| Grip, empty hand | A fist. Squeeze on somebody to take hold of them |
 | Trigger | Fire |
 | A / X | Drop the magazine, or open the cylinder |
 | B / Y | Close the slide, change fire mode, cock. Empty hand: the menu |
 | Left stick | Walk |
 | Right stick | Turn. Up and down zooms a scope |
 | Press a stick | Light and laser on or off |
+
+An open hand pushes and a fist hits; how hard depends on how fast your hand really moves. Lift somebody on the floor by the arm to help them up. The hand stays outside the body it touches.
 
 Fresh ammo is at the front of the belt while the other hand holds a weapon. Holsters are at both hips and over both shoulders.
 

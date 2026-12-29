@@ -15,7 +15,9 @@ def tune(x, k): n = int(len(x) / k); return np.interp(np.arange(n) * k, np.arang
 def fit(x, s, fade=.03):
     n = int(SR * s); y = np.zeros(n); y[:min(n, len(x))] = x[:n]; k = int(SR * fade); y[-k:] *= np.linspace(1, 0, k) ** 2; return y
 def norm(x, p=.9): return x / max(1e-9, np.abs(x).max()) * p
+ONLY = sys.argv[2].split(',') if len(sys.argv) > 2 else None      # a few names: only those are written, the rest stays as it is
 def save(name, x, q='96k'):
+    if ONLY and name not in ONLY: return
     LIST.setdefault(name, []); f = f'{name}-{len(LIST[name]) + 1}.mp3'; LIST[name].append(f)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-b:a', q, '-map_metadata', '-1', os.path.join(HERE, f)], input=x.astype(np.float32).tobytes(), check=True)
 def conv(a, b): n = len(a) + len(b); return np.fft.irfft(np.fft.rfft(a, n) * np.fft.rfft(b, n), n)
@@ -95,4 +97,15 @@ for i in range(4): mech('fall-small', [(SO('medium', i), 0, .95, 1, 0, 3500), (r
 for i in range(4): mech('hit-body', [(P('medium', i), 0, .92, 1, 0, 4200), (SO('medium', i), 0, 1.15, .6, .003, 3200), (rpg + f'cloth{i % 4 + 1}.mp3', 0, 1.6, .22, 0, 7000)], .24, .9, thud=115)
 for i in range(4): mech('hit-body-big', [(P('heavy', i), 0, .82, 1, 0, 3600), (SO('heavy', i), 0, 1.0, .7, .003, 2600), (rpg + f'cloth{(i + 1) % 4 + 1}.mp3', 0, 1.4, .22, 0, 7000)], .32, .95, thud=82)
 for i in range(3): mech('hit-head', [(P('medium', i + 1), 0, 1.2, .9, 0, 5200), (imp + f'impactWood_light_00{i}.mp3', 0, .85, .45, 0, 4200)], .2, .9, thud=150)
+# hands: a fist on a body, a fist on a face, an open hand, a push, a handful of cloth, an arm through the air. The swing and the slap are made from noise
+for i in range(5): mech('punch-body', [(P('heavy', i), 0, 1.02, 1, 0, 3000), (SO('heavy', (i + 2) % 5), 0, 1.25, .7, .002, 2400), (rpg + f'cloth{i % 4 + 1}.mp3', 0, 1.5, .3, 0, 7000)], .26, .95, thud=98)
+for i in range(5): mech('punch-head', [(P('medium', i), 0, 1.12, 1, 0, 6500), (P('heavy', (i + 1) % 5), 0, 1.3, .6, .001, 3600), (SO('medium', i), 0, 1.35, .35, .002, 4200)], .2, .95, thud=138)
+for i in range(4):
+    t = T(.16); n = noise(.16); a = band(n, 900, 7500) * np.exp(-t / .006) + band(n, 500, 2600) * np.exp(-t / .02) * .5 + band(noise(.16), 180, 900) * np.exp(-t / .016) * .7; a *= np.minimum(1, t / .0006); save('slap', fit(norm(push(norm(tune(a, .92 + .07 * i)), 1.8), .85), .15, .05), '128k')
+for i in range(4): mech('shove', [(SO('medium', i), 0, .85, 1, 0, 2200), (rpg + f'cloth{i % 4 + 1}.mp3', 0, 1.2, .75, .005, 6000)], .3, .8)
+for i in range(4): mech('handful', [(rpg + f'cloth{i % 4 + 1}.mp3', 0, 1.35, 1, 0, 6500), (SO('medium', i), 0, 1.5, .22, 0, 2000)], .26, .7)
+for i in range(4):
+    L = .3 + .03 * i; t = T(L); u = t / L; env = np.sin(np.pi * u ** .8) ** 3; n = noise(L); lo, mid = band(n, 180, 620), band(n, 420, 1500); save('swing', fit(norm(lo * env + mid * np.sin(np.pi * u ** .8) ** 7 * .8, .6), L, .08), '96k')
+OUT = os.path.join(HERE, 'list.json')
+if os.path.exists(OUT): LIST = {**json.load(open(OUT)), **LIST}
 json.dump(LIST, open(os.path.join(HERE, 'list.json'), 'w')); print(len(LIST), 'sounds', sum(len(v) for v in LIST.values()), 'files')

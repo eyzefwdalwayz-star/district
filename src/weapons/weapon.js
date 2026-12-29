@@ -160,7 +160,7 @@ export class Weapon extends Item {
         const soft = clamp(this.age / .22), r = (12 + (d.follow - 12) * soft) * (two ? 1.25 : 1), s = (12 + (d.swing - 12) * soft) * (two ? 1.35 : 1), real = this.game.realDt; if (this.pos.distanceToSquared(TP) > 4) { this.pos.copy(TP); this.quat.copy(TQ); } this.pos.lerp(TP, ease(r, real)); this.quat.slerp(TQ, ease(s, real));
       }
       const k = this.sp; k.up.step(dt); k.yaw.step(dt); k.roll.step(dt); k.back.step(dt); const a = this.at.grip;
-      M.compose(this.pos, this.quat, ONE).multiply(N.makeTranslation(a.x, a.y, a.z + Math.max(-.02, k.back.x))).multiply(N.makeRotationFromEuler(E.set(k.up.x, k.yaw.x, k.roll.x, 'YXZ'))).multiply(N.makeTranslation(-a.x, -a.y, -a.z)); this.place(M);
+      M.compose(this.pos, this.quat, ONE).multiply(N.makeTranslation(a.x, a.y, a.z + Math.max(-.02, k.back.x))).multiply(N.makeRotationFromEuler(E.set(k.up.x, k.yaw.x, k.roll.x, 'YXZ'))).multiply(N.makeTranslation(-a.x, -a.y, -a.z)); const o = this.nudge; if (o) { /* somebody is in the way */ M.elements[12] += o.x; M.elements[13] += o.y; M.elements[14] += o.z; } this.place(M);
       if (this.at.butt) { V.copy(this.at.butt).applyMatrix4(this.root.matrixWorld); this.shouldered = this.game.body.shoulderDistance(V) < .2; }
       this.buttons(); this.trigger(dt);
     } else if (this.trig) { this.trig = 0; this.dirty = true; }

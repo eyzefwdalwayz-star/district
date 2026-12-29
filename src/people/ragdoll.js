@@ -12,7 +12,7 @@ const wrapQ = o => { if (o.w < 0) { o.x = -o.x; o.y = -o.y; o.z = -o.z; o.w = -o
 export class Ragdoll {
   /** every part is solid to the floor, to other people and to the rest of its own body */
   constructor(physics, fig, slot, kg = 80, what) {
-    this.physics = physics; this.fig = fig; const L = fig.look, S = L.seg, R = L.rest, world = physics.world, pairs = this.pairs = new Uint8Array(121); this.kg = kg; this.on = false; this.muscle = 0; this.parts = PARTS.map(([name, bone, parent, share, lx, ly, lz]) => ({ name, bone, parent, share, lim: lx && [lx, ly, lz], p0: v(), q0: q(), p1: v(), q1: q(), w: v(), goal: v(), c: v() }));
+    this.tugs = []; this.physics = physics; this.fig = fig; const L = fig.look, S = L.seg, R = L.rest, world = physics.world, pairs = this.pairs = new Uint8Array(121); this.kg = kg; this.on = false; this.muscle = 0; this.parts = PARTS.map(([name, bone, parent, share, lx, ly, lz]) => ({ name, bone, parent, share, lim: lx && [lx, ly, lz], p0: v(), q0: q(), p1: v(), q1: q(), w: v(), goal: v(), c: v() }));
     const cap = (a, b, r) => ({ a, b, r }), len = [];
     this.parts.forEach((P, i) => {
       const s = S[P.bone]; let shape; const mass = kg * P.share;
@@ -37,13 +37,18 @@ export class Ragdoll {
   start(vel, spin) {
     const f = this.fig; this.on = true; this.t = 0; this.still = 0; for (const P of this.parts) { P.p1.copy(f.wp[P.bone]); P.q1.copy(f.wq[P.bone]); P.p0.copy(P.p1); P.q0.copy(P.q1); P.b.setEnabled(true); P.b.setTranslation(P.p1, true); P.b.setRotation(P.q1, true); P.b.setLinvel(vel(P.bone, A), true); P.b.setAngvel(spin(P.bone, C), true); } this.physics.hooks.add(this.hook); this.clear(true); this.check = .08;
   }
-  stop() { if (!this.on) return; this.on = false; this.physics.hooks.delete(this.hook); for (const P of this.parts) P.b.setEnabled(false); }
+  stop() { this.tugs.length = 0; if (!this.on) return; this.on = false; this.physics.hooks.delete(this.hook); for (const P of this.parts) P.b.setEnabled(false); }
+  /** a hand holds on to it: g = { bone, now, target, vel } */
+  tug(g) { const P = this.parts[PART_OF[g.bone]]; P.b.wakeUp(); this.tugs.push({ g, P, at: v().copy(g.now).sub(P.b.translation()).applyQuaternion(q().copy(P.b.rotation()).invert()) }); }
+  haul(h) {
+    for (let i = this.tugs.length; i--;) { const { g, P, at } = this.tugs[i]; if (g.o.hold !== g) { this.tugs.splice(i, 1); continue; } W.copy(at).applyQuaternion(Q.copy(P.b.rotation())).add(P.b.translation()); const c = P.b.worldCom(), w = P.b.angvel(), u = P.b.linvel(); A.set(w.x, w.y, w.z).cross(D.copy(W).sub(c)).add(u); D.subVectors(g.target, W).clampLength(0, .35).multiplyScalar(2300).addScaledVector(A, -85); if (g.vel) D.addScaledVector(E.copy(g.vel).clampLength(0, 3), 75); /* one arm can only lift so much */ D.clampLength(0, 760); P.b.applyImpulseAtPoint(D.multiplyScalar(h), W, true); }
+  }
   push(bone, point, dir, J) { const b = this.parts[PART_OF[bone]].b; b.applyImpulseAtPoint({ x: dir.x * J, y: dir.y * J, z: dir.z * J }, point, true); }
   /** the pose the muscles try for (each joint a turn from the parent), and how hard */
   aim(name, x, y, z) { this.parts.find(P => P.name === name).goal.set(x, y, z); }
   /** muscles and joint limits: works on turning speed directly, so it can never add wild energy */
   hold(h) {
-    this.t += h; if (this.t > this.check && this.t < 2.2) { this.check += .04; this.clear(); } const L = this.parts; if (L.every(P => P.b.isSleeping())) return; for (const P of L) { P.w.copy(P.b.angvel()); P.q1.copy(P.b.rotation()); } const k = this.muscle;
+    if (this.tugs.length) this.haul(h); this.t += h; if (this.t > this.check && this.t < 2.2) { this.check += .04; this.clear(); } const L = this.parts; if (L.every(P => P.b.isSleeping())) return; for (const P of L) { P.w.copy(P.b.angvel()); P.q1.copy(P.b.rotation()); } const k = this.muscle;
     for (const P of L) {
       if (P.parent < 0) continue; const o = L[P.parent]; Q.copy(o.q1).invert(); Q2.copy(Q).multiply(P.q1); log(Q2, A); let out = 0; C.set(Math.min(P.lim[0][1], Math.max(P.lim[0][0], A.x)), Math.min(P.lim[1][1], Math.max(P.lim[1][0], A.y)), Math.min(P.lim[2][1], Math.max(P.lim[2][0], A.z))); out = Math.min(1, C.distanceTo(A) / .12); const own = k * (P.name === 'head' ? 1.2 : 1) * (P.give ?? 1); C.lerp(P.goal, own * (1 - out) * .999); if (out === 0 && own <= .001) { D.subVectors(P.w, o.w).multiplyScalar(-Math.min(.5, h * 2.2)); } else {
         exp(C, Q3); Q3.premultiply(o.q1); Q.copy(P.q1).invert(); Q3.multiply(Q); log(Q3, D); const f = 7 + Math.max(24 * out, 15 * own), z = 2 * .9 * f * h, n = 1 + z + f * f * h * h, e = f * f * h, s = Math.max(out, Math.min(1, own * 1.4)); D.multiplyScalar(e * s / n).addScaledVector(E.subVectors(P.w, o.w), -z * s / n); if (D.length() > 6) D.setLength(6); }
