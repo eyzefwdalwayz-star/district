@@ -26,7 +26,7 @@ export class Gait {
       // where it will land follows the body, less and less as it gets there
       const w = mix(24, 34, r) * (1 - smooth(.55, .95, t)) + 2, e = Math.exp(-w * dt); A.subVectors(f.to, H); D.copy(f.tv).addScaledVector(A, w); f.to.copy(H).add(A.addScaledVector(D, dt).multiplyScalar(e)); f.tv.addScaledVector(D, -w * dt).multiplyScalar(e);
       f.y1 = yaw; const k = smooth(0, 1, t); f.p.x = mix(f.from.x, f.to.x, k); f.p.z = mix(f.from.z, f.to.z, k); const walk = (.05 + .045 * Math.min(sp, 3) + .03 * hurry) * (1 - lame * .6), run = (.15 + .068 * sp) * (1 - .4 * lame);
-      f.p.y = mix(f.from.y, f.to.y, smooth(0, .7, t)) + (mix(walk, run, r) + Math.max(0, f.to.y - f.from.y) * .5) * arc(t, r); f.yaw = f.y0 + wrap(f.y1 - f.y0) * k;
+      f.p.y = mix(f.from.y, f.to.y, smooth(0, .7, t)) + (mix(walk, run, r) + Math.max(0, f.to.y - f.from.y) * .5) * arc(t, r); f.dy += wrap(f.y1 - f.y0 - f.dy); /* keeps turning the way it began */ f.yaw = f.y0 + f.dy * k;
       // toes drop as it leaves, heel comes first as it lands; in a run it folds up behind
       const fwd = -(vel.x * Math.sin(yaw) + vel.z * Math.cos(yaw)) / Math.max(sp, .4), a = clamp(fwd * sp / 1.4, -.5, 1), rw = f.r0 * (1 - smooth(0, .5, t)) - .3 * a * smooth(.45, .9, t) * (1 - lame), rr = f.r0 + (1.28 - f.r0) * smooth(0, .3, t) - 1.34 * smooth(.3, .85, t) + .02; f.want = mix(rw, rr, r);
       if (t >= 1) { if (this.beat != null) { /* the rhythm listens to the feet */ const u = this.beat + (f.s < 0 ? 0 : .5); this.beat -= (u - Math.round(u)) * .6; } f.p.copy(f.to); f.since = 0; f.lag = 0; this.last = f.s; this.onStep?.(f, sp); }
@@ -43,7 +43,7 @@ export class Gait {
     const F = this.feet, rate = 1.18 + .085 * sp, duty = this.duty = clamp(.46 - .032 * sp, .3, .42); this.stand = duty / rate; if (this.beat == null) { const a = F.find(f => f.t < 1) ?? F.reduce((x, y) => (x.lag > y.lag ? x : y)), i = F.indexOf(a); this.beat = duty + (a.t < 1 ? a.t : 0) * (1 - duty) - i * .5; if (a.t >= 1) this.off(a, yaw, (1 - duty) / rate); } this.beat += dt * rate;
     F.forEach((f, i) => { const u = ((this.beat + i * .5) % 1 + 1) % 1; if (f.t < 1) return; const far = f.lag > .44; /* the leg is out of reach: push off now, and the rhythm follows */ if (far && u < duty) this.beat += duty - u; if (far || u >= duty && u < .93 && f.since > this.stand * .7 && !F.some(o => o !== f && o.t < .4)) this.off(f, yaw, Math.max((1 - u) / rate, .27)); });
   }
-  off(f, yaw, dur) { f.t = 0; f.dur = Math.max(.16, dur); f.from.copy(f.p); f.y0 = f.yaw; f.y1 = yaw; f.r0 = Math.max(0, f.want); f.to.copy(f.p); f.tv.set(0, 0, 0); }
+  off(f, yaw, dur) { f.t = 0; f.dur = Math.max(.16, dur); f.from.copy(f.p); f.y0 = f.yaw; f.y1 = yaw; f.dy = wrap(yaw - f.y0); f.r0 = Math.max(0, f.want); f.to.copy(f.p); f.tv.set(0, 0, 0); }
   /** how the hips should ride: lowest foot to stand on, and which side carries the weight (-1..1) */
   weight() { const [l, r] = this.feet, a = l.t < 1 ? Math.sin(Math.PI * l.t) ** 2 : 0, b = r.t < 1 ? Math.sin(Math.PI * r.t) ** 2 : 0; return a - b; }
 }
