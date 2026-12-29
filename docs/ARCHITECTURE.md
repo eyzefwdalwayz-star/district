@@ -37,6 +37,8 @@ One material for all weapons, fixed pools for effects and cases, one shadow ligh
 | `person.js` | One person: what they do, the pose, a hit, a fall, getting up, the face |
 | `nerve.js` | Fear: hands up, running for cover, crouching, calming down |
 | `nav.js` | Where one can walk, routes, places to run to |
+`src/people/flow.js` carries momentum between movements: every joint keeps its speed and eases into the new wish, so no animation cuts into another.
+
 | `gait.js` | Feet. Walking is single steps, running is a rhythm; a planted foot never slides |
 | `ragdoll.js` | The physical body: joints with limits, muscles that fade, limbs that push each other away |
 | `figure.js` | The model: skeleton, three levels of detail, marks |
@@ -51,3 +53,5 @@ To look closely without a headset: `tools/test/people-rig.mjs` steps the hall by
 ## Releasing
 
 Run `npm run stamp` before pushing. It raises the version shown on the start page and puts it on every file address, so a browser never mixes an old file with a new one.
+
+`node tools/test/flow.mjs [seed]` plays every change of movement and fails if any joint jumps.
