@@ -20,7 +20,7 @@ In this order, each step playable before the next one starts:
 2. **People (done)**: sixteen of them, women and men, young and old, in winter clothes that fit; uniforms for people at work. Still to come: a clothes shop and clothes for you
 3. **Robbery (done)**: hold-ups, back doors to pick or break, alarm codes, camera tapes, safes; a robbed shop shuts for a while and remembers you if the tape is still there
    **Police (done, v36)**: witnesses who phone, four levels, an officer on the beat and two cars that drive in from the end of a road, searching, chasing on foot and by car, arrest with a fine, shooting from level three. Later: what you wear matters, road blocks, a station
-4. **More city (first part done)**: the river district with a wide avenue, a gas station with a shop, a body shop, a truck plant to explore, a court and a river walk. Still to come: more neighbourhoods and side streets, moving traffic with lights and right of way
+4. **More city (second part done, v38)**: the river district; Orchard Park with about thirty houses, a park, corner shops and Vine Street; one round to drive with other cars on it. Still to come: more places to go into on the new streets, traffic lights, more neighbourhoods
 5. **People with a day of their own**: errands, talk, groups, benches, memory of what they saw; events in the street; a phone
 6. **Homes**: flats and houses to buy, furniture you place, storage, a wardrobe
 7. **Hidden compounds**: found by exploring and following clues, no two alike, each with its own things to collect, then marked on your map

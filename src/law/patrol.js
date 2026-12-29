@@ -3,12 +3,13 @@ import * as THREE from 'three';
 import { Car } from '../vehicle/car.js';
 import { Driver } from '../vehicle/driver.js';
 import { carMaterial } from '../weapons/material.js';
+import { way, along, far } from '../vehicle/roads.js';
 import { clamp } from '../core/spring.js';
 
-const v = () => new THREE.Vector3(), [V, W, G] = [v(), v(), v()], PI = Math.PI, rnd = (a, b) => a + Math.random() * (b - a), ROAD = 104.6, AVE = 73;
+const v = () => new THREE.Vector3(), [V, W, G] = [v(), v(), v()], PI = Math.PI, rnd = (a, b) => a + Math.random() * (b - a), ROAD = 104.6;
 /** the ends of the roads: x, z, which way the car faces */
-const ENDS = [[-41, 106.6, -PI / 2], [70.5, 49, PI], [75.5, 160, 0]], AWAY = { x: 0, z: -240, yaw: 0 };
-const part = p => p.z < 86 && p.x < 43.4 ? 'lot' : p.x > 64 ? 'ave' : 'lake';
+const ENDS = [[-70.4, 79, PI], [70.5, 49, PI], [75.4, 193, 0], [-24, 190.4, -PI / 2], [22, 185.6, PI / 2], [-65.6, 170, 0]], AWAY = { x: 0, z: -240, yaw: 0 };
+const part = p => p.z < 86 && p.x < 43.4 && p.x > -31 ? 'lot' : p.z > 181 || p.z > 154 && p.x < 62 && p.x > -57 ? 'vine' : p.x > 64 ? 'ave' : p.x < -61 || p.x < -46 && (p.z < 95 || p.z > 114.3) ? 'west' : 'lake';
 export class Patrol extends Driver {
   constructor(law, i, crew) {
     const g = law.game, car = new Car(g, g.range.lot, { paint: '#1a2238', name: 'POLICE', at: { ...AWAY } }); super(car, g.garage); car.light = .5; /* two of them at once: the full model only from close by */ this.law = law; this.i = i; this.crew = crew; this.duty = false; this.fade = 0; crew.forEach((p, k) => { p.beat_ = this; p.seat_ = k; }); this.livery(); this.lights(); this.hide();
@@ -32,8 +33,8 @@ export class Patrol extends Driver {
   get coming() { return this.duty && !!this.man && this.law.heat > 0 && !this.there && this.t < 40; }
   /** at an end of a road far from you, best where you do not look */
   dispatch() {
-    const g = this.game, H = g.body.head, e = g.headM.elements, c = this.car; let best = null, top = 1e9; for (const q of ENDS) { const d = Math.hypot(q[0] - H.x, q[1] - H.z); if (d < 38 || g.garage.list.some(o => Math.hypot(o.move.x - q[0], o.move.z - q[1]) < 6)) continue; const look = -((q[0] - H.x) * e[8] + (q[1] - H.z) * e[10]) / d, s = d + (look > .4 && d < 70 ? 60 : 0); if (s < top) { top = s; best = q; } } if (!best) return false;
-    this.duty = true; this.told = false; c.parking = { x: best[0], z: best[1], yaw: best[2] }; c.home(); c.root.visible = c.blob.visible = true; g.garage.list.push(c); for (const p of this.crew) { p.duty = true; p.hp = 100; } g.people.count(); for (const p of this.crew) { p.reset(); p.aboard.sit(c, p.seat_); p.fadeIn = 0; p.fig.U.uFade.value = 1; } this.reset(); this.mode = 'come'; this.t = 0; c.move.u = 9; return true;
+    const g = this.game, H = g.body.head, e = g.headM.elements, c = this.car; let best = null, top = 1e9; for (const q of ENDS) { const d = Math.hypot(q[0] - H.x, q[1] - H.z); if (d < 38 || g.garage.list.some(o => Math.hypot(o.move.x - q[0], o.move.z - q[1]) < 6)) continue; const look = -((q[0] - H.x) * e[8] + (q[1] - H.z) * e[10]) / d, s = far({ x: q[0], z: q[1] }, H) + (look > .4 && d < 130 && !g.physics.cast(H.clone(), V.set((q[0] - H.x) / d, 0, (q[1] - H.z) / d).clone(), d - 4) ? 90 : 0); if (s < top) { top = s; best = q; } } if (!best) return false;
+    this.duty = true; this.told = this.looked = false; c.parking = { x: best[0], z: best[1], yaw: best[2] }; c.home(); c.root.visible = c.blob.visible = true; g.garage.list.push(c); for (const p of this.crew) { p.duty = true; p.hp = 100; } g.people.count(); for (const p of this.crew) { p.reset(); p.aboard.sit(c, p.seat_); p.fadeIn = 0; p.fig.U.uFade.value = 1; } this.reset(); this.mode = 'come'; this.t = 0; c.move.u = 9; return true;
   }
   goHome() { if (this.duty) { this.mode = 'home'; this.t = 0; this.there = false; } }
   reset() { super.reset(); this.there = false; this.stuck = 0; this.done = 0; this.walkT = 0; }
@@ -49,15 +50,16 @@ export class Patrol extends Driver {
     const L = this.law, s = this.car.move, H = this.game.body.head; if (!L.heat) this.mode = 'home'; else if (this.mode !== 'hunt') this.mode = 'come';
     if (this.mode === 'home') { let best = null, d0 = 1e9; for (const q of ENDS) { const d = Math.hypot(q[0] - s.x, q[1] - s.z), y = Math.hypot(q[0] - H.x, q[1] - H.z); if (y > 25 && d < d0) { d0 = d; best = q; } } best ??= ENDS[0]; this.there = false; if (d0 < 9) this.gone_ = true; return [G.set(best[0], 0, best[1]), 8.5]; }
     const chase = L.mode === 'chase', at = L.last, d = Math.hypot(at.x - s.x, at.z - s.z); if (chase && you && you.speed > 2.6 && d < 40) { this.mode = 'hunt'; this.there = false; const m = you.move, rx = Math.cos(m.way), rz = -Math.sin(m.way), fx = -Math.sin(m.way), fz = -Math.cos(m.way); if ((this.ram -= dt) < -rnd(4, 8) && L.stars >= 2) this.ram = 1.6; const off = this.ram > 0 ? .4 : 3.2, D = 1.1, ahead = (m.x - s.x) * fx + (m.z - s.z) * fz; G.set(m.x + fx * (m.u * D + .5) - rx * off, 0, m.z + fz * (m.u * D + .5) - rz * off); return [G, clamp(m.u + ahead * .85, 4, 21)]; }
-    this.mode = 'come'; const road = this.spot(at, W), r = Math.hypot(road.x - s.x, road.z - s.z), near = you ? 9 : 13; if (this.there ? d < 30 : d < near || r < 5) { if (!this.there) { this.there = chase || L.t < 12; if (!this.there) { /* nobody here: a slow round through the circle */ this.round = (this.round ?? 0) + 1; } } if (this.there) return [null, 0]; } else this.there = false; if (!chase && L.t >= 12) { const k = this.round ?? 0; return [G.set(clamp(at.x + (k % 2 ? 16 : -16), -36, 74), 0, at.z), 5.5]; } return [G.copy(road), 14.5];
+    this.mode = 'come'; const road = this.spot(at, W), r = Math.hypot(road.x - s.x, road.z - s.z), near = you ? 9 : 13; if (this.there ? d < 30 : d < near || r < 5) { if (!this.there) { this.there = chase || L.t < 12 || !this.looked; if (!this.looked) this.came = this.game.time; this.looked = true; /* the first time they always get out and have a look */ if (!this.there) { /* nobody here: a slow round through the circle */ this.round = (this.round ?? 0) + 1; } } if (this.there) return [null, 0]; } else this.there = false; if (!chase && L.t >= 12 && d < 36 && this.looked) { const k = this.round ?? 0; return [G.set(clamp(at.x + (k % 2 ? 16 : -16), -70, 74), 0, at.z), 5.5]; } return [G.copy(road), 14.5];
   }
   /** the piece of road closest to a place */
-  spot(p, o) { const k = part(p); return k === 'lot' ? o.set(clamp(p.x, -24, 36), 0, clamp(p.z, 12, 76)) : k === 'ave' ? o.set(clamp(p.x, 68.5, 77.5), 0, clamp(p.z, 49, 161)) : p.z < 92 || p.z > 114 ? o.set(clamp(p.x, -40, 60), 0, p.z < 92 ? 101 : 108.6) : o.set(clamp(p.x, -40, 60), 0, clamp(p.z, 100, 109.4)); }
-  /** along the roads: the lot, Lake Street and the avenue hang together at two corners */
+  spot(p, o) { const k = part(p); return k === 'lot' ? o.set(clamp(p.x, -24, 36), 0, clamp(p.z, 12, 76)) : k === 'ave' ? o.set(clamp(p.x, 68.5, 77.5), 0, clamp(p.z, 49, 194)) : k === 'west' ? o.set(clamp(p.x, -72, -64), 0, clamp(p.z, 76, 188)) : k === 'vine' ? o.set(clamp(p.x, -70, 75), 0, clamp(p.z, 184, 192)) : p.z < 92 || p.z > 114 ? o.set(clamp(p.x, -66, 60), 0, p.z < 92 ? 101 : 108.6) : o.set(clamp(p.x, -66, 60), 0, clamp(p.z, 100, 109.4)); }
+  /** along the roads; the lot has one way out */
   bounds(g, s) {
-    const a = part(s), b = part(g); this.spot(g, g); if (a === b) { if (a === 'lake') g.x = clamp(g.x, s.x - 13, s.x + 13); if (a === 'ave') g.z = clamp(g.z, s.z - 13, s.z + 13); return 99; }
-    if (a === 'lot') { const line = Math.abs(s.x - 6) < 3.4; g.set(6, 0, line || s.z > 78 ? 102 : 72); return line && Math.abs(Math.sin(s.yaw)) < .5 ? 12 : 5; } if (a === 'ave') { if (Math.abs(s.z - ROAD) < 6.5) { g.set(s.x - 13, 0, ROAD); return 8; } g.set(Math.abs(s.z - ROAD) < 20 ? AVE - 2 : AVE, 0, s.z + clamp(ROAD - s.z, -13, 13)); return Math.abs(s.z - ROAD) < 20 ? 7.5 : 14; }
-    if (b === 'ave') { if (s.x > 60) { g.set(AVE, 0, ROAD + clamp(g.z - ROAD, -14, 14)); return 7.5; } g.set(s.x + 13, 0, ROAD); return s.x > 46 ? 8.5 : 14.5; } if (Math.abs(s.x - 6) < 7.5 || s.z < 94) { g.set(6, 0, s.z > 96 ? 92 : 76); return Math.abs(s.x - 6) < 3.4 ? 9 : 4.6; } g.set(s.x + clamp(6 - s.x, -8, 8), 0, ROAD); return Math.abs(s.x - 6) < 16 ? 5 : 13;
+    const a = part(s), b = part(g); this.spot(g, g); if (a === b) { if (a === 'lake') g.x = clamp(g.x, s.x - 13, s.x + 13); if (a === 'vine') g.x = clamp(g.x, s.x - 13, s.x + 13); if (a === 'ave' || a === 'west') g.z = clamp(g.z, s.z - 13, s.z + 13); return 99; }
+    if (a === 'lot') { const line = Math.abs(s.x - 6) < 3.4; g.set(6, 0, line || s.z > 78 ? 102 : 72); return line && Math.abs(Math.sin(s.yaw)) < .5 ? 12 : 5; }
+    if (a !== 'lake' || b !== 'lot') { /* by road, slower before a corner */ const p = way(s, b === 'lot' ? { x: 6, z: ROAD } : g), q = along(p, 11 + this.car.speed * .2); g.set(q.at[0], 0, q.at[1]); return q.turn < 22 ? 7.2 : 14.5; }
+    if (Math.abs(s.x - 6) < 7.5 || s.z < 94) { g.set(6, 0, s.z > 96 ? 92 : 76); return Math.abs(s.x - 6) < 3.4 ? 9 : 4.6; } g.set(s.x + clamp(6 - s.x, -8, 8), 0, ROAD); return Math.abs(s.x - 6) < 16 ? 5 : 13;
   }
   // ---------- a frame, whether anybody drives or not
   tick(dt) {
@@ -75,6 +77,7 @@ export class Patrol extends Driver {
     if (c.yours) return; if (!on && all && !this.man) this.fade += dt; if (this.gone_ && !on && (d > 24 || !seen(c.move.x, c.move.z)) || this.fade > 6 && d > 14 && !seen(c.move.x, c.move.z) || !on && this.t > 70 && !seen(c.move.x, c.move.z)) { this.gone_ = false; this.hide(); } if (on) this.gone_ = false;
   }
   recall(p) {
-    const c = this.car, i = p.seat_, sd = i ? 1 : -1; p.errand = { t: 0, car: c, near: .4, to: () => v().set(sd * (c.half[0] + .45), 0, .5).applyMatrix4(c.root.matrixWorld).setY(0), off: () => {}, done: () => { if (c.crew[i] || c.speed > 1 || c.yours) return; c.doors[i ? 'R' : 'L'].swing(1); p.aboard.board(c, i); this.there = false; } };
+    const c = this.car, i = p.seat_, sd = i ? 1 : -1; const [hx, hz] = [c.half[0], c.half[1]]; V.copy(p.pos).applyMatrix4(c.inv); /* the door on the other side: round the end of the car, not through it */ const end = Math.sign(V.z) || 1, P = [[-sd * (hx + .7), end * (hz + .8)], [sd * (hx + .7), end * (hz + .8)], [sd * (hx + .45), .5]]; let k = V.x * sd > hx * .6 ? 2 : Math.abs(V.z) > hz + .5 ? 1 : 0;
+    const e = p.errand = { t: 0, car: c, near: .4, to: () => v().set(P[k][0], 0, P[k][1]).applyMatrix4(c.root.matrixWorld).setY(0), off: () => {}, done: () => { if (k < 2) { k++; e.r = null; p.errand = e; return; } if (c.crew[i] || c.speed > 1 || c.yours) return; c.doors[i ? 'R' : 'L'].swing(1); p.aboard.board(c, i); this.there = false; } };
   }
 }

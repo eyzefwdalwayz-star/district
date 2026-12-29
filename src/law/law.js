@@ -13,7 +13,7 @@ const CRIME = {
 const CALL = { theft: 'Police? I was just robbed.', shot: 'Police! Somebody is shooting!', blast: 'Police! Something blew up!', kill: 'Police! They killed somebody!', blood: 'Police! Somebody got shot!', aim: 'Police? Somebody has a gun.', car: 'Police? A driver hit somebody!' }, WHERE = 'Police? There’s a fight. Hurry!';
 const SEARCH = [0, 20, 30, 45, 60], WIDE = [0, 22, 28, 34, 40], FINE = [0, 40, 90, 180, 320];
 /** the lot is nobody's business; the street and everything past it is */
-export const city = p => p.z > 84 || p.x > 43.4;
+export const city = p => p.z > 84 || p.x > 43.4 || p.x < -31;
 export class Law {
   constructor(game) {
     this.game = game; this.last = v(); this.heat = 0; this.mode = null; this.t = 0; this.r = 0; this.tips = []; this.call = null; this.known = 0; this.loot = 0; this.lootT = 0; /* carried out of a shop without paying */ this.goods = {}; this.hotT = 0; this.defy = 0; this.sent = 0; this.quiet = 0; this.watchT = 0; this.wantCars = 0; try { this.known = clamp(+(localStorage.getItem(KEY) ?? 0) || 0, 0, 600); } catch { /* a private window has no storage */ }
@@ -71,7 +71,7 @@ export class Law {
     this.calls(dt); this.tapes(dt); this.beatEyes(dt); const seen = this.mode === 'chase' && this.officers.some(p => p.foe.on && p.foe.sees || p.state === 'ride' && p.copSees); this.defy = seen && this.armed && !this.yields ? this.defy + dt : Math.max(0, this.defy - dt * .8);
     if (this.heat) {
       this.t += dt; if (this.mode === 'chase' && this.t > 3) { this.mode = 'search'; this.t = 0; this.r = 0; g.hud.note('They lost you. Stay out of sight'); for (const p of this.officers) if (p.foe.on) p.foe.post = null; }
-      if (this.mode === 'search') { this.r = WIDE[this.stars] * (.45 + .55 * clamp(this.t / 14)); const out = Math.hypot(H.x - this.last.x, H.z - this.last.z) > this.r; if (out) this.t += dt; this.left = Math.max(0, 1 - this.t / SEARCH[this.stars]); if (this.t > SEARCH[this.stars] && !this.cars.some(c => c.coming)) { g.hud.note('They gave up looking for you'); this.clear(); } }
+      if (this.mode === 'search') { this.r = WIDE[this.stars] * (.45 + .55 * clamp(this.t / 14)); const out = Math.hypot(H.x - this.last.x, H.z - this.last.z) > this.r; if (out) this.t += dt; this.left = Math.max(0, 1 - this.t / SEARCH[this.stars]); if (this.t > SEARCH[this.stars] && !this.cars.some(c => c.coming || c.duty && g.time - (c.came ?? -99) < 16 /* they only just got out */)) { g.hud.note('They gave up looking for you'); this.clear(); } }
       if ((this.sent -= dt) < 0) { this.sent = 6; const want = this.stars >= 3 ? 2 : 1, n = this.cars.filter(c => c.duty && c.fit).length; if (n < want) { const c = this.cars.find(c => !c.duty); if (c) { if (c.dispatch()) this.sent = this.stars >= 3 ? 7 : 14; } else for (const o of this.cars) if (!o.fit) o.fade = Math.max(o.fade ?? 0, .01); } }
     }
     for (const c of this.cars) c.tick(dt);

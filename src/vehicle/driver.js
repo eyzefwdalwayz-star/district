@@ -52,7 +52,7 @@ export class Driver {
   aim(turn, dt) { this.turn = turn; const to = clamp(turn * this.spec.ratio, -this.spec.lock, this.spec.lock); this.wheel += clamp((to - this.wheel) * 7, -8, 8) * dt; }
   /** the lot and the street are two places with one opening between them; it goes through that */
   bounds(g, s) {
-    const town = s.z > 86, to = this.mode === 'hunt' && g.z > 84, line = Math.abs(s.x - 6) < 3.4; if (!town && !to) { g.x = clamp(g.x, -26, 38); g.z = clamp(g.z, 11, 78); } else if (town && to) { g.x = clamp(s.x + clamp(g.x - s.x, -11, 11), -41, 57); g.z = clamp(g.z, 99.6, 109.6); }
+    const town = s.z > 86, to = this.mode === 'hunt' && g.z > 84, line = Math.abs(s.x - 6) < 3.4; if (!town && !to) { g.x = clamp(g.x, -26, 38); g.z = clamp(g.z, 11, 78); } else if (town && to) { g.x = clamp(s.x + clamp(g.x - s.x, -11, 11), -64, 66); g.z = clamp(g.z, 99.6, 109.6); }
     else { if (to) g.set(6, 0, line || s.z > 78 ? 102 : 72); else if (Math.abs(s.x - 6) < 7.5 || s.z < 94) g.set(6, 0, s.z > 96 ? 92 : 76); else /* first back onto the road, then along it */ g.set(s.x + clamp(6 - s.x, -8, 8), 0, 104.6); return line && Math.abs(Math.sin(s.yaw)) < .5 ? 13 : Math.abs(s.x - 6) < 14 ? 4.6 : 8.5; } return 99;
   }
   /** the next point of the rounds, some way in front */
