@@ -37,8 +37,7 @@ One material for all weapons, fixed pools for effects and cases, one shadow ligh
 | `person.js` | One person: what they do, the pose, a hit, a fall, getting up, the face |
 | `nerve.js` | Fear: hands up, running for cover, crouching, calming down |
 | `nav.js` | Where one can walk, routes, places to run to |
-`src/people/flow.js` carries momentum between movements: every joint keeps its speed and eases into the new wish, so no animation cuts into another.
-
+| `flow.js` | Momentum between movements: every joint keeps its speed and eases into the new wish, so no animation cuts into another |
 | `gait.js` | Feet. Walking is single steps, running is a rhythm; a planted foot never slides |
 | `ragdoll.js` | The physical body: joints with limits, muscles that fade, limbs that push each other away |
 | `figure.js` | The model: skeleton, three levels of detail, marks |
