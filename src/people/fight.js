@@ -62,7 +62,7 @@ export class Fight {
     if (p.hp < 26 && this.t > .5 && Math.random() < dt * .8) return this.give();
     if (this.kind === 'pistol') this.gunman(dt, d); else this.fighter(dt, d); this.arms(); this.duck += ((this.low ? 1 : 0) - this.duck) * ease(7, dt);
   }
-  open(a, b) { E.subVectors(b, a); const l = E.length(); if (l < .3) return true; E.divideScalar(l); return !this.p.game.physics.cast(a, E, l - .25); }
+  open(a, b) { E.subVectors(b, a); const l = E.length(); if (l < .3) return true; E.divideScalar(l); return !this.p.game.physics.cast(a, E, l - .25) && !this.p.game.blast.hides(a, b); }
   fighter(dt, d) {
     const p = this.p, H = p.game.body.head; this.low = false; if (this.s === 'draw') { if (this.t > .42 && !this.item) this.take(); if (this.t > .7) this.go('near'); return; }
     const reach = this.kind === 'knife' ? 1.08 : 1; if (this.s === 'near') { if (d < reach + .22 && this.sees && this.wait <= 0 && p.pain < 1.1 && p.daze < .75 && Math.abs(turn(p)) < .5) this.swing(); else if (d < 1.9 && this.wait > .25 && this.t > .4) this.go('ring'); }

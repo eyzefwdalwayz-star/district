@@ -5,10 +5,11 @@ Plain ES modules and three.js, no build step. `src/main.js` makes everything and
 | Folder | Holds |
 | --- | --- |
 | `src/core` | settings, time, springs, physics (Rapier), loading models |
-| `src/xr` | controllers, hands, the body behind the headset, grip frames |
-| `src/weapons` | what every weapon is (`defs.js`), how they work (`weapon.js`), ammo, attachments, the shared material |
+| `src/xr` | controllers, hands, the body behind the headset, grip frames, how hurt you are (`health.js`) |
+| `src/weapons` | what every weapon is (`defs.js`), how they work (`weapon.js`), ammo, attachments, things to throw (`throwables.js`: grenade, smoke, petrol bottle, lighter, and the table that refills), the shared material |
 | `src/range` | the hall and its targets |
-| `src/fx`, `src/audio`, `src/ui` | effects, sound, the menu |
+| `src/fx` | smoke, sparks and light (`fx.js`), flames and burning people (`fire.js`), explosions and smoke clouds (`blast.js`) |
+| `src/audio`, `src/ui` | sound, the menu |
 | `tools` | model scripts (Blender), grip fitting, sound baking, tests |
 
 ## A frame

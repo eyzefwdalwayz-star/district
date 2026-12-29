@@ -35,6 +35,13 @@ const P = [
   ['#e4d8bd', .55, 0, .2, 0, 0],       // 29 cream piping and thread
   ['#f4f8ff', .1, 0, 0, 0, 0],         // 30 white lamp
   ['#c4120c', .12, 0, 0, 0, 0],        // 31 red lamp
+  ['#4d5538', .6, 0, .6, .12, .3],     // 32 olive paint
+  ['#173d1c', .05, 0, 0, 0, 0],       // 33 green bottle glass
+  ['#4a2206', .05, 0, 0, 0, 0],       // 34 brown bottle glass
+  ['#8b4a37', .95, 0, 1.5, .16, .1],    // 35 brick
+  ['#cfc4aa', .97, 0, .7, .25, 0],     // 36 rag
+  ['#7f868c', .5, .3, .5, 0, .5],      // 37 grey can
+  ['#d9a21c', .52, 0, .3, 0, .2],      // 38 yellow paint
 ];
 const pal = P.map(([c, r]) => { const k = new THREE.Color(c); return new THREE.Vector4(k.r, k.g, k.b, r); });
 const pal2 = P.map(([, , m, g, b, w]) => new THREE.Vector4(m, g, b, w));
@@ -69,7 +76,7 @@ export function weaponMaterial() {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vDat;varying vec3 vOp;varying vec3 vOn;uniform vec4 uPal[${P.length}];uniform vec4 uPal2[${P.length}];uniform sampler2D uNz;uniform float uLamp;
 vec4 gP,gQ,gN;float gW,gId;`)
-      .replace('#include <map_fragment>', `gId=floor(vDat.b*32.0+0.5);int id=int(gId);gP=uPal[id];gQ=uPal2[id];
+      .replace('#include <map_fragment>', `float gq=floor(vDat.b*64.0+0.5);gId=mod(gq,2.0)<0.5?gq*0.5:32.0+floor(gq*0.5);int id=int(gId);gP=uPal[id];gQ=uPal2[id];
 vec3 an=abs(vOn);vec2 uv=an.x>max(an.y,an.z)?vOp.zy:an.y>an.z?vOp.zx:vOp.xy;gN=texture2D(uNz,(id==20?uv.yx:uv)*(id==6||id==20?vec2(3.0,21.0):id==21?vec2(6.0,60.0):vec2(id==4||id==23?25.0:16.0)));vec4 big=texture2D(uNz,uv*5.3+0.31);
 vec3 alb=gP.rgb;if(id==20)alb=mix(alb*0.74,alb*1.16,gN.a*0.55+0.45*big.r);if(id==6)alb=mix(alb*0.6,alb*1.22,gN.a*0.6+0.4*big.r);
 alb*=1.0+(gN.r-0.5)*gQ.y*0.5+(big.r-0.5)*gQ.y*0.35;
@@ -81,7 +88,7 @@ vec3 bare=gQ.x>0.4?vec3(0.62,0.63,0.65):alb*1.9+0.05;diffuseColor.rgb=mix(alb,ba
 if(gQ.z>0.0){/* stipple, as a real bump; it fades out with distance before it can shimmer */float ht=gN.b*gQ.z+gN.r*0.12;vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);float px=length(fwidth(uv));float k=0.0003*smoothstep(0.0016,0.0003,px);vec2 dh=vec2(dFdx(ht),dFdy(ht))*k;vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*(dh.x*r1+dh.y*r2);normal=normalize(max(abs(dt),1e-12)*normal-gr);}`)
       .replace('#include <aomap_fragment>', `float ao=mix(0.12,1.0,vDat.r);ao=ao*mix(1.0,0.72+0.28*gN.b,gQ.z);reflectedLight.indirectDiffuse*=ao;reflectedLight.directDiffuse*=mix(ao,1.0,0.45);
 reflectedLight.indirectSpecular*=clamp(ao*ao*1.05,0.0,1.0);reflectedLight.directSpecular*=mix(ao,1.0,0.3);`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(id==11)totalEmissiveRadiance+=gP.rgb*0.9;if(id==30)totalEmissiveRadiance+=vec3(0.55,0.58,0.62);if(id==31)totalEmissiveRadiance+=vec3(1.0,0.05,0.03)*(0.12+uLamp);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(id==11)totalEmissiveRadiance+=gP.rgb*0.9;if(id==33||id==34){/* light comes through a bottle, most where the glass is thin */float fv=abs(dot(normalize(vViewPosition),normal));totalEmissiveRadiance+=gP.rgb*fv*fv*fv*0.5;}if(id==30)totalEmissiveRadiance+=vec3(0.55,0.58,0.62);if(id==31)totalEmissiveRadiance+=vec3(1.0,0.05,0.03)*(0.12+uLamp);');
   };
   return m;
 }

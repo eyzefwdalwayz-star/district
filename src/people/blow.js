@@ -12,7 +12,7 @@ const TAKE = { head: [1, 0, .5, .75, 9], chest: [.1, .42, .46, 1.15, 4], belly: 
 export const weight = p => p.rag.kg / 78;
 
 // what is harder than a fist: how it breaks a leg's hold, and how hard it must land on a head to end it there and then
-const HARD = { bat: { leg: 1.05, out: .62 }, bar: { leg: 1.15, out: .58 }, gun: { leg: .5, out: 1.15 }, butt: { leg: .3, out: 9 } };
+const HARD = { bat: { leg: 1.05, out: .62 }, bar: { leg: 1.15, out: .58 }, gun: { leg: .5, out: 1.15 }, brick: { leg: .8, out: .55 }, bottle: { leg: .35, out: .8 }, butt: { leg: .3, out: 9 } };
 /** turns a push at a point into what the springs of the body do with it: bend, twist and tip, each by its own lever */
 function jolt(p, h, dir, k, hard) {
   const s = p.sp, rest = p.look.rest; L.copy(dir).applyAxisAngle(Y, -p.yaw); const z = ZONE[h.bone];

@@ -58,6 +58,14 @@ export const GRIPS = {
   flashlight: { main: { at: [-4, -42, 0], fingers: [.15, .1, -1], palm: [0, 1, 0], stay: .5 } },
   laser: { main: { at: [0, -30, 0], fingers: [.15, .1, -1], palm: [0, 1, 0], stay: .5 } },
   foregrip: { main: { at: [-6, -50, 18], fingers: [1, 0, .35], palm: [.3, 0, -1], stay: .8 } },
+  // things to throw: the lever sits in the web of the hand, the ring points away from it
+  grenade: { main: haft([-6, -8, 33], { reach: 105, skip: ['pin'] }), pin: { at: [66, 38, 34], fingers: [-.55, .3, -.75], palm: [-.75, .1, .35], reach: 125, palmW: 0, loose: 1, start: tuck, skip: ['body', 'lever'], wrap: [.6, 1, 1, .5, .3], stay: .35, touch: [[0, [45, 58, 3], 2], [1, [40, 61, -4], 2]] } },
+  smoke: { main: haft([-6, -14, 31], { reach: 105, skip: ['pin'] }), pin: { at: [66, 51, 34], fingers: [-.55, .3, -.75], palm: [-.75, .1, .35], reach: 125, palmW: 0, loose: 1, start: tuck, skip: ['body', 'lever'], wrap: [.6, 1, 1, .5, .3], stay: .35, touch: [[0, [45, 71, 3], 2], [1, [40, 74, -4], 2]] } },
+  pin: { main: { at: [54, -22, 34], fingers: [-.55, .3, -.75], palm: [-.75, .1, .35], reach: 125, palmW: 0, loose: 1, start: tuck, wrap: [.6, 1, 1, .5, .3], stay: .35, touch: [[0, [33, -2, 3], 2], [1, [28, 1, -4], 2]] } },
+  bottle: { main: haft([-5, 98, 17]), low: haft([-5, -20, 34], { reach: 105 }) },
+  molotov: { main: haft([-5, 6, 34], { reach: 105, skip: ['rag'] }), neck: haft([-5, 88, 18], { skip: ['rag'] }) },
+  brick: { main: haft([-10, 0, 36], { reach: 110, loose: 1 }) },
+  lighter: { main: { at: [-22, -20, 10], fingers: [1, .15, -.2], palm: [.25, .15, -1], reach: 100, skip: ['lid'], wrap: [.4, .6, .5, .5, .3], stay: .5 } },
   // the car: a hand anywhere on the wheel uses the one at three (or nine) o'clock, turned round the axle
   wheel: { main: haft([-6, 0, 198], { stay: .8, skip: ['arms'] }) },
   // fingers go in from below, behind the bar

@@ -36,12 +36,14 @@ export class Range {
     this.wallX = wx + .025;
     // and a narrower one beside it, for what has no trigger
     box(.05, 1.42, 1.1, wx, 1.33, 1.95, '#54585d'); for (const z of [1.36, 2.54]) box(.09, 2.08, .09, wx - .02, 1.04, z, '#2f3236'); for (const [y, z] of [[.968, 1.72], [1.258, 1.72], [.966, 2.04], [1.216, 2.04], [1.29, 2.3]]) for (const k of [-1, 1]) { box(.05, .014, .012, wx + .045, y, z + k * .026, '#2f3236', false, .004); box(.012, .03, .012, wx + .068, y + .008, z + k * .026, '#2f3236', false, .004); }
+    // things to throw, further along the same wall
+    box(.56, .05, 1.5, -1.62, .86, 3.75, '#5b5f52', 'wood', .012); box(.5, .012, 1.44, -1.62, .889, 3.75, '#26292d', 'wood', .005); for (const z of [3.1, 4.4]) for (const x of [-1.84, -1.4]) box(.05, .84, .05, x, .42, z, '#2f3236'); box(.05, .05, 1.3, -1.84, .3, 3.75, '#2f3236'); this.supply = { x: -1.62, y: .896, z: 3.75 };
     // a table with things to knock over
     box(1.5, .045, .55, 0, .74, -4, '#8a6f50', 'wood'); for (const x of [-.68, .68]) for (const z of [-.2, .2]) box(.05, .72, .05, x, .36, -4 + z, '#2f3236');
     // the bench at the firing line, just in front of you
     box(1.5, .05, .46, .1, .93, -.86, '#4a4d52', 'wood', .012); box(1.44, .012, .4, .1, .96, -.86, '#23262a', 'wood', .005); for (const x of [-.6, .8]) box(.06, .9, .4, x, .455, -.86, '#2f3236'); this.bench = { x: .1, y: .967, z: -.86 };
     this.tops = []; this.blocks = []; this.floor_(box);
-    this.solidAreas = [[-.95, 1.15, -1.3, -.42], [-2.35, -1.05, -1.75, 1.45], [-2.1, -1.45, 1.45, 2.65], [-1, 1, -4.5, -3.5], ...this.blocks.filter(b => b[4] === undefined || b[4] > .35)]; this.blocks.push([-1, 1, -4.4, -3.6], [-.75, .95, -1.2, -.5]);
+    this.solidAreas = [[-.95, 1.15, -1.3, -.42], [-2.35, -1.05, -1.75, 1.45], [-2.1, -1.45, 1.45, 2.65], [-2, -1.22, 2.9, 4.6], [-1, 1, -4.5, -3.5], ...this.blocks.filter(b => b[4] === undefined || b[4] > .35)]; this.blocks.push([-1, 1, -4.4, -3.6], [-.75, .95, -1.2, -.5]);
     // paper targets on stands
     const paper = canvas(512, 720, (x, w, h) => { x.fillStyle = '#e9e5da'; x.fillRect(0, 0, w, h); for (let i = 0; i < 6; i++) { x.beginPath(); x.arc(w / 2, h * .45, 210 - i * 36, 0, 7); x.fillStyle = i < 2 ? '#d9d4c6' : i % 2 ? '#24272b' : '#2f3338'; x.fill(); x.strokeStyle = i < 2 ? '#24272b' : '#d9d4c6'; x.lineWidth = 2.5; x.stroke(); } x.beginPath(); x.arc(w / 2, h * .45, 16, 0, 7); x.fillStyle = '#ff6b2c'; x.fill(); x.fillStyle = '#24272b'; x.font = '600 26px system-ui, sans-serif'; x.fillText('DISTRICT', 28, h - 28); }), pm = std({ map: paper });
     for (const [x, z, s] of [[1.5, -5, .55], [-1.8, -10, .6], [1.9, -25, .9], [-.4, -50, 1.5]]) { const h = s * 1.4, y = Math.max(1.35, h / 2 + .45); box(s + .05, h + .05, .03, x, y, z - .02, '#a98f68', false, .003); for (const k of [-1, 1]) box(.035, y + h / 2, .035, x + k * (s / 2 - .04), (y + h / 2) / 2, z - .055, '#6c5a40', false); box(s, .03, .5, x, .015, z - .055, '#2f3236', false); const m = plane(s, h, pm, [x, y, z - .003], 0, 0); m.receiveShadow = true; physics.box([x, y, z - .02], [s, h, .034], this.solid('paper', 1)); }

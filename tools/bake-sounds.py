@@ -146,6 +146,30 @@ for i in range(3):
 for nm, L, lo, hi, d in (('bat', .36, 130, 700, 0), ('bar', .32, 160, 950, .12), ('knife', .2, 900, 5200, .3)):
     for i in range(3):
         l = L * (1 + .08 * i); t = T(l); u = t / l; env = np.sin(np.pi * u ** .85) ** 3; n = noise(l); f = 1 + .5 * np.sin(np.pi * u); y = band(n, lo, hi * .6) * env + band(n, hi * .5, hi * 1.7) * np.sin(np.pi * u ** .85) ** 8 * (.55 + d); save('whoosh-' + nm, fit(norm(y, .7), l, .08), '96k')
+# things to throw
+G_ = lambda k, i: imp + f'impactGlass_{k}_00{i}.mp3'
+def put(y, x, g=1., at=0.): i = int(at * SR); n = min(len(y) - i, len(x)); y[i:i + n] += x[:n] * g
+def loopable(x, s, cross=.35): n, k = int(s * SR), int(cross * SR); y = x[:n].copy(); f = np.linspace(0, 1, k) ** .5; y[:k] = x[:k] * f + x[n:n + k] * f[::-1]; return y      # the end runs into the start
+for i in range(3):
+    L = 2.6; t = T(L); y = np.zeros(len(t)); put(y, blast(L, 9, .3), 1.6); put(y, push(tune(crunch[i], .62), 3), 1.1); put(y, push(tune(crunch[(i + 2) % 5], .42), 2.4), 1., .012); put(y, push(tune(boom[i % 2], .8), 2.2), .9, .004)
+    f = 34 + 74 * np.exp(-t / .09); y += push(np.sin(2 * np.pi * np.cumsum(f) / SR) * 1.8, 1.8) * np.exp(-t / .34) * .95; y += band(noise(L), 60, 900) * np.exp(-t / .3) * .7 + band(noise(L), 900, 7000) * np.exp(-t / .07) * .55
+    for k in range(26):      # what comes down again
+        at = .22 + R.random() ** 1.6 * 1.7; put(y, fit(band(norm(tune(onset(load(imp + f'impactMining_00{k % 5}.mp3')), R.uniform(1.1, 2.3))), 300, 9000), .2, .05), R.uniform(.015, .075) * (1.4 - at / 2), at)
+    y = push(y, 1.5) * np.exp(-np.maximum(0, t - 1.2) / .6); save('boom', fit(loud(norm(y), .42, 220), L, .5), '128k')
+for i in range(2):
+    mech('pin', [(M('light', i), 0, 2.1, .8, .03, 14000), (M('light', i + 2), 0, 2.7, .5, .075, 15000), (rpg + 'metalClick.mp3', 0, 1.5, .7, 0, 12000)], .22, .55)
+    L = .5; t = T(L); y = sum(np.sin(2 * np.pi * hz * t + k) * np.exp(-t / d) * g for k, (hz, g, d) in enumerate([(2310, .5, .1), (3870, .34, .07), (6120, .2, .05)])) * (1 + .5 * np.sin(2 * np.pi * 47 * t) * np.exp(-t / .06)); put(y, fit(norm(onset(load(M('light', i)))), .2, .05), .9); save('lever', fit(norm(y, .5), L, .15), '96k')
+for i in range(4):
+    L = 1.05; y = np.zeros(int(L * SR)); put(y, norm(tune(onset(load(G_('heavy', i))), .95)), 1.); put(y, norm(tune(onset(load(G_('medium', (i + 1) % 5))), 1.15)), .8, .008); put(y, band(noise(.05), 2500, 14000) * np.exp(-T(.05) / .012), .9)
+    for k in range(16): at = .05 + R.random() ** 1.5 * .8; put(y, fit(norm(tune(onset(load(G_('light', k % 5))), R.uniform(1.25, 2.3))), .22, .08), R.uniform(.07, .3) * (1.1 - at), at)
+    save('glass', fit(loud(norm(y), .24, 60), L, .25), '128k')
+    blow('bottle-hit', i, [(G_('light', i), .9, 1, 200, 9000), (G_('medium', i), .8, .5, 200, 6000)], [(1870, .2, .05), (3340, .1, .03)], 0, 0, .35, .08, .2); blow('bottle-body', i, [(G_('light', i), .75, .5, 150, 3500)], [], 1., 78, .4, .05, .3); blow('bottle-head', i, [(G_('medium', i), .85, .9, 200, 7000)], [(1870, .24, .04)], .6, 98, .4, .05, .32)
+    B_ = imp + f'impactMining_00{i}.mp3'; blow('brick-hit', i, [(B_, .85, 1, 60, 7000), (imp + f'impactGeneric_light_00{i}.mp3', .8, .7, 80, 5000)], [(230, .2, .03)], 0, 0, .4, .09, .28); blow('brick-body', i, [(B_, .75, .4, 60, 2600)], [], 1.15, 68, .42, .05, .34); blow('brick-head', i, [(B_, .95, .9, 80, 5200), (W_('light', i), .8, .5, 200, 3500)], [], .7, 92, .42, .05, .34)
+    L = .8; t = T(L); u = t / L; f = 60 + 40 * u; y = band(noise(L), 90, 700) * (np.minimum(1, t / .05) * np.exp(-t / .22)) + band(noise(L), 500, 3500) * np.minimum(1, t / .03) * np.exp(-t / .12) * .6 + np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(1, t / .04) * np.exp(-t / .16) * .8; save('ignite', fit(norm(push(norm(y), 1.6), .85), L, .2), '112k')
+n = int(5.6 * SR); camp = norm(band(load('opengameart/campfire-1.mp3'), 60, 12000)[SR:][:n]); save('fire', norm(loopable(camp + norm(band(noise(6), 70, 420))[:n] * .3, 5), .8), '112k')
+h = noise(3); save('hiss', norm(loopable(band(h, 1300, 9000) + band(h, 300, 1100) * .5, 2.4), .5), '96k')
+mech('lighter-open', [(M('light', 1), 0, 2.4, .9, 0, 14000), (rpg + 'metalClick.mp3', 0, 1.9, .8, .008, 14000)], .2, .5); mech('lighter-close', [(M('light', 3), 0, 1.9, 1, 0, 12000), (rpg + 'metalLatch.mp3', 0, 1.8, .6, .004, 12000)], .18, .55)
+for i in range(2): t = T(.26); y = band(noise(.26), 2500, 14000) * np.exp(-((t - .03) / .018) ** 2) + band(noise(.26), 300, 1800) * np.minimum(1, np.maximum(0, t - .05) / .03) * np.exp(-np.maximum(0, t - .08) / .06) * .8; save('lighter-strike', fit(norm(y, .55), .26, .08), '96k')
 OUT = os.path.join(HERE, 'list.json')
 if os.path.exists(OUT): LIST = {**json.load(open(OUT)), **LIST}
 json.dump(LIST, open(os.path.join(HERE, 'list.json'), 'w')); print(len(LIST), 'sounds', sum(len(v) for v in LIST.values()), 'files')

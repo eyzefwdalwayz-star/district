@@ -14,7 +14,7 @@ export const clash = {
   update(people, dt, real, head) { const g = people.game; for (const it of g.items) { if (it.kind !== 'melee' || it.gone) continue; if (it.held) this.held(it, people, dt, real, head); else if (it.inn) this.follow(it, dt, real); } },
   held(it, people, dt, real, head) {
     const g = people.game, hands = it.lead_(), k0 = it.fresh; if (it.inn) { this.inside(it, hands[0], dt, real); this.speeds(it, real, true); return; } this.speeds(it, real, k0); if (k0) { it.fresh = false; it.dpos.copy(it.pos); it.dquat.copy(it.quat); it.show(it.pos, it.quat); return; }
-    const tip = it.end, sp = tip.vel.length(); if ((it.swingT -= real) < 0 && sp > (it.id === 'knife' ? 4.2 : 5)) { it.swingT = .38; g.sound.play('whoosh-' + it.def.sound, tip.w, clamp((sp - 3.4) * .07, .1, .62), clamp(.8 + sp * .025, .85, 1.25), .8); }
+    const tip = it.end, sp = tip.vel.length(); if ((it.swingT -= real) < 0 && sp > (it.id === 'knife' ? 4.2 : 5)) { it.swingT = .38; g.sound.play('whoosh-' + (it.def.whoosh ?? it.def.sound), tip.w, clamp((sp - 3.4) * .07, .1, .62), clamp(.8 + sp * .025, .85, 1.25), .8); }
     // who is near enough to matter; and they see it coming
     const near = people.touch.reach2 ??= []; near.length = 0; const long = .75; for (const p of people.on) { if (p.state === 'gone' || p.shown === false) continue; if (p.fig.wp[1].distanceTo(it.pos) > 1.2 + long) continue; near.push(p); p.look.shell(); if (sp > 3.2 && p.up) { A.subVectors(p.fig.wp[B.head], tip.w); A.y += .1; const d = A.length(); if (d > .2 && d < 1.1 && d / sp > .1 && A.dot(tip.vel) / d > sp * .72) flinch(p, head, 1.2); } }
     // the thing you see goes where the hand goes, in small steps, and each step ends outside whatever is there
@@ -43,13 +43,13 @@ export const clash = {
       const by = Math.max(0, vn) - (p.up ? p.shove.dot(into) : 0); if (by > .03) { const add = press(p, h, into, Math.min(by, 2.2) * .7, dt, head); p.nerve.touched(add, by, head); } return;
     }
     if (f.body?.isDynamic?.()) { const k = Math.min(1.2, .1 + speed * .12) * Math.min(1, it.def.mass + .4); f.body.applyImpulseAtPoint({ x: vel.x * .06 * k, y: vel.y * .06 * k + .02 * k, z: vel.z * .06 * k }, at, true); }
-    if (it.cool > 0 || it.done || vn < .7) return; it.done = true; it.cool = .16; const k = clamp((vn - .4) / 7), kind = f.what?.kind ?? 'wall', s = it.game.sound; s.play(it.def.sound + '-hit', at, .18 + .7 * k, rnd(.96, 1.04), 1.6); const h = { point: at.clone(), normal: f.n.clone(), body: f.body };
+    if (it.cool > 0 || it.done || vn < .7) return; it.done = true; it.cool = .16; const k = clamp((vn - .4) / 7), kind = f.what?.kind ?? 'wall', s = it.game.sound; if (it.id === 'bottle' && k > .42) it.broken = true; s.play(it.def.sound + '-hit', at, .18 + .7 * k, rnd(.96, 1.04), 1.6); const h = { point: at.clone(), normal: f.n.clone(), body: f.body };
     if (f.what?.swing) f.what.hit(h, D.copy(vel).normalize().clone(), k * 1.4); else { const n = { wall: 'hit-wall', steel: 'hit-steel', paper: 'hit-paper', wood: 'hit-wood', can: 'hit-can' }[kind]; if (n) s.play(n, at, (.12 + .5 * k) * (kind === 'steel' ? .55 : .8), kind === 'steel' ? .8 : .9, 1.8); if (k > .22) it.game.fx.impact(h, it.id !== 'bat' && (kind === 'steel' || kind === 'wall') && k > .4 ? 'steel' : kind === 'can' ? 'steel' : kind); }
     for (const H of hands) H.input.thump(.35 + .65 * k, 24 + 50 * k);
   },
   /** something blunt lands on somebody */
   land(it, p, h, dir, k, hands, part, head = it.game.body.head) {
-    const z = ZONE[h.bone], s = it.game.sound, hd = z === 'head', snd = part === 'butt' || it.id === 'knife' ? null : it.def.sound; it.cool = .24; it.done = true; it.lastK = k; strike(p, h, dir, k, part === 'butt' ? 'butt' : it.def.kind, head); if (snd) s.play(snd + (hd ? '-head' : '-body'), h.point, clamp(.35 + .6 * k, 0, 1), rnd(.95, 1.03) * (1.06 - .08 * Math.min(1, k)), 2.2); it.game.people.touch.sound(p, h.point, Math.min(1, k * (snd ? .8 : 1)), z, false); it.game.people.touch.mark(p, h, dir, k, z, false); if (hd && k > .45) this.gash(it, p, h, dir, k);
+    const z = ZONE[h.bone], s = it.game.sound, hd = z === 'head', snd = part === 'butt' || it.id === 'knife' ? null : it.def.sound; it.cool = .24; it.done = true; it.lastK = k; if (it.id === 'bottle' && it.held && k > .5) it.broken = true; strike(p, h, dir, k, part === 'butt' ? 'butt' : it.def.kind, head); if (snd) s.play(snd + (hd ? '-head' : '-body'), h.point, clamp(.35 + .6 * k, 0, 1), rnd(.95, 1.03) * (1.06 - .08 * Math.min(1, k)), 2.2); it.game.people.touch.sound(p, h.point, Math.min(1, k * (snd ? .8 : 1)), z, false); it.game.people.touch.mark(p, h, dir, k, z, false); if (hd && k > .45) this.gash(it, p, h, dir, k);
     if (hands) for (const H of hands) H.input.thump(.5 + .5 * Math.min(1, k), 40 + 70 * Math.min(1, k));
   },
   /** skin splits where something hard met the head */

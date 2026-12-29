@@ -25,6 +25,8 @@ People who fight back: some use their fists, some a knife, some a gun, from behi
 
 Holding people: from behind with an arm round the neck they stand between you and the room and go where you go; the trigger squeezes; an arm pulled hard swings them round; a turned wrist drops what it holds; let go with speed and they fly into whatever is there.
 
-Being built, one after the other: things to throw, fights with cars, a motorcycle and a pickup, a first city block.
+Things to throw, on a table by the weapon wall: grenades with a ring to pull and a lever that flies off when you let go, smoke that hides you from people who shoot, petrol bottles you light with a lighter, plain bottles and bricks. People run from a grenade they see land, and from fire.
+
+Being built, one after the other: fights with cars, a motorcycle and a pickup, a first city block.
 
 Then: tuning the car, punches and voices by feel in a real headset, a frame-rate check on a real headset.

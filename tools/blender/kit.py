@@ -13,7 +13,8 @@ from mathutils.bvhtree import BVHTree
 MATS = dict(black=0, steel=1, bright=2, polymer=3, grip=4, rubber=5, wood=6, brass=7, glass=8, white=9, red=10,
             glow=11, sand=12, bore=13, copper=14, grey=15, shell=16, accent=17, lens=18, blue=19,
             ash=20, blade=21, paint=22, tape=23,
-            paint2=24, tan=25, soft=26, carpet=27, brown=28, cream=29)
+            paint2=24, tan=25, soft=26, carpet=27, brown=28, cream=29,
+            olive=32, bottle=33, amber=34, brick=35, rag=36, can=37, yellow=38)     # from 32 on: the half steps in between
 MM = 0.001
 
 
@@ -295,7 +296,7 @@ class Gun:
                 for d in dirs:
                     h = tree.ray_cast(p, T * d.x + B * d.y + N * d.z, R)
                     s += 1 if h[0] is None else (h[3] / R) ** 0.6
-                a = s / n; col += (min(1, a * 1.08), w[i], m[i] / 32, 1)
+                a = s / n; col += (min(1, a * 1.08), w[i], (m[i] if m[i] < 32 else m[i] - 31.5) / 32, 1)
             c.data.foreach_set('color', col)
             me.color_attributes.active_color = c; me.color_attributes.render_color_index = me.color_attributes.active_color_index
             me.attributes.remove(me.attributes['wear']); me.attributes.remove(me.attributes['mid'])
