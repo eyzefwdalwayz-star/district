@@ -2,6 +2,7 @@
 // node tools/bake-people.mjs <folder with the JSON files> ; then python3 tools/bake-people-shirts.py <same folder>
 import fs from 'node:fs'; import path from 'node:path';
 import { MeshoptSimplifier as MS } from '../vendor/meshopt/meshopt_simplifier.js';
+import { build } from './people-build.mjs';
 const IN = process.argv[2], OUT = new URL('../assets/people/', import.meta.url).pathname, only = process.argv[3]?.split(','); await MS.ready; MS.useExperimentalFeatures = true;
 const dec = (s, T) => { const b = Buffer.from(s, 'base64'); return new T(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sm = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 // the bones the game uses, in this order; the two "tw" bones carry the turn of each forearm
@@ -36,7 +37,10 @@ for (const f of fs.readdirSync(IN).filter(f => f.endsWith('.json') && (!only || 
   const j = JSON.parse(fs.readFileSync(path.join(IN, f))), P0 = dec(j.pos, Float32Array), N0 = dec(j.nor, Float32Array), C0 = dec(j.col, Float32Array), SI0 = dec(j.si, Uint8Array), SW0 = dec(j.sw, Float32Array), I0 = dec(j.idx, Uint32Array), n0 = P0.length / 3, at = k => j.bones[j.names.indexOf(k)];
   // stand the soles on the floor: everything moves down together
   { const fb = [j.names.indexOf('footL'), j.names.indexOf('footR')]; let lo = 9; for (let i = 0; i < n0; i++) if (fb.includes(SI0[i * 4]) && SW0[i * 4] > .5) lo = Math.min(lo, P0[i * 3 + 1]); for (let i = 0; i < n0; i++) P0[i * 3 + 1] -= lo; for (const b of j.bones) b[1] -= lo; if (j.shell) { const p = dec(j.shell.pos, Float32Array); for (let i = 1; i < p.length; i += 3) p[i] -= lo; j.shell.pos = Buffer.from(p.buffer).toString('base64'); } console.log(j.name, 'soles were', lo.toFixed(3), 'up'); }
-  const hipY = (at('hipL')[1] + at('hipR')[1]) / 2, neckY = at('head')[1], wrist = at('elL')[1] - .262 * j.bulk[1], names = j.names.map((n, i) => n === 'yoke' ? (j.yoke[0].a === i ? 'yaL' : j.yoke[0].b === i ? 'ybL' : j.yoke[1].a === i ? 'yaR' : 'ybR') : n);
+  const names = j.names.map((n, i) => n === 'yoke' ? (j.yoke[0].a === i ? 'yaL' : j.yoke[0].b === i ? 'ybL' : j.yoke[1].a === i ? 'yaR' : 'ybR') : n);
+  // everybody gets their own everyday build
+  { const sh = j.shell && { p: dec(j.shell.pos, Float32Array), n: dec(j.shell.nor, Float32Array) }; build(j, names, P0, N0, SI0, SW0, sh); if (sh) { j.shell.pos = Buffer.from(sh.p.buffer).toString('base64'); j.shell.nor = Buffer.from(sh.n.buffer).toString('base64'); } }
+  const hipY = (at('hipL')[1] + at('hipR')[1]) / 2, neckY = at('head')[1], wrist = at('elL')[1] - .262 * j.bulk[1];
   const V = { p: [], n: [], c: [], uv: [], w: [], r: [] }, I = [];
   const add = (p, n, c, uv, w, r) => { V.p.push(...p); V.n.push(...n); V.c.push(...c); V.uv.push(...uv); V.w.push(w); V.r.push(r); };
   for (let i = 0; i < n0; i++) {

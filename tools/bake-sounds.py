@@ -100,6 +100,15 @@ for i in range(3): mech('hit-head', [(P('medium', i + 1), 0, 1.2, .9, 0, 5200), 
 # hands: a fist on a body, a fist on a face, an open hand, a push, a handful of cloth, an arm through the air. The swing and the slap are made from noise
 for i in range(5): mech('punch-body', [(P('heavy', i), 0, 1.02, 1, 0, 3000), (SO('heavy', (i + 2) % 5), 0, 1.25, .7, .002, 2400), (rpg + f'cloth{i % 4 + 1}.mp3', 0, 1.5, .3, 0, 7000)], .26, .95, thud=98)
 for i in range(5): mech('punch-head', [(P('medium', i), 0, 1.12, 1, 0, 6500), (P('heavy', (i + 1) % 5), 0, 1.3, .6, .001, 3600), (SO('medium', i), 0, 1.35, .35, .002, 4200)], .2, .95, thud=138)
+# a real punch landing: knuckles on skin first, then the meat behind it, then the weight of the whole body going through
+def smack(name, i, skin, meat, low, bone=None):
+    s = .34; t = T(s); y = np.zeros(len(t)); lay = lambda f, k, g, lo, hi, at=0.: np.concatenate([np.zeros(int(at * SR)), fit(band(norm(tune(onset(load(f)), k)), lo, hi), s, .08) * g])[:len(t)]
+    n = noise(s); y += band(n, 1200, 6500) * np.exp(-t / .0035) * skin * .35 + band(n, 450, 2200) * np.exp(-t / .011) * skin * .4
+    y += lay(P('heavy', i), 1.0 + .03 * i, meat, 60, 3400) + lay(P('medium', (i + 2) % 5), .82, meat * .8, 90, 4200, .002) + lay(P('heavy', (i + 3) % 5), .72, meat * .55, 50, 1400, .007)
+    if bone: y += lay(imp + f'impactWood_light_00{i % 4}.mp3', .7, bone, 200, 2600, .001)
+    f = low * (.55 + .75 * np.exp(-t / .028)); y += np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / .06) * np.minimum(1, t / .002) * .95
+    x = loud(norm(y), .3, 70); save(name, fit(x, s, .1), '128k')
+for i in range(5): smack('smack-body', i, .55, 1., 78); smack('smack-head', i, 1., .85, 105, .3)
 for i in range(4):
     t = T(.16); n = noise(.16); a = band(n, 900, 7500) * np.exp(-t / .006) + band(n, 500, 2600) * np.exp(-t / .02) * .5 + band(noise(.16), 180, 900) * np.exp(-t / .016) * .7; a *= np.minimum(1, t / .0006); save('slap', fit(norm(push(norm(tune(a, .92 + .07 * i)), 1.8), .85), .15, .05), '128k')
 for i in range(4): mech('shove', [(SO('medium', i), 0, .85, 1, 0, 2200), (rpg + f'cloth{i % 4 + 1}.mp3', 0, 1.2, .75, .005, 6000)], .3, .8)

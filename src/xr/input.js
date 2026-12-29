@@ -24,6 +24,8 @@ export class HandInput {
   /** how fast it is turning (rad/s) */
   spin(out) { const T = this.trail; if (T.length < 3) return out.set(0, 0, 0); const a = T[0], b = T.at(-1), dt = Math.max(.008, (b.t - a.t) / 1000); dq.copy(b.q).multiply(junkQ.copy(a.q).invert()); if (dq.w < 0) dq.set(-dq.x, -dq.y, -dq.z, -dq.w); const k = 2 * Math.acos(Math.min(1, dq.w)), s = Math.sqrt(Math.max(1e-9, 1 - dq.w * dq.w)); return out.set(dq.x, dq.y, dq.z).multiplyScalar(k / s / dt); }
   forgetMotion() { this.trail.length = 0; }
+  /** a blow landing: one hard knock, then it rings on a little */
+  thump(power, ms) { this.buzz(power, ms); setTimeout(() => this.buzz(power * .38, ms * 1.3), ms + 12); }
   buzz(power, ms) { const p = Math.min(1, power * settings.haptics); if (p > .01) { const h = this.src?.gamepad?.hapticActuators?.[0]; try { h?.pulse?.(p, ms)?.catch?.(() => {}); } catch { /* some controllers can't */ } } }
 }
 const junkQ = new THREE.Quaternion();

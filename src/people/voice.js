@@ -4,7 +4,7 @@ import { settings } from '../core/settings.js';
 import { slowFactor } from '../core/time.js';
 
 //             how much it matters, shortest pause after it, loudness
-const KIND = { gasp: [1, .5, .5], flinch: [2, .16, .8], hurt: [3, .22, 1], effort: [2, .3, .5], groan: [2, .8, .6], breath: [0, 1, .35], out: [5, .3, .9], none: [9, 0, 0] };
+const KIND = { gasp: [1, .5, .5], flinch: [2, .16, .8], oof: [2, .2, .95], hurt: [3, .22, 1], effort: [2, .3, .5], groan: [2, .8, .6], breath: [0, 1, .35], out: [5, .3, .9], none: [9, 0, 0] };
 export class Voice {
   constructor(game) { this.game = game; this.now = new Map(); this.last = 0; }
   /** kind of sound, and how strong 0..1 */

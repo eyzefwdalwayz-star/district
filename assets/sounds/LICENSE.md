@@ -1,11 +1,18 @@
 # Sounds
 
-Built by `tools/bake-sounds.py`. The recordings mixed into them are all CC0 1.0 (public domain):
+Built by `tools/bake-sounds.py`. Apart from the voices below, the recordings mixed into them are all CC0 1.0 (public domain):
 
 - gunshot, reload and unlock recordings from OpenGameArt
 - casing recordings from Freesound
 - impact, interface and prop recordings by Kenney (kenney.nl)
 
-- groans, gasps, breaths and a laugh from OpenGameArt and Freesound, reshaped into the eight voices together with short grunts recorded for this project
-
 https://creativecommons.org/publicdomain/zero/1.0/
+
+## Voices
+
+`voice-*.mp3` are built by `tools/bake-voices.py` from two sources:
+
+- cries, grunts and groans by the voice actors of the 0 A.D. audio files. Original author: Wildfire Games, http://www.wildfiregames.com/. Licensed under Creative Commons Attribution-ShareAlike 3.0, http://creativecommons.org/licenses/by-sa/3.0/
+- breaths and gasps, CC0 1.0
+
+Changes made: the takes were trimmed, levelled, tuned to eight different voices and joined into one file per person. The resulting `voice-*.mp3` files are released under the same license, Creative Commons Attribution-ShareAlike 3.0.

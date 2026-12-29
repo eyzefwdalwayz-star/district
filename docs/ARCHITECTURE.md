@@ -42,7 +42,7 @@ One material for all weapons, fixed pools for effects and cases, one shadow ligh
 | `ragdoll.js` | The physical body: joints with limits, muscles that fade, limbs that push each other away |
 | `figure.js` | The model: skeleton, three levels of detail, marks |
 | `touch.js` | The player's hands on a body: keeps the visible hand on the skin, tells a blow from a push, holding on and letting go |
-| `blow.js` | What a blow, a push or a pull does, by weight: jolt, daze, lost breath, balance, knock-out |
+| `blow.js` | What a blow, a push or a pull does, by weight: jolt, daze, lost breath, balance. Head hits add up and wear off slowly; a knock-out takes several solid ones, never a single punch |
 | `voice.js` | Cries and body sounds |
 | `impact.js` | Blood: stains that soak and run, exit wounds, spatter on what is behind, drips, a pool under somebody down. The Blood setting (Off, Light, Realistic) scales it |
 
@@ -50,7 +50,7 @@ States: `up` (standing, moving, hurt) to `kneel` to `down` (physics), after a le
 
 Hands: `Figure.near` gives the closest point of the moving skin. The visible hand follows the real one in small steps, each one resolved outside the body, with friction, so it stays where it lands. A blow counts once per swing, by the speed of the hand against the body. Blows never kill. A held body gets a spring force at the point the hand holds, capped, so a heavy person is slow to move and nobody is flung.
 
-Models: `tools/bake-people.mjs` makes `assets/people`. Voices: `tools/bake-voices.py`, one file per person, cut up by `assets/sounds/list.json`.
+Models: `tools/bake-people.mjs` makes `assets/people`; `tools/people-build.mjs` holds everybody's build (shoulders, waist, arms, legs) and is the place to change a body shape. Voices: `tools/bake-voices.py`, one file per person, cut up by `assets/sounds/list.json`; their license is in `assets/sounds/LICENSE.md`.
 
 To look closely without a headset: `tools/test/people-rig.mjs` steps the hall by exact frames and takes pictures.
 

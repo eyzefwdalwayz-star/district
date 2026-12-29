@@ -17,4 +17,4 @@ A phase starts only when the one before it is finished and good.
 ## Phase 1
 Done: a full body with arms that follow your hands, six weapons, two-handed holding, all four ways of loading, magazines, shells and loader, belt and holsters, six attachments, recoil, sounds, targets, menu. A larger hall with three areas. Eight people with their own looks, voices and way of moving: walking, running, habits, fear, reactions by where they are hit, falls as physical bodies, getting up, hit effects. Bare hands on people: punches, knock-outs, pushes, holding, dragging, helping up.
 
-Next: tuning the voices by ear, tuning the feel in a real headset, a frame-rate check on a real headset.
+Next: tuning punches and voices by feel in a real headset, a frame-rate check on a real headset.
