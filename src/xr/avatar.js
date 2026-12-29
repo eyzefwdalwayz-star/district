@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { skinMaterial } from './hand-model.js';
 import { ease, clamp, smooth } from '../core/spring.js';
+import { HIP } from '../vehicle/seat.js';
 
 const v = () => new THREE.Vector3(), [S, W, D, P, E, F, U, X, Y, Z, A, H, a1, a2, a3, a4, a5, a6] = Array.from({ length: 18 }, v), M = new THREE.Matrix4(), N = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), Q3 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const UPPER = .30, FORE = .262, AXIS = .042;            // arm lengths, and how far the middle of the arm sits inside the shoulder joint
@@ -13,12 +14,19 @@ export class Avatar {
     this.root = new THREE.Group(); this.root.add(this.k.root); game.scene.add(this.root, m); for (const s of ['shL', 'shR', 'elL', 'elR']) this.k[s].matrixAutoUpdate = this.k[s].matrixWorldAutoUpdate = false; this.tall = 1.62; this.drop = 0; this.phase = 0; this.walk = 0; this.vel = v(); this.last = v(); this.turn = { left: 0, right: 0 }; this.low = { left: 0, right: 0 }; this.belt = new THREE.Matrix4();
   }
   update(dt, on) {
-    this.mesh.visible = on; if (!on) return; const { k, root } = this, b = this.game.body, head = b.head, by = b.yaw, floor = this.game.rig.position.y; this.tall += (clamp(Math.max(this.tall, head.y - floor), 1.45, 1.95) - this.tall) * ease(3, dt); const s = this.tall / 1.752; root.scale.set(s * .92, s, s * .86); root.rotation.y = by;
+    this.mesh.visible = on; if (!on) return; if (this.game.car?.seated) return this.sit(dt, this.game.car); const { k, root } = this, b = this.game.body, head = b.head, by = b.yaw, floor = this.game.rig.position.y; this.tall += (clamp(Math.max(this.tall, head.y - floor), 1.45, 1.95) - this.tall) * ease(3, dt); const s = this.tall / 1.752; root.scale.set(s * .92, s, s * .86); root.rotation.y = by;
     // the neck is under and just behind your eyes; looking straight down puts your head out over your chest
     const e = this.game.headM.elements, down = smooth(.45, .95, e[9]); P.set(0, -.15 * s, (.125 + .15 * down) * s).applyAxisAngle(UP, by).add(head); const fl = floor; if (dt > 0) { D.copy(P).sub(this.last).divideScalar(dt); if (D.length() < 14) this.vel.lerp(D, ease(7, dt)); this.last.copy(P); } this.vel.y = 0;
     const raw = Math.max(0, fl + 1.6018 * s - P.y); this.drop += (raw - this.drop) * ease(raw > .25 * s ? 12 : 6, dt); const q = Math.max(0, this.drop - .03), drop = q * q * q / (q * q + .008), ny = fl + 1.6018 * s - drop, hip = .98 * s, hh = clamp(hip - drop * .6, .42 * s, hip), lean = Math.acos(clamp((ny - fl - hh) / (.6218 * s), .25, 1));
     k.body.rotation.set(-lean, 0, 0); k.root.position.y = (hh - hip + clamp(P.y - ny, -.25, .12)) / s; const ha = Math.acos(clamp(1 - (hip - hh) / (.44 * s), 0, 1)); this.legs(ha, dt, by); root.position.set(P.x, fl, P.z); root.updateMatrixWorld(true);
     A.set(0, .6218, 0).applyMatrix4(k.body.matrixWorld); root.position.x += P.x - A.x; root.position.z += P.z - A.z; root.updateMatrixWorld(true); this.arm('left', -1, s, dt); this.arm('right', 1, s, dt); for (const y of this.yoke) this.shoulder(y); this.belt.copy(k.body.matrixWorld);
+  }
+  /** behind a wheel: hips on the seat, back against it, feet on the pedals */
+  sit(dt, car) {
+    const { k, root } = this, g = this.game, head = g.body.head, by = g.body.yaw, s = this.tall / 1.752, e = g.headM.elements, down = smooth(.45, .95, e[9]); root.scale.set(s * .92, s, s * .86); root.rotation.y = by; P.set(0, -.15 * s, (.125 + .12 * down) * s).applyAxisAngle(UP, by).add(head); this.last.copy(P); this.vel.set(0, 0, 0); this.drop = 0;
+    H.copy(HIP).applyMatrix4(car.root.matrixWorld); D.subVectors(P, H).applyAxisAngle(UP, -by); k.body.rotation.set(Math.atan2(D.z, D.y), 0, -Math.atan2(D.x, D.y)); k.root.position.y = 0; const gas = car.gas, br = car.brake;
+    for (const [i, L] of [[0, 'L'], [1, 'R']]) { const f = i ? gas * .5 + br : 0; k['hip' + L].rotation.set(1.52, 0, (i ? -.02 : -.12) + (i ? .06 * br : 0)); k['knee' + L].rotation.x = -1.02 + .06 * f; k['foot' + L].rotation.x = .12 - (i ? .2 * f : 0); }
+    root.position.set(H.x, H.y - .98 * s, H.z); root.updateMatrixWorld(true); A.set(0, .6218, 0).applyMatrix4(k.body.matrixWorld); root.position.add(D.subVectors(P, A)); root.updateMatrixWorld(true); this.arm('left', -1, s, dt); this.arm('right', 1, s, dt); for (const y of this.yoke) this.shoulder(y); this.belt.copy(k.body.matrixWorld);
   }
   legs(ha, dt, by) {
     const { k } = this, sp = this.vel.length(); this.walk += ((sp > .35 ? 1 : 0) - this.walk) * ease(8, dt); const c = Math.cos(by), n = Math.sin(by), m = Math.max(sp, .3), fo = -(this.vel.x * n + this.vel.z * c) / m, la = (this.vel.x * c - this.vel.z * n) / m; this.phase = (this.phase + 6.2832 * (.85 + .16 * Math.min(sp, 6)) * dt) % 6.2832; const r = smooth(1, 6, sp), a0 = .22 + .4 * r, kn = .4 + .7 * r, w = this.walk;

@@ -42,7 +42,7 @@ export function strike(p, h, dir, k, kind, from) {
 /** Punishment to the head adds up over the whole fight and wears off slowly. One blow leaves them reeling, never out cold; gives back whether they have had all they can take */
 function rattle(p, by) { const m = weight(p) ** .7; p.daze = Math.min(.96, p.daze + by * .6 / m); p.beat += by / m; return p.beat >= p.chin; }
 /** lights out: nothing holds them up, and it takes a while to come back */
-function knockOut(p) { p.people.voice.say(p, 'out', .55); p.fall('drop'); p.hurtAt = null; sleep(p); }
+export function knockOut(p) { p.people.voice.say(p, 'out', .55); p.fall('drop'); p.hurtAt = null; sleep(p); }
 function sleep(p) { p.asleep = rnd(3.2, 5.6); p.floorT = p.t + p.asleep + 1.2; p.daze = .55; p.beat = p.chin * .5; }
 
 /** a push that goes on for as long as the hand does. into = which way, by = how much faster the hand is than the body, both m/s. Gives back how much it moved them */

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from '../../vendor/three/utils/BufferGeometryUtils.js';
 import { Spring } from '../core/spring.js';
+import { Lot, GATE } from './lot.js';
 
 export const HALL = { x: 20, back: 6, far: -66, h: 6 };
 const V = new THREE.Vector3(), Q = new THREE.Quaternion();
@@ -16,9 +17,9 @@ export class Range {
     const plane = (w, h, mat, p, rx, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(...p); m.rotation.set(rx, ry, 0); m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); return m; };
     const std = o => new THREE.MeshStandardMaterial({ metalness: 0, roughness: .9, envMapIntensity: .8, ...o });
     this.floor = plane(X * 2, len, std({ map: tex(floorT, X, len / 2), roughness: .72 }), [0, 0, mid], -Math.PI / 2, 0); this.floor.receiveShadow = true;
-    const wm = std({ map: tex(wallT, len / 2.5, 2) }), wm2 = std({ map: tex(wallT, X * 2 / 2.5, 2) }); plane(len, H, wm, [-X, H / 2, mid], 0, Math.PI / 2); plane(len, H, wm, [X, H / 2, mid], 0, -Math.PI / 2); plane(X * 2, H, wm2, [0, H / 2, F], 0, 0); plane(X * 2, H, wm2, [0, H / 2, B], 0, Math.PI);
+    const wm = std({ map: tex(wallT, len / 2.5, 2) }), wm2 = std({ map: tex(wallT, X * 2 / 2.5, 2) }); plane(len, H, wm, [-X, H / 2, mid], 0, Math.PI / 2); plane(len, H, wm, [X, H / 2, mid], 0, -Math.PI / 2); plane(X * 2, H, wm2, [0, H / 2, F], 0, 0); /* the back wall leaves room for the gateway */ const back = (x0, x1, y0, y1) => { const w = x1 - x0, h = y1 - y0, m = plane(w, h, wm2, [(x0 + x1) / 2, (y0 + y1) / 2, B], 0, Math.PI), u = m.geometry.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, 1 - (u.getX(i) * -w + x1 + X) / (X * 2), (y0 + u.getY(i) * h) / H); physics.box([(x0 + x1) / 2, (y0 + y1) / 2, B + .25], [w, h, .5], this.solid('wall')); }; back(-X, GATE.x0, 0, H); back(GATE.x1, X, 0, H); back(GATE.x0, GATE.x1, GATE.h, H);
     plane(X * 2, len, std({ color: '#5a5d61' }), [0, H, mid], Math.PI / 2, 0);
-    physics.box([0, -.25, mid], [X * 2, .5, len], this.solid('wall')); for (const s of [-1, 1]) physics.box([s * (X + .25), H / 2, mid], [.5, H, len], this.solid('wall')); physics.box([0, H / 2, F - .25], [X * 2, H, .5], this.solid('wall')); physics.box([0, H / 2, B + .25], [X * 2, H, .5], this.solid('wall')); physics.box([0, H + .25, mid], [X * 2, .5, len], this.solid('wall'));
+    physics.box([0, -.25, mid], [X * 2, .5, len], this.solid('wall')); for (const s of [-1, 1]) physics.box([s * (X + .25), H / 2, mid], [.5, H, len], this.solid('wall')); physics.box([0, H / 2, F - .25], [X * 2, H, .5], this.solid('wall')); physics.box([0, H + .25, mid], [X * 2, .5, len], this.solid('wall'));
     // light strips between the roof beams, lanes and distance lines on the floor
     const glow = [], L = [], beam = [], duct = [], put = (list, w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); list.push(g); }, line = (x0, x1, z0, z1) => { const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, .004, (z0 + z1) / 2); L.push(g); };
     for (let z = B - 2; z > F + 2; z -= 6) for (const x of [-16, -9.6, -3.2, 3.2, 9.6, 16]) put(glow, .24, .05, 3.8, x, H - .42, z - 1.5); for (let z = B - 6.5; z > F; z -= 6) put(beam, X * 2, .36, .22, 0, H - .18, z); for (const x of [-12.8, -6.4, 0, 6.4, 12.8]) put(beam, .16, .3, len, x, H - .15, mid); for (const x of [-X + .3, X - .3]) for (let z = B - 6.5; z > F; z -= 12) put(beam, .6, H, .5, x, H / 2, z);
@@ -48,7 +49,8 @@ export class Range {
     for (const [x, z, r, d] of [[-3.2, -15, .16, .012], [-2.4, -15, .22, .014], [-1.4, -15, .3, .016], [3.4, -30, .45, .02]]) this.plate(x, z, r, d, box);
     // knock-down plates
     for (let i = 0; i < 5; i++) this.faller(2.9 + i * .62, -8, .2 - i * .018); box(3.1, .05, .12, 4.14, .725, -8.02, '#2f3236'); for (const x of [2.7, 4.14, 5.6]) box(.06, .7, .06, x, .35, -8.02, '#2f3236');
-    const furn = this.still(new THREE.Mesh(mergeGeometries(this.P), std({ vertexColors: true, roughness: .62 }))); furn.receiveShadow = furn.castShadow = true; scene.add(furn); this.P = null;
+    this.blocks.push([-X - .3, GATE.x0, 5.9, 6.6], [GATE.x1, X + .3, 5.9, 6.6]);
+    const furn = this.still(new THREE.Mesh(mergeGeometries(this.P), std({ vertexColors: true, roughness: .62 }))); furn.receiveShadow = furn.castShadow = true; scene.add(furn); this.P = []; this.lot = new Lot(this, { box, std, plane }); this.P = null;
     // loose props
     const canM = [['#b9402f', '#e9e5da'], ['#2c5d7c', '#e9e5da'], ['#d99a2b', '#24272b']].map(([a, b]) => std({ map: canvas(256, 128, (x, w, h) => { x.fillStyle = a; x.fillRect(0, 0, w, h); x.fillStyle = b; x.fillRect(0, 52, w, 26); x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(0, 0, w, 6); x.fillRect(0, h - 6, w, 6); }), metalness: .55, roughness: .34 })), wood = std({ map: canvas(128, 128, (x, w, h) => { x.fillStyle = '#b48a58'; x.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { x.strokeStyle = `rgba(90,58,28,${.08 + R() * .16})`; x.lineWidth = 1 + R() * 2; const y = R() * h; x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(40, y + (R() - .5) * 12, 90, y + (R() - .5) * 12, w, y); x.stroke(); } }), roughness: .7 });
     const canG = new THREE.LatheGeometry([[0, -.06], [.029, -.06], [.033, -.054], [.033, .05], [.029, .058], [.027, .06], [.026, .056], [0, .056]].map(p => new THREE.Vector2(...p)), 20), wg = rounded(.09, .09, .09, .006), add = (m, shape, kind, p, mass) => { m.position.set(...p); m.castShadow = true; scene.add(m); const what = this.solid(kind, 0, true), L = physics.body(m, [shape], { mass, what, on: true, bounce: .25 }); L.kind = kind; this.props.push({ L, p: m.position.clone(), q: m.quaternion.clone() }); };
@@ -71,10 +73,12 @@ export class Range {
     // who stands where: 4 of them first, then the rest
     const PI = Math.PI; this.places = [
       { look: 0, x: -8.2, z: -6, yaw: PI, area: [-14, -4.8, -20, -4.6] }, { look: 2, x: 9.4, z: -6.4, yaw: PI, path: [[7.2, -6.2], [12.4, -5.6], [13.2, -8.6], [7.6, -7.8]], rest: [.4, 2.6], area: [5, 18.5, -20, -3.6] }, { look: 1, x: -10.8, z: -10.5, yaw: PI - .15, area: [-14, -4.8, -20, -4.6] }, { look: 5, x: .9, z: -13, yaw: PI, path: [[-2.9, -13], [2.9, -13]], rest: [.6, 2], area: [-3.6, 3.6, -22, -5.5] },
-      { look: 4, x: 14.2, z: -13.2, yaw: PI + .25, area: [12.9, 15.9, -14, -12] }, { look: 7, x: -7, z: -14, yaw: PI, path: [[-13, -14.5], [-5.4, -14.5]], rest: [.2, 1.6], speed: 1.5, area: [-14, -4.8, -20, -4.6] }, { look: 3, x: 1.5, z: -26, yaw: PI, area: [-3.4, 3.4, -31, -22] }, { look: 6, x: 6.8, z: -14, yaw: PI, path: [[6.6, -15.6], [6.2, -4.6]], rest: [1, 2.6], speed: .95, area: [5, 18.5, -20, -3.6] }];
+      { look: 4, x: 14.2, z: -13.2, yaw: PI + .25, area: [12.9, 15.9, -14, -12] }, { look: 7, x: -7, z: -14, yaw: PI, path: [[-13, -14.5], [-5.4, -14.5]], rest: [.2, 1.6], speed: 1.5, area: [-14, -4.8, -20, -4.6] }, { look: 3, x: 13.2, z: 12.4, yaw: .9, area: [10, 19, 8.4, 20] }, { look: 6, x: 16, z: 17, yaw: PI, path: [[11.4, 17.6], [18.6, 18.4], [17.6, 10.6]], rest: [1, 2.6], speed: .95, area: [10, 19, 8.4, 20] }];
   }
   /** how high the floor is here */
-  heightAt(x, z) { let h = 0; for (const t of this.tops) if (t[4] > h && x > t[0] && x < t[1] && z > t[2] && z < t[3]) h = t[4]; return h; }
+  heightAt(x, z) { let h = this.lot?.height(x, z) ?? 0; for (const t of this.tops) if (t[4] > h && x > t[0] && x < t[1] && z > t[2] && z < t[3]) h = t[4]; return h; }
+  /** room to stand here? */
+  free(p, r) { const b = this.lot.keep(V.copy(p), r, HALL); if (Math.hypot(b.x - p.x, b.z - p.z) > .01) return false; return !this.blocks.some(([x0, x1, z0, z1]) => p.x > x0 - r && p.x < x1 + r && p.z > z0 - r && p.z < z1 + r); }
   still(m) { m.matrixAutoUpdate = false; m.updateMatrix(); return m; }
   paint(g, c) { const k = new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); this.P.push(g); }
   /** what a bullet should know about a surface */
@@ -92,7 +96,7 @@ export class Range {
   }
   lay(o) { o.g.rotation.x = o.a; V.set(0, o.h / 2, 0).applyEuler(o.g.rotation).add(o.g.position); o.body.setNextKinematicTranslation(V); o.body.setNextKinematicRotation(Q.setFromEuler(o.g.rotation)); }
   /** everything back where it started */
-  reset() { this.fx.clearHoles(); this.fx.clearCases(); for (const o of this.swing) { o.sp.x = o.sp.v = o.yaw.x = o.yaw.v = 0; } for (const o of this.fallers) { o.down = false; } for (const p of this.props) { p.L.obj.position.copy(p.p); p.L.obj.quaternion.copy(p.q); this.physics.put(p.L); } }
+  reset() { this.lot.reset(); this.fx.clearHoles(); this.fx.clearCases(); for (const o of this.swing) { o.sp.x = o.sp.v = o.yaw.x = o.yaw.v = 0; } for (const o of this.fallers) { o.down = false; } for (const p of this.props) { p.L.obj.position.copy(p.p); p.L.obj.quaternion.copy(p.q); this.physics.put(p.L); } }
   update(dt) {
     for (const o of this.swing) { if (Math.abs(o.sp.x) + Math.abs(o.sp.v) + Math.abs(o.yaw.x) + Math.abs(o.yaw.v) < 1e-3) { if (!o.done) { o.sp.x = o.sp.v = o.yaw.x = o.yaw.v = 0; this.place(o); o.done = true; } continue; } o.done = false; o.sp.step(dt); o.yaw.step(dt); this.place(o); }
     let all = true; for (const o of this.fallers) { if (o.down) { if (o.a > -1.45) { o.v -= 9 * dt; o.a = Math.max(-1.45, o.a + o.v * dt); if (o.a <= -1.45) { if (o.v < -4) this.sound.play('drop', o.g.position, .3, 1.3, 2); o.v = 0; } this.lay(o); } } else { all = false; if (o.a < 0) { o.a = Math.min(0, o.a + dt * 3.2); this.lay(o); } } }

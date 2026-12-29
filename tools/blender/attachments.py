@@ -52,7 +52,7 @@ def flashlight(path):
 
 def laser(path):
     g = Gun('laser'); o = front([(-13, -11, 2), (-13, -3, 2), (-10.5, 0, 1), (-7, -5, 1), (7, -5, 1), (10.5, 0, 1), (13, -3, 2), (13, -11, 2)], -20, 20); g.add('body', o, 'black', .7)
-    b = front([(-13, -27, 5), (-13, -9, 2), (13, -9, 2), (13, -27, 5)], -24, 26); cut(b, cyl(20, 40, 4.4, -18, n=20)); g.add('body', b, 'tan', 1.6, 3); g.add('body', cyl(21, 22, 4.2, -18, n=20), 'red', 0); g.add('body', cyl(12, 14.6, 5, -18, n=22, axis='x', f=-8), 'rubber', .8); g.add('body', cyl(-14.6, -12, 5, -18, n=22, axis='x', f=-8), 'rubber', .8)
+    b = front([(-13, -27, 5), (-13, -9, 2), (13, -9, 2), (13, -27, 5)], -24, 26); cut(b, cyl(20, 40, 4.4, -18, n=20)); g.add('body', b, 'sand', 1.6, 3); g.add('body', cyl(21, 22, 4.2, -18, n=20), 'red', 0); g.add('body', cyl(12, 14.6, 5, -18, n=22, axis='x', f=-8), 'rubber', .8); g.add('body', cyl(-14.6, -12, 5, -18, n=22, axis='x', f=-8), 'rubber', .8)
     g.anchor('light', 27, -18); g.anchor('grip', 0, -18); g.finish(path)
 
 

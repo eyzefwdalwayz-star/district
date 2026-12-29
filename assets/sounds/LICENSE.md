@@ -8,6 +8,8 @@ Built by `tools/bake-sounds.py`. Apart from the voices below, the recordings mix
 
 https://creativecommons.org/publicdomain/zero/1.0/
 
+`car-*.mp3` contain no recordings: `tools/bake-car-sounds.py` works them out from scratch.
+
 ## Voices
 
 `voice-*.mp3` are built by `tools/bake-voices.py` from two sources:

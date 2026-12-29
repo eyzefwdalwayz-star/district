@@ -23,7 +23,7 @@ export class Item {
   letGo(hand) {
     const h = this.holds[hand.side]; delete this.holds[hand.side]; this.onLetGo?.(hand, h); if (!this.held && !this.parked && !this.gone) this.drop(hand.input.velocity(V), hand.input.spin(W));
   }
-  drop(v, w) { this.loosen(); if (!this.body) return; this.game.physics.put(this.body, v, w); this.shadow(true); }
+  drop(v, w) { if (this.game.car?.keep(this)) return; this.loosen(); if (!this.body) return; this.game.physics.put(this.body, v, w); this.shadow(true); }
   loosen() { if (this.root.parent !== this.game.scene) this.game.scene.attach(this.root); }
   /** hang it somewhere: { matrix } in the world, or on a parent object */
   park(spot) { this.parked = spot; spot.item = this; if (this.body) this.game.physics.take(this.body); spot.at.add(this.root); spot.pose.decompose(this.root.position, this.root.quaternion, S); this.shadow(false); this.root.updateMatrixWorld(true); }

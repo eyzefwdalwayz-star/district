@@ -58,4 +58,8 @@ export const GRIPS = {
   flashlight: { main: { at: [-4, -42, 0], fingers: [.15, .1, -1], palm: [0, 1, 0], stay: .5 } },
   laser: { main: { at: [0, -30, 0], fingers: [.15, .1, -1], palm: [0, 1, 0], stay: .5 } },
   foregrip: { main: { at: [-6, -50, 18], fingers: [1, 0, .35], palm: [.3, 0, -1], stay: .8 } },
+  // the car: a hand anywhere on the wheel uses the one at three (or nine) o'clock, turned round the axle
+  wheel: { main: haft([-6, 0, 198], { stay: .8, skip: ['arms'] }) },
+  // fingers go in from below, behind the bar
+  pull: { main: { at: [0, -13, 56], fingers: [0, .5, -1], palm: [0, 1, .25], stay: 1, left: { at: [0, -13, -56], fingers: [0, .5, 1], palm: [0, 1, -.25], stay: 1 } } },
 };

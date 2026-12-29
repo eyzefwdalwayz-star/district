@@ -60,3 +60,8 @@ To look closely without a headset: `tools/test/people-rig.mjs` steps the hall by
 Run `npm run stamp` before pushing. It raises the version shown on the start page and puts it on every file address, so a browser never mixes an old file with a new one.
 
 `node tools/test/flow.mjs [seed]` plays every change of movement and fails if any joint jumps. `node tools/test/touch.mjs [fists|push|hold] [seed]` checks the hands.
+
+## The car
+`src/vehicle/handling.js` is the driving itself (gas, brake, steering, slide, four springs), with no graphics in it. `fixtures.js` has the steering wheel and the doors, which are held like any other item. `seat.js` puts you in the seat and back on your feet. `dash.js` draws the two screens. `car.js` ties them together: glass, bullets, walls, people in the way, sounds. `src/range/lot.js` is the lot: ground height, walls the car can hit, cones, ramp, the gateway, and what the wall hides from view.
+
+Order in a frame: the car moves first and carries you along, then the hands are read, then everything they hold. `tools/bake-car.mjs` builds the car model, `tools/blender/wheel.py` and `pull.py` the wheel and the door pulls, `tools/bake-car-sounds.py` the sounds.

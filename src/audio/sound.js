@@ -17,6 +17,11 @@ export class Sound {
     const c = this.ctx; if (quiet) { this.play('quiet-' + name, pos, .6, 1, 2.2); return; } this.play('shot-' + name, pos, 1, 1, 2.6, this.out);
     if (!c || c.state !== 'running') return; const t = c.currentTime, b = this.bed.gain; b.cancelScheduledValues(t); b.setValueAtTime(.45, t); b.linearRampToValueAtTime(1, t + .4);
   }
+  /** a sound that goes on until it is stopped. set(gain, rate, pos) as often as you like */
+  loop(name, near = 1) {
+    const T = this.takes[name], c = this.ctx; if (!T || c?.state !== 'running') return null; const s = c.createBufferSource(), g = c.createGain(), p = c.createPanner(); s.buffer = T[0]; s.loop = true; g.gain.value = 0; p.panningModel = 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = near; p.rolloffFactor = .8; s.connect(g); g.connect(p); p.connect(this.bed); s.start(0, Math.random() * T[0].duration);
+    return { set(v, rate, pos) { const t = c.currentTime; g.gain.setTargetAtTime(v, t, .03); s.playbackRate.setTargetAtTime(rate * slowFactor(), t, .03); if (pos) { p.positionX.value = pos.x; p.positionY.value = pos.y; p.positionZ.value = pos.z; } }, stop() { g.gain.setTargetAtTime(0, c.currentTime, .05); s.stop(c.currentTime + .4); s.onended = () => p.disconnect(); } };
+  }
   play(name, pos, gain = 1, rate = 1, near = 1, to = this.bed) {
     const T = this.takes[name], c = this.ctx; (this.log ??= []).push(name); if (this.log.length > 60) this.log.shift(); if (!T || c.state !== 'running' || this.live > 40) return; let i = Math.random() * T.length | 0; if (T.length > 1 && i === this.last[name]) i = (i + 1) % T.length; this.last[name] = i;
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = T[i]; s.playbackRate.value = rate * (.97 + Math.random() * .06) * slowFactor(); g.gain.value = gain; s.connect(g); this.live++; s.onended = () => { this.live--; g.disconnect(); };

@@ -19,4 +19,6 @@ Done: a full body with arms that follow your hands, six weapons, two-handed hold
 
 Bat, crowbar and knife, on people and on the room, held in one hand or two, thrown, hung on the wall or on you.
 
-Next: a test drive (one car, real steering, doors you open), tuning punches and voices by feel in a real headset, a frame-rate check on a real headset.
+A test drive behind the hall: one car with doors you open, a wheel you hold, windows you shoot out of, and a lot with cones, a ramp and steel plates.
+
+Next: tuning the car, punches and voices by feel in a real headset, a frame-rate check on a real headset.

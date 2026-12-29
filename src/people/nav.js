@@ -1,8 +1,9 @@
 // Ways through the hall: a coarse map of where a person can walk, and routes around everything that stands on it.
 import * as THREE from 'three';
 import { HALL } from '../range/range.js';
+import { LOT } from '../range/lot.js';
 
-const S = .4, X0 = -HALL.x + .5, Z0 = HALL.far + .5, W = Math.ceil((2 * HALL.x - 1) / S), H = Math.ceil((HALL.back - HALL.far - 1) / S), N = W * H, STEP = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+const S = .4, X0 = -HALL.x + .5, Z0 = HALL.far + .5, W = Math.ceil((2 * HALL.x - 1) / S), H = Math.ceil((LOT.z0 + 34 - HALL.far - 1) / S), N = W * H, STEP = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
 export class Nav {
   constructor(range) { this.wall = new Uint8Array(N); this.tall = []; const r = .36; for (const [x0, x1, z0, z1, h] of range.blocks) { if (h === undefined || h > 1.1) this.tall.push([x0, x1, z0, z1]); for (let k = 0; k < H; k++) for (let i = 0; i < W; i++) { const x = X0 + i * S, z = Z0 + k * S; if (x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r) this.wall[k * W + i] = 1; } } this.far = new Float32Array(N); this.prev = new Int32Array(N); this.q = new Int32Array(N * 4); }
   cell(p) { const i = Math.min(W - 1, Math.max(0, Math.round((p.x - X0) / S))), k = Math.min(H - 1, Math.max(0, Math.round((p.z - Z0) / S))), c = k * W + i; if (!this.wall[c]) return c; let best = c, d = 1e9; for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) { const x = i + a, z = k + b; if (x < 0 || z < 0 || x >= W || z >= H || this.wall[z * W + x]) continue; const e = a * a + b * b; if (e < d) { d = e; best = z * W + x; } } return best; }
