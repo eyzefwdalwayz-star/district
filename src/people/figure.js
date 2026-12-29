@@ -32,21 +32,22 @@ function material(look, U) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 tint;varying vec4 vTint;varying vec3 vRp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTint=vec4(tint.rgb*tint.rgb,tint.a);vRp=position*' + RAW.toExponential(6) + '+vec3(0.0,1.0,0.0);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec4 vTint;varying vec3 vRp;uniform vec4 uMark[8];uniform float uMarks,uFade;
+varying vec4 vTint;varying vec3 vRp;uniform vec4 uMark[8];uniform vec4 uRun[8];uniform float uMarks,uFade;
 float ph(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 float pn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix(ph(i),ph(i+vec3(1,0,0)),f.x),mix(ph(i+vec3(0,1,0)),ph(i+vec3(1,1,0)),f.x),f.y),mix(mix(ph(i+vec3(0,0,1)),ph(i+vec3(1,0,1)),f.x),mix(ph(i+vec3(0,1,1)),ph(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(uFade<1.0&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))>uFade)discard;')
       .replace('#include <map_fragment>', `#include <map_fragment>
-diffuseColor.rgb*=vTint.rgb;float wet=0.0;if(uMarks>0.0){float w=0.0,c=0.0,n=pn(vRp*90.0)*0.6+pn(vRp*210.0)*0.4;for(int i=0;i<8;i++){vec4 k=uMark[i];if(k.w<=0.0)continue;vec3 e=vRp-k.xyz;float r=length(e*vec3(1.0,e.y<0.0?0.72:1.15,1.0));w=max(w,smoothstep(k.w*1.25,k.w*0.55,r+(n-0.5)*k.w*1.1));c=max(c,smoothstep(0.0075,0.0045,length(e)));}w*=uMarks;wet=w;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.16,0.02,0.02)+vec3(0.075,0.004,0.004),w*0.92);diffuseColor.rgb*=1.0-0.75*c*uMarks;}`)
+diffuseColor.rgb*=vTint.rgb;float wet=0.0;if(uMarks>0.0){float w=0.0,c=0.0,raw=0.0,n=pn(vRp*90.0)*0.6+pn(vRp*210.0)*0.4,big=pn(vRp*26.0)*0.6+pn(vRp*55.0)*0.4,core=0.0;for(int i=0;i<8;i++){vec4 k=uMark[i];if(k.w<=0.0)continue;vec3 e=vRp-k.xyz;float r=length(e*vec3(1.0,e.y<0.0?0.72:1.15,1.0));float rr=r+(big-0.5)*k.w*0.95+(n-0.5)*0.016;w=max(w,smoothstep(k.w*1.08,k.w*0.86,rr)*(0.86+0.14*smoothstep(k.w,k.w*0.5,rr)));core=max(core,smoothstep(0.034,0.012,r+(n-0.5)*0.014));float q=length(e)+(n-0.5)*uRun[i].y*0.7;if(uRun[i].y>0.0){c=max(c,smoothstep(uRun[i].y,uRun[i].y*0.55,q));raw=max(raw,smoothstep(uRun[i].y*2.1,uRun[i].y*1.1,q));}
+/* what runs down from it */if(uRun[i].x>0.0&&e.y<0.0){float a=-e.y/uRun[i].x,b=abs(dot(e.xz,vec2(-uRun[i].w,uRun[i].z))+0.014*(pn(vec3(e.y*32.0,float(i)*7.0,1.0))-0.5))+max(0.0,abs(dot(e.xz,uRun[i].zw))-0.09),g=min(k.w*0.34,0.011)*(1.0-0.45*a);float d=smoothstep(g,g*0.45,b)*smoothstep(1.0,0.93,a);w=max(w,d);core=max(core,d*0.7);}}w*=min(1.0,uMarks*1.4);wet=max(w*0.3,core*uMarks*0.75)*(1.0-c);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.13,0.008,0.008)+vec3(0.055,0.002,0.002),w*0.98);diffuseColor.rgb*=1.0-0.35*core*w;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.085,0.003,0.003),raw*0.8*uMarks);diffuseColor.rgb*=1.0-0.95*c*uMarks;}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(vTint.a,0.42,wet);');
-  }; m.customProgramCacheKey = () => 'person1'; return m;
+  }; m.customProgramCacheKey = () => 'person2'; return m;
 }
 
 export class Figure {
   constructor(look, scene) {
     this.look = look; this.q = Array.from({ length: MAIN }, q); this.wq = Array.from({ length: MAIN }, q); this.wp = Array.from({ length: MAIN }, v); this.at = v(); this.turn = q(); this.face = [1, TINY, TINY, TINY]; this.lid = TINY; this.talk = TINY; this.off = look.rest.map((r, i) => i && i < MAIN ? r.clone().sub(look.rest[PARENT[i]]) : v());
-    this.U = { uMark: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uMarks: { value: 0 }, uFade: { value: 1 } }; const bones = Array.from({ length: COUNT }, () => new THREE.Bone()), sk = this.sk = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())); sk.computeBoneTexture(); sk.update = () => { if (this.dirty) { sk.boneTexture.needsUpdate = true; this.dirty = false; } };
-    const m = this.mesh = new THREE.SkinnedMesh(look.lods[0], material(look, this.U)); m.bindMode = THREE.DetachedBindMode; m.skeleton = sk; m.bindMatrix.identity(); m.bindMatrixInverse.identity(); m.matrixAutoUpdate = false; m.boundingSphere = new THREE.Sphere(v(), 1.25); m.castShadow = true; m.receiveShadow = false; scene.add(m); this.lod = 0; this.marks = 0; this.skinned = -1; this.vp = null; this.stamp = 0;
+    this.U = { uMark: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uRun: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uMarks: { value: 0 }, uFade: { value: 1 } }; const bones = Array.from({ length: COUNT }, () => new THREE.Bone()), sk = this.sk = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())); sk.computeBoneTexture(); sk.update = () => { if (this.dirty) { sk.boneTexture.needsUpdate = true; this.dirty = false; } };
+    const m = this.mesh = new THREE.SkinnedMesh(look.lods[0], material(look, this.U)); m.bindMode = THREE.DetachedBindMode; m.skeleton = sk; m.bindMatrix.identity(); m.bindMatrixInverse.identity(); m.matrixAutoUpdate = false; m.boundingSphere = new THREE.Sphere(v(), 1.25); m.castShadow = true; m.receiveShadow = false; scene.add(m); this.lod = 0; this.marks = 0; this.soak = []; this.skinned = -1; this.vp = null; this.stamp = 0;
     this.yinv = look.yoke.map(y => [this.yokeAt(y, Q3.identity(), M).premultiply(M2.makeTranslation(look.rest[2])).invert().clone(), this.yokeAt2.clone().premultiply(M2.makeTranslation(look.rest[2])).invert()]);
   }
   /** the soft shoulder: two helper bones between chest and arm. qs = the arm, seen from the chest */
@@ -85,8 +86,11 @@ export class Figure {
     if (this.skinned === this.stamp) return; this.skinned = this.stamp; const L = this.look, P = this.vp ??= new Float32Array(L.n * 3), A = this.sk.boneMatrices, seen = L.used ??= [...new Set(L.tri)];
     for (const i of seen) { const x = L.pos[i * 4], y = L.pos[i * 4 + 1], z = L.pos[i * 4 + 2]; let X = 0, Y = 0, Z = 0; for (let k = 0; k < 4; k++) { const w = L.sw[i * 4 + k]; if (!w) continue; const m = L.si[i * 4 + k] * 16, f = w / 255; X += f * (A[m] * x + A[m + 4] * y + A[m + 8] * z + A[m + 12]); Y += f * (A[m + 1] * x + A[m + 5] * y + A[m + 9] * z + A[m + 13]); Z += f * (A[m + 2] * x + A[m + 6] * y + A[m + 10] * z + A[m + 14]); } P[i * 3] = X; P[i * 3 + 1] = Y; P[i * 3 + 2] = Z; }
   }
-  mark(rest, r) { this.U.uMark.value[this.marks++ % 8].set(rest.x, rest.y, rest.z, r); }
-  clean() { this.marks = 0; for (const m of this.U.uMark.value) m.set(0, 0, 0, 0); }
+  /** r = how big it is at first, grow = how big it gets as it soaks in, run = how far it runs down, hole = the wound itself */
+  mark(rest, r, grow = r, run = 0, hole = 0, bone = 0, normal = null) { const i = this.marks++ % 8; this.U.uMark.value[i].set(rest.x, rest.y, rest.z, r); if (normal) a1.copy(normal).applyQuaternion(Q.copy(this.wq[bone]).invert()).setY(0).normalize(); else a1.set(0, 0, -1); this.U.uRun.value[i].set(0, hole, a1.x, a1.z); this.soak[i] = { grow, run, wait: .5 + Math.random() * .7 }; }
+  /** cloth takes it up quickly at first, then slower and slower */
+  bleed(dt, upright) { for (let i = 0; i < 8; i++) { const s = this.soak[i]; if (!s) continue; const m = this.U.uMark.value[i], u = this.U.uRun.value[i]; m.w += (s.grow - m.w) * (1 - Math.exp(-.22 * dt)); if ((s.wait -= dt) < 0 && upright && u.x < s.run) u.x = Math.min(s.run, u.x + dt * (.012 + .07 * (1 - u.x / s.run))); } }
+  clean() { this.marks = 0; this.soak = []; for (const m of this.U.uMark.value) m.set(0, 0, 0, 0); for (const u of this.U.uRun.value) u.set(0, 0, 0, 0); }
 }
 const Q3b = q(), MC = new THREE.Matrix4(), b1 = v(), b2 = v();
 /** how close a ray passes to a line between two points */

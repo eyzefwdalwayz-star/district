@@ -25,7 +25,7 @@ export class People {
   update(dt) {
     const cam = this.game.body.head, vr = this.game.renderer.xr.isPresenting; let near = 0; for (const p of this.on) { const d = p.dist = p.fig.at.distanceTo(cam), f = p.fig, k = f.lod; const want = d < (k === 0 ? 5.6 : 5) ? 0 : d < (k <= 1 ? 9.5 : 8.8) ? 1 : 2; p.rank = d; f.want = want; near += want === 0; }
     if (near > 3) [...this.on].sort((a, b) => a.dist - b.dist).slice(3).forEach(p => { if (p.fig.want === 0) p.fig.want = 1; }); for (const p of this.on) { p.fig.detail(p.fig.want); p.fig.mesh.castShadow = p.dist < 5 || !vr; }
-    if (dt > 0) { this.barrels(); for (const p of this.on) { if (p.up) p.nerve.update(dt, this.aimed(p)); p.update(dt); } } this.voice.update(dt); this.fx.update(dt); this.shadows();
+    if (dt > 0) { this.barrels(); for (const p of this.on) { if (p.up) p.nerve.update(dt, this.aimed(p)); p.update(dt); } } this.voice.update(dt); this.fx.update(dt); if (dt > 0) for (const p of this.on) this.fx.bleed(p, dt); this.shadows();
   }
   // ---------- who has a gun pointed at them
   barrels() { let n = 0; for (const h of Object.values(this.game.hands)) { const w = h.held; if (w?.kind !== 'weapon') continue; const g = (this.guns ??= [])[n] ??= { from: v(), dir: v() }; n++; w.muzzle(g.from); w.line(g.from, g.dir); } this.barrel = n; if (this.pretend) { (this.guns ??= [])[n] = this.pretend; this.barrel = ++n; } }

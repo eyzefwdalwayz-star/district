@@ -41,7 +41,8 @@ One material for all weapons, fixed pools for effects and cases, one shadow ligh
 | `gait.js` | Feet. Walking is single steps, running is a rhythm; a planted foot never slides |
 | `ragdoll.js` | The physical body: joints with limits, muscles that fade, limbs that push each other away |
 | `figure.js` | The model: skeleton, three levels of detail, marks |
-| `voice.js`, `impact.js` | Cries and body sounds; dust, drops and marks |
+| `voice.js` | Cries and body sounds |
+| `impact.js` | Blood: stains that soak and run, exit wounds, spatter on what is behind, drips, a pool under somebody down. The Blood setting (Off, Light, Realistic) scales it |
 
 States: `up` (standing, moving, hurt) to `kneel` to `down` (physics) to `rise` and back to `up`, or `gone`. Poses are worked out every frame, not played back: springs for the jolt, hands sent to where they are needed, and the last pose blended into the next, so nothing snaps. `Person.hit` turns bone, direction and power into jolt, lost balance, pain and a choice of reaction, never the same one twice running.
 
