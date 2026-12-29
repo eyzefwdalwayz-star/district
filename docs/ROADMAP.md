@@ -29,6 +29,8 @@ Things to throw, on a table by the weapon wall: grenades with a ring to pull and
 
 A second car in the lot with two people in it. It drives rounds and stops for people; shoot at it or ram it and it hunts you, with the passenger shooting out of the window. Tyres go flat when shot and pull the car to that side. Doors can be opened and people pulled out of their seats, and then the car is yours. The panel sets it to off, drives or hunts.
 
-Being built, one after the other: a motorcycle and a pickup, a first city block.
+A motorcycle that leans, falls over and can be picked up again, and a pickup with an open back: people climb in when you tap the horn, or you climb in and somebody drives.
+
+Being built: a first city block.
 
 Then: tuning the car, punches and voices by feel in a real headset, a frame-rate check on a real headset.

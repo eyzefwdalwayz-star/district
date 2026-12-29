@@ -12,7 +12,7 @@ const ROWS = {
   ],
   Testing: [
     { k: 'ammo', t: 'Ammo', o: [['real', 'Real'], ['endless', 'Endless']] }, { k: 'recoil', t: 'Recoil', o: [[0, 'Off'], [.5, 'Half'], [1, 'Full']] }, { k: 'trace', t: 'Show where shots went', o: [[false, 'Off'], [true, 'On']] },
-    { k: 'slow', t: 'Slow motion', o: [[false, 'Off'], [true, 'On']] }, { k: 'cleanup', t: 'Tidy dropped things away', o: [[false, 'Off'], [true, 'On']] }, { t: 'Targets and holes', act: 'reset', o: [['reset', 'Reset range']] }, { t: 'Dropped weapons', act: 'rack', o: [['rack', 'Back to the wall']] }, { t: 'Test drive', act: 'toCar', o: [['toCar', 'Go to the car']] }, { k: 'rivals', t: 'The other car', o: [['off', 'Off'], ['round', 'Drives'], ['hunt', 'Hunts']] },
+    { k: 'slow', t: 'Slow motion', o: [[false, 'Off'], [true, 'On']] }, { k: 'cleanup', t: 'Tidy dropped things away', o: [[false, 'Off'], [true, 'On']] }, { t: 'Targets and holes', act: 'reset', o: [['reset', 'Reset range']] }, { t: 'Dropped weapons', act: 'rack', o: [['rack', 'Back to the wall']] }, { t: 'Go to', act: 'toCar', o: [['home', 'Car'], ['truck', 'Pickup'], ['bike', 'Motorcycle']] }, { k: 'rivals', t: 'The other car', o: [['off', 'Off'], ['round', 'Drives'], ['hunt', 'Hunts']] },
   ],
   Settings: [
     { k: 'hold', t: 'Grip button', o: [['hold', 'Hold'], ['tap', 'Tap']] }, { k: 'turn', t: 'Turning', o: [['snap', 'Snap'], ['smooth', 'Smooth']] }, { k: 'turnAngle', t: 'Snap angle', o: [[30, '30°'], [45, '45°'], [90, '90°']] }, { k: 'speed', t: 'Walking speed', step: .2, min: 1, max: 3.4, f: v => v.toFixed(1) + ' m/s' },
@@ -58,6 +58,6 @@ export class Panel {
   }
   rows(R) {
     const step = Math.min(84, 700 / R.length), h = Math.min(70, step - 8); R.forEach((r, i) => { const y = 146 + i * step; this.text(r.t, 60, y + h / 2 + 1, 31); if (r.step) { const v = settings[r.k], go = n => () => set(r.k, Math.min(r.max, Math.max(r.min, Math.round((v + n * r.step) * 100) / 100))); this.btn(r.k + '-', '−', 800, y, 92, h, false, go(-1), 40); this.text(r.f(v), 996, y + h / 2 + 2, 30, INK, 600, 'center'); this.btn(r.k + '+', '+', 1100, y, 92, h, false, go(1), 38); }
-      else { const w = r.act ? 392 : (392 - (r.o.length - 1) * 12) / r.o.length; r.o.forEach(([v, t], j) => this.btn((r.k ?? r.act) + j, t, 800 + j * (w + 12), y, w, h, r.k && settings[r.k] === v, () => r.act ? this.game[r.act]() : set(r.k, v), 28)); } });
+      else { const w = r.act && r.o.length < 2 ? 392 : (392 - (r.o.length - 1) * 12) / r.o.length; r.o.forEach(([v, t], j) => this.btn((r.k ?? r.act) + j, t, 800 + j * (w + 12), y, w, h, r.k && settings[r.k] === v, () => r.act ? this.game[r.act](v) : set(r.k, v), 28)); } });
   }
 }

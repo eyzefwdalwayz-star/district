@@ -13,7 +13,7 @@ from mathutils.bvhtree import BVHTree
 MATS = dict(black=0, steel=1, bright=2, polymer=3, grip=4, rubber=5, wood=6, brass=7, glass=8, white=9, red=10,
             glow=11, sand=12, bore=13, copper=14, grey=15, shell=16, accent=17, lens=18, blue=19,
             ash=20, blade=21, paint=22, tape=23,
-            paint2=24, tan=25, soft=26, carpet=27, brown=28, cream=29,
+            paint2=24, tan=25, soft=26, carpet=27, brown=28, cream=29, lampw=30, lampr=31,
             olive=32, bottle=33, amber=34, brick=35, rag=36, can=37, yellow=38)     # from 32 on: the half steps in between
 MM = 0.001
 
@@ -225,7 +225,7 @@ def rail(f0, f1, h, w=21, up=1):
 
 
 class Gun:
-    def __init__(self, name): self.name = name; self.parts = {}; self.anchors = {}; reset(); random.seed(7)
+    def __init__(self, name, reach=34.0): self.name = name; self.reach = reach; self.parts = {}; self.anchors = {}; reset(); random.seed(7)
 
     def add(self, part, o, mat, bevel=0.5, seg=2, angle=32, smooth=True, pivot=None):
         """finish a piece: round its edges, mark the worn ones, and put it on a moving part"""
@@ -286,7 +286,7 @@ class Gun:
         tree = BVHTree.FromPolygons(V, F); rng = random.Random(3); dirs = []
         for i in range(n):
             u, v = (i + 0.5) / n, (i * 0.618034) % 1; r = math.sqrt(u); q = 2 * math.pi * v; dirs.append(Vector((r * math.cos(q), r * math.sin(q), math.sqrt(1 - u))))
-        R = 34.0
+        R = self.reach                                  # how far a corner's shade carries
         for o in ob.values():
             me = o.data; w = [d.value for d in me.attributes['wear'].data]; m = [d.value for d in me.attributes['mid'].data]
             c = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')

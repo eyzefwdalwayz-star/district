@@ -69,5 +69,7 @@ export const GRIPS = {
   // the car: a hand anywhere on the wheel uses the one at three (or nine) o'clock, turned round the axle
   wheel: { main: haft([-6, 0, 198], { stay: .8, skip: ['arms'] }) },
   // fingers go in from below, behind the bar
+  // a handlebar: palm down on the rubber, thumb underneath on the inside
+  bar: { main: { at: [-9, 21, 0], fingers: [.93, .36, 0], palm: [.36, -.93, 0], wrap: [1, 1, 1, 1, 1], reach: 90, stay: .8 } },
   pull: { main: { at: [0, -13, 56], fingers: [0, .5, -1], palm: [0, 1, .25], stay: 1, left: { at: [0, -13, -56], fingers: [0, .5, 1], palm: [0, 1, -.25], stay: 1 } } },
 };

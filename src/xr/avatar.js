@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import { skinMaterial } from './hand-model.js';
 import { ease, clamp, smooth } from '../core/spring.js';
-import { HIP } from '../vehicle/seat.js';
 
 const v = () => new THREE.Vector3(), [S, W, D, P, E, F, U, X, Y, Z, A, H, a1, a2, a3, a4, a5, a6] = Array.from({ length: 18 }, v), M = new THREE.Matrix4(), N = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), Q3 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const UPPER = .30, FORE = .262, AXIS = .042;            // arm lengths, and how far the middle of the arm sits inside the shoulder joint
@@ -24,8 +23,9 @@ export class Avatar {
   /** behind a wheel: hips on the seat, back against it, feet on the pedals */
   sit(dt, car) {
     const { k, root } = this, g = this.game, head = g.body.head, by = g.body.yaw, s = this.tall / 1.752, e = g.headM.elements, down = smooth(.45, .95, e[9]); root.scale.set(s * .92, s, s * .86); root.rotation.y = by; P.set(0, -.15 * s, (.125 + .12 * down) * s).applyAxisAngle(UP, by).add(head); this.last.copy(P); this.vel.set(0, 0, 0); this.drop = 0;
-    H.copy(HIP).applyMatrix4(car.root.matrixWorld); D.subVectors(P, H).applyAxisAngle(UP, -by); k.body.rotation.set(Math.atan2(D.z, D.y), 0, -Math.atan2(D.x, D.y)); k.root.position.y = 0; const gas = car.gas, br = car.brake;
+    const bike = car.spec.wheels === 2; H.copy(car.spec.hip).applyMatrix4(car.root.matrixWorld); D.subVectors(P, H).applyAxisAngle(UP, -by); k.body.rotation.set(Math.atan2(D.z, D.y), 0, -Math.atan2(D.x, D.y)); k.root.position.y = 0; const gas = car.gas, br = car.brake;
     for (const [i, L] of [[0, 'L'], [1, 'R']]) { const f = i ? gas * .5 + br : 0; k['hip' + L].rotation.set(1.52, 0, (i ? -.02 : -.12) + (i ? .06 * br : 0)); k['knee' + L].rotation.x = -1.02 + .06 * f; k['foot' + L].rotation.x = .12 - (i ? .2 * f : 0); }
+    if (bike) { /* a leg on each side, feet on the boards; the left one comes down when it stands */ this.foot = (this.foot ?? 1) + ((car.speed < 1.2 ? 1 : 0) - (this.foot ?? 1)) * ease(6, dt); const l = car.move.lean, b = this.foot; for (const [i, L] of [[0, 'L'], [1, 'R']]) { const s = i ? 1 : -1, d = i ? 0 : b; k['hip' + L].rotation.set(1.06 - .5 * d, 0, s * (.36 + .06 * d) + l * .85); k['knee' + L].rotation.x = -1.16 + .72 * d; k['foot' + L].rotation.x = .1 - .3 * d; } }
     root.position.set(H.x, H.y - .98 * s, H.z); root.updateMatrixWorld(true); A.set(0, .6218, 0).applyMatrix4(k.body.matrixWorld); root.position.add(D.subVectors(P, A)); root.updateMatrixWorld(true); this.arm('left', -1, s, dt); this.arm('right', 1, s, dt); for (const y of this.yoke) this.shoulder(y); this.belt.copy(k.body.matrixWorld);
   }
   legs(ha, dt, by) {

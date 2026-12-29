@@ -1,7 +1,7 @@
 """Builds the car's sounds: an engine fired cylinder by cylinder through a modelled exhaust, the starter and horn, doors, glass, tyres and wind.
 Nothing is recorded. Everything is worked out on a circle (FFT), so every loop joins up with itself; each is written with some of itself
-on both ends, so the little delay an mp3 adds does not matter. Run: python3 tools/bake-car-sounds.py   (needs numpy and ffmpeg)"""
-import json, os, subprocess, wave
+on both ends, so the little delay an mp3 adds does not matter. Run: python3 tools/bake-car-sounds.py   (needs numpy and ffmpeg; 'new' only makes the truck and the motorcycle)"""
+import json, os, subprocess, sys, wave
 import numpy as np
 SR = 44100
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'sounds')
@@ -17,6 +17,9 @@ def filt(x, fn):
     F = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR); return np.fft.irfft(F * fn(f), len(x))
 def norm(x, rms=0.17): x = x - x.mean(); return x * rms / (np.sqrt((x ** 2).mean()) + 1e-9)
 ENGINE = dict(fire=[(120 * i, 0) for i in range(6)], rpm=[760, 2500, 5400], pipe=[1.25, 1.25], refl=0.5, damp=1900, lope=0.06, rasp=0.32, mech=0.16, whine=0.05, drive=1.9, bands=[(110, .7, 5), (330, .5, 5), (900, .6, 3), (2400, .7, -2)], top=6000, low=38, horn=[392, 494], hr=0.6, turbo=0.10)
+# the pickup: an old V8 with two pipes, uneven between them, which is the burble. The motorcycle: a V-twin, two close beats and a gap
+TRUCK = {**ENGINE, 'fire': [(0, 0), (90, 1), (180, 0), (270, 0), (360, 1), (450, 0), (540, 1), (630, 1)], 'rpm': [640, 2000, 4300], 'pipe': [2.1, 2.35], 'refl': 0.56, 'damp': 1200, 'lope': 0.12, 'rasp': 0.36, 'mech': 0.12, 'whine': 0.02, 'drive': 2.2, 'bands': [(95, .7, 6), (240, .6, 5), (700, .6, 2), (2600, .7, -4)], 'top': 4600, 'low': 34, 'turbo': 0}
+TWIN = {**ENGINE, 'fire': [(0, 0), (315, 0)], 'rpm': [820, 2200, 4600], 'pipe': [0.95, 0.95], 'refl': 0.42, 'damp': 1500, 'lope': 0.16, 'rasp': 0.5, 'mech': 0.24, 'whine': 0, 'drive': 2.6, 'bands': [(120, .8, 6), (300, .6, 6), (820, .7, 3), (2300, .7, -2)], 'top': 5200, 'low': 40, 'turbo': 0}
 BANDS = [(0, 100), (100, 300), (300, 1000), (1000, 3000), (3000, 20000)]
 def balance(x, want, lim=20):
     # headset speakers have no real bass, so the growl has to sit in the middle: pull the five bands to these shares
@@ -120,7 +123,9 @@ def write(name, segs):
     with wave.open(tmp, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((y * 32000).astype('<i2').tobytes())
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', tmp, '-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', '112k', os.path.join(OUT, name + '.mp3')], check=True); os.remove(tmp); return meta
 if __name__ == '__main__':
-    n = 2 * SR; M = write('car-engine', [('engine-%d' % k, loop(ENGINE, r, k, [2.4, 1.5, 1.2][k]), True) for k, r in enumerate(ENGINE['rpm'])] + [('car-start', starter(ENGINE, True), False), ('car-horn', hold(horn(ENGINE), .2, .5), True)])
-    M |= write('car-fx', [('car-crash', crash(), False), ('car-door', door(), False), ('car-latch', latch(), False), ('car-shift', shift(), False), ('car-glass', glass(), False), ('car-knock', knock(), False), ('car-window', motor(), True),
+    M = {}
+    for f, E, k0 in (('truck-engine', TRUCK, 'truck'), ('moto-engine', TWIN, 'moto')): M |= write(f, [('%s-%d' % (k0, k), loop(E, r, k, [2.6, 1.6, 1.2][k]), True) for k, r in enumerate(E['rpm'])] + [(k0 + '-start', starter(E, k0 == 'moto'), False)])
+    n = 2 * SR; M |= {} if 'new' in sys.argv else write('car-engine', [('engine-%d' % k, loop(ENGINE, r, k, [2.4, 1.5, 1.2][k]), True) for k, r in enumerate(ENGINE['rpm'])] + [('car-start', starter(ENGINE, True), False), ('car-horn', hold(horn(ENGINE), .2, .5), True)])
+    M |= {} if 'new' in sys.argv else write('car-fx', [('car-crash', crash(), False), ('car-door', door(), False), ('car-latch', latch(), False), ('car-shift', shift(), False), ('car-glass', glass(), False), ('car-knock', knock(), False), ('car-window', motor(), True),
         ('car-tyre', roll(n, lambda f: hp(f, 45) * lp(f, 420, 1) * eq(f, [(110, .6, 5)]), 0.22), True), ('car-skid', roll(n, lambda f: hp(f, 380) * lp(f, 2600, 1) * eq(f, [(820, .4, 8), (1500, .4, 4)]), 0.4), True), ('car-wind', roll(n, lambda f: hp(f, 120) * lp(f, 900, 1), 0.3), True)])
     p = os.path.join(OUT, 'list.json'); json.dump({**json.load(open(p)), **M}, open(p, 'w')); print(len(M), 'car sounds')

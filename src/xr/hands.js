@@ -1,4 +1,5 @@
 // The player's two hands: what they reach for, what they hold, and how they look doing it.
+import { sharp } from '../weapons/still.js';
 import * as THREE from 'three';
 import { HandModel } from './hand-model.js';
 import { HandInput } from './input.js';
@@ -27,7 +28,7 @@ export class Hand {
       const d = it.palmAt(h, this.side, V).distanceTo(this.palm), reach = it.parked?.reach ?? h.reach + (it.parked?.wall ? .05 : 0); if (d > reach) continue; const s = d - h.bias; if (s < score) { score = s; best = h; } } }
     for (const h of g.body.pouches) { const d = h.point(V).distanceTo(this.palm); if (d < h.reach && d < score && h.ok(this)) { score = d; best = h; } } return best;
   }
-  take(h) { let item = h.item; if (h.take) { item = h.take(this); if (!item) return; h = item.handles.main; if (item.kind !== 'weapon') this.place(item, h); } this.held = item; this.h = h; this.start(); item.grab(this, h); this.input.buzz(.3, 16); this.game.sound.play(h.pouch ? 'pouch' : 'grab', this.palm, .35); }
+  take(h) { let item = h.item; if (h.take) { item = h.take(this); if (!item) return; h = item.handles.main; if (item.kind !== 'weapon') this.place(item, h); } sharp(item); this.held = item; this.h = h; this.start(); item.grab(this, h); this.input.buzz(.3, 16); this.game.sound.play(h.pouch ? 'pouch' : 'grab', this.palm, .35); }
   place(item, h) { item.place(M.copy(this.input.matrix).multiply(T.copy(h.frame[this.side]).invert())); }
   letGo() { const it = this.held; this.held = null; this.h = null; this.start(); it.letGo(this); }
   /** the hand ends up empty without throwing anything */
