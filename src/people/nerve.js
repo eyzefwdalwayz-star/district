@@ -19,11 +19,11 @@ export class Nerve {
     }
     p.fear = 1; p.lookT = Math.min(p.lookT, 0); this.seen = .2;
     if (this.mode === 'up') {
-      for (const a of p.arms) if (a.kind !== 'up' && !(a.kind === 'wound' && a.goal && p.pain > .35)) p.arm(a, 'up', 1, 7, rnd(0, .1)); for (const a of p.arms) if (a.kind === 'up') a.until = p.game.time + .3;
+      for (const a of p.arms) if ((a.kind !== 'up' || !a.goal) && !(a.kind === 'wound' && a.goal && p.pain > .35)) p.arm(a, 'up', 1, 7, rnd(0, .1)); for (const a of p.arms) if (a.kind === 'up') a.until = p.game.time + .3;
       if ((this.next -= dt) < 0) { this.next = rnd(2.2, 5); p.people.voice.say(p, Math.random() < .6 ? 'gasp' : 'effort', .35); p.sp.hy.v += rnd(-1, 1); p.sp.shug.v += .6; }
       if (this.safe > 1.7 + this.bold * 1.6) { if (Math.random() < .42 && this.run()) return; this.go('watch'); this.drop(); }
     } else if (this.mode === 'flee') { if (!this.route) this.arrive(); else if (this.t > .4 && p.speed < .7) { if ((this.stuck += dt) > .7) this.arrive(); } else this.stuck = 0; if (this.t > 1 && (this.next -= dt) < 0) { this.next = rnd(1.6, 2.8); if (Math.random() < .5) p.glance = p.game.time + .55; } }
-    else if (this.mode === 'cower') { for (const a of p.arms) if (a.kind !== 'up' && !a.goal) p.arm(a, this.hide ? 'ears' : 'guard', 2, 7, rnd(0, .15)); if (gun && d < 14 && this.t > .5) return this.surrender(); if (this.t > 3 + 3 * this.bold && this.safe > 2.5) { this.go('watch'); this.drop(); } }
+    else if (this.mode === 'cower') { for (const a of p.arms) if (a.kind === 'up' || !a.goal) p.arm(a, this.hide ? 'ears' : 'guard', 2, 7, rnd(0, .15)); if (gun && d < 14 && this.t > .5) return this.surrender(); if (this.t > 3 + 3 * this.bold && this.safe > 2.5) { this.go('watch'); this.drop(); } }
   }
   angle() { const p = this.p; return Math.atan2(-(p.threat.x - p.pos.x), -(p.threat.z - p.pos.z)); }
   drop() { for (const a of this.p.arms) if (a.kind === 'up' || a.kind === 'ears' || a.kind === 'guard') a.until = Math.min(a.until, this.p.game.time + rnd(.05, .5)); }
