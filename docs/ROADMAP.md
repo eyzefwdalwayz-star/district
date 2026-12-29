@@ -3,7 +3,7 @@
 A phase starts only when the one before it is finished and good.
 
 1. **Weapon system (now)**: handling, reloads, attachments, sounds, effects, a test hall
-2. Open world: a fictional American coastal city
+2. Open world: a fictional Midwestern city in the spirit of Chicago and Detroit: brick two-flats and greystones, elevated train tracks over the street, corner stores, alleys with wooden back porches, old car plants, wide avenues, a river with steel bridges, a cold grey light. All names are our own
 3. Multiplayer and social
 4. Gangs and territory
 5. Vehicles and driving
@@ -21,4 +21,8 @@ Bat, crowbar and knife, on people and on the room, held in one hand or two, thro
 
 A test drive behind the hall: one car with doors you open, a wheel you hold, windows you shoot out of, and a lot with cones, a ramp and steel plates.
 
-Next: tuning the car, punches and voices by feel in a real headset, a frame-rate check on a real headset.
+People who fight back: some use their fists, some a knife, some a gun, from behind cover. You can be hurt, block, take their weapon, and make them give up. Who does it, and whether you can be hurt, is in the menu.
+
+Being built, one after the other: grab moves, things to throw, fights with cars, a motorcycle and a pickup, a first city block.
+
+Then: tuning the car, punches and voices by feel in a real headset, a frame-rate check on a real headset.

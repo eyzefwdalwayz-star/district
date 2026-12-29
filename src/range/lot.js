@@ -71,7 +71,7 @@ export class Lot {
   /** can this be seen through the gateway, or is the wall in between? */
   seen(eye, p, r) { if (eye.z > 5.6 && eye.z < 7 || eye.z > 6.25 === p.z > 6.25 || Math.abs(p.z - 6.25) < r) return true; const t = (6.25 - eye.z) / (p.z - eye.z || 1), x = eye.x + (p.x - eye.x) * t; return x > GATE.x0 - r && x < GATE.x1 + r; }
   /** what the wall hides is not drawn */
-  cull(game) { const H = game.body.head, e = game.headM.elements, gx = 11 - H.x, gz = 6.2 - H.z; this.group.visible = H.z > 5 || -e[8] * gx - e[10] * gz > -.25 * Math.hypot(gx, gz); for (const i of game.items) if (!i.parked?.fixed) i.root.visible = !!i.held || this.seen(H, V.setFromMatrixPosition(i.root.matrixWorld), 1); for (const p of game.people.on) p.fig.mesh.visible = p.shown !== false && this.seen(H, p.fig.wp[0], 1.1); }
+  cull(game) { const H = game.body.head, e = game.headM.elements, gx = 11 - H.x, gz = 6.2 - H.z; this.group.visible = H.z > 5 || -e[8] * gx - e[10] * gz > -.25 * Math.hypot(gx, gz); for (const i of game.items) if (!i.parked?.fixed) i.root.visible = !!i.held || !!i.parked?.person || this.seen(H, V.setFromMatrixPosition(i.root.matrixWorld), 1); for (const p of game.people.on) p.fig.mesh.visible = p.shown !== false && this.seen(H, p.fig.wp[0], 1.1); }
   /** the ways a person can go: the hall, the gateway, the lot. p is moved to the nearest place inside */
   keep(p, r, hall) {
     const gx = p.x > GATE.x0 + r && p.x < GATE.x1 - r, a = GATE.z0 - r, b = GATE.z1 + r; if (p.z > a && p.z < b && (gx || p.x > GATE.x0 - .1 && p.x < GATE.x1 + .1)) { p.x = Math.min(GATE.x1 - r, Math.max(GATE.x0 + r, p.x)); return p; }

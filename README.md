@@ -35,6 +35,6 @@ Fresh ammo is at the front of the belt while the other hand holds a weapon. Hols
 
 There is no build step. `npm start` serves the folder; WebXR needs `https` or `localhost`.
 
-`node tools/test/melee.mjs` swings the bat, crowbar and knife. `node tools/test/drive.mjs hands` (or `road`, `shots`) opens the car, drives it and shoots from it. `npm test` picks up, loads, fires and reloads every weapon in an emulated headset (needs `npm i`). `node tools/test/people.mjs` does the same for the people.
+`node tools/test/melee.mjs` swings the bat, crowbar and knife. `node tools/test/drive.mjs hands` (or `road`, `shots`) opens the car, drives it and shoots from it. `node tools/test/fight.mjs` checks the people who fight back. `npm test` picks up, loads, fires and reloads every weapon in an emulated headset (needs `npm i`). `node tools/test/people.mjs` does the same for the people.
 
 More: [how it is built](docs/ARCHITECTURE.md), [adding a weapon](docs/WEAPONS.md), [roadmap](docs/ROADMAP.md).

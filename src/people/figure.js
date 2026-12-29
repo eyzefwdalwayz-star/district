@@ -1,6 +1,7 @@
 // A person you can see: one skinned mesh in three levels of detail, a skeleton kept as plain numbers, and an exact answer to "where did that bullet land".
 import * as THREE from 'three';
 import { fresh } from '../core/fresh.js';
+import { closing } from './fist.js';
 
 export const B = Object.fromEntries(['pelvis', 'spine', 'chest', 'head', 'shL', 'shR', 'elL', 'elR', 'haL', 'haR', 'hipL', 'hipR', 'kneeL', 'kneeR', 'footL', 'footR', 'face0', 'face1', 'face2', 'face3', 'lid', 'talk', 'yaL', 'ybL', 'yaR', 'ybR'].map((n, i) => [n, i]));
 export const PARENT = [-1, 0, 1, 2, 2, 2, 4, 5, 6, 7, 0, 0, 10, 11, 12, 13], MAIN = 16, COUNT = 26;
@@ -15,7 +16,7 @@ export class Look {
     const [buf, img] = await Promise.all([fetch(fresh(`${base}people/${name}.bin`)).then(r => r.arrayBuffer()), fetch(fresh(`${base}people/${name}.webp`)).then(r => r.blob()).then(b => createImageBitmap(b))]), n = new DataView(buf).getUint32(0, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), at = 4 + n, L = new Look(); L.name = name; L.bulk = j.bulk; const get = k => { const m = j.a[k]; return new T[m.t](buf, at + m.o, m.n); };
     const att = { position: [4, 0], normal: [4, 1], tint: [4, 1], uv: [2, 1], skinIndex: [4, 0], skinWeight: [4, 1] }, G = {}; for (const k in att) G[k] = new THREE.BufferAttribute(get(k), att[k][0], !!att[k][1]);
     L.lods = [0, 1, 2].map(i => { const g = new THREE.BufferGeometry(); for (const k in G) g.setAttribute(k, G[k]); g.setIndex(new THREE.BufferAttribute(get('lod' + i), 1)); g.boundingSphere = new THREE.Sphere(v(), 9); return g; }); L.pos = G.position.array; L.si = G.skinIndex.array; L.sw = G.skinWeight.array; L.tri = get('lod1'); L.n = j.n;
-    const t = L.map = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; L.rest = j.bones.map(b => v().fromArray(b)); L.yoke = j.yoke.map((y, i) => ({ s: y.s, k: v().fromArray(y.k), k2: v().fromArray(y.k2), sh: B.shL + i, a: B.yaL + i * 2, b: B.ybL + i * 2 })); L.fit(); return L;
+    const t = L.map = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; L.rest = j.bones.map(b => v().fromArray(b)); L.yoke = j.yoke.map((y, i) => ({ s: y.s, k: v().fromArray(y.k), k2: v().fromArray(y.k2), sh: B.shL + i, a: B.yaL + i * 2, b: B.ybL + i * 2 })); L.fit(); closing(L, B.haL, B.haR).forEach((a, i) => { const A = new THREE.BufferAttribute(a, 4); for (const g of L.lods) g.setAttribute(i ? 'gripTo' : 'fistTo', A); }); return L;
   }
   /** the surface a hand can feel: points spread evenly over the outside of the body (about 3 cm apart), each with the way out. Made the first time somebody comes within reach */
   shell() {
@@ -40,7 +41,7 @@ export class Look {
 function material(look, U) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, map: look.map, metalness: 0, roughness: 1, envMapIntensity: .95 }); m.name = 'person';
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 tint;varying vec4 vTint;varying vec3 vRp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTint=vec4(tint.rgb*tint.rgb,tint.a);vRp=position*' + RAW.toExponential(6) + '+vec3(0.0,1.0,0.0);');
+    Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 tint,fistTo,gripTo;uniform vec4 uHand;varying vec4 vTint;varying vec3 vRp;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec2 hw=position.x<0.0?uHand.xy:uHand.zw;float hk=(fistTo.w*hw.x+gripTo.w*hw.y)/8000.0;if(hk!=0.0){float hc=cos(hk),hs=sin(hk);objectNormal.xy=vec2(objectNormal.x*hc-objectNormal.y*hs,objectNormal.x*hs+objectNormal.y*hc);}').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed+=fistTo.xyz*hw.x+gripTo.xyz*hw.y;vTint=vec4(tint.rgb*tint.rgb,tint.a);vRp=position*' + RAW.toExponential(6) + '+vec3(0.0,1.0,0.0);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec4 vTint;varying vec3 vRp;uniform vec4 uMark[8];uniform vec4 uRun[8];uniform vec4 uCut[8];uniform float uMarks,uFade;
 float ph(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
@@ -50,13 +51,13 @@ float pn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix
 diffuseColor.rgb*=vTint.rgb;float wet=0.0;if(uMarks>0.0){float w=0.0,c=0.0,raw=0.0,n=pn(vRp*90.0)*0.6+pn(vRp*210.0)*0.4,big=pn(vRp*26.0)*0.6+pn(vRp*55.0)*0.4,core=0.0;for(int i=0;i<8;i++){vec4 k=uMark[i];if(k.w<=0.0)continue;vec3 e1=vRp-k.xyz,ct=uCut[i].xyz,e=e1-ct*clamp(dot(e1,ct)/max(dot(ct,ct),1e-7),-1.0,1.0);float r=length(e*vec3(1.0,e.y<0.0?0.72:1.15,1.0));float rr=r+(big-0.5)*k.w*0.95+(n-0.5)*0.016;w=max(w,smoothstep(k.w*1.08,k.w*0.86,rr)*(0.86+0.14*smoothstep(k.w,k.w*0.5,rr)));core=max(core,smoothstep(0.034,0.012,r+(n-0.5)*0.014));float q=length(e)+(n-0.5)*uRun[i].y*0.7;if(uRun[i].y>0.0){c=max(c,smoothstep(uRun[i].y,uRun[i].y*0.55,q));raw=max(raw,smoothstep(uRun[i].y*2.1,uRun[i].y*1.1,q));}
 /* what runs down from it */if(uRun[i].x>0.0&&e1.y<0.0){float a=-e1.y/uRun[i].x,b=abs(dot(e1.xz,vec2(-uRun[i].w,uRun[i].z))+0.014*(pn(vec3(e1.y*32.0,float(i)*7.0,1.0))-0.5))+max(0.0,abs(dot(e1.xz,uRun[i].zw))-0.09),g=min(k.w*0.34,0.011)*(1.0-0.45*a);float d=smoothstep(g,g*0.45,b)*smoothstep(1.0,0.93,a);w=max(w,d);core=max(core,d*0.7);}}w*=min(1.0,uMarks*1.4);wet=max(w*0.3,core*uMarks*0.75)*(1.0-c);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.13,0.008,0.008)+vec3(0.055,0.002,0.002),w*0.98);diffuseColor.rgb*=1.0-0.35*core*w;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.085,0.003,0.003),raw*0.8*uMarks);diffuseColor.rgb*=1.0-0.95*c*uMarks;}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(vTint.a,0.42,wet);');
-  }; m.customProgramCacheKey = () => 'person2'; return m;
+  }; m.customProgramCacheKey = () => 'person3'; return m;
 }
 
 export class Figure {
   constructor(look, scene) {
     this.look = look; this.q = Array.from({ length: MAIN }, q); this.wq = Array.from({ length: MAIN }, q); this.wp = Array.from({ length: MAIN }, v); this.at = v(); this.turn = q(); this.face = [1, TINY, TINY, TINY]; this.lid = TINY; this.talk = TINY; this.off = look.rest.map((r, i) => i && i < MAIN ? r.clone().sub(look.rest[PARENT[i]]) : v());
-    this.U = { uMark: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uRun: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uCut: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uMarks: { value: 0 }, uFade: { value: 1 } }; const bones = Array.from({ length: COUNT }, () => new THREE.Bone()), sk = this.sk = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())); sk.computeBoneTexture(); sk.update = () => { if (this.dirty) { sk.boneTexture.needsUpdate = true; this.dirty = false; } };
+    this.U = { uMark: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uRun: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uCut: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uHand: { value: new THREE.Vector4() }, uMarks: { value: 0 }, uFade: { value: 1 } }; const bones = Array.from({ length: COUNT }, () => new THREE.Bone()), sk = this.sk = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())); sk.computeBoneTexture(); sk.update = () => { if (this.dirty) { sk.boneTexture.needsUpdate = true; this.dirty = false; } };
     const m = this.mesh = new THREE.SkinnedMesh(look.lods[0], material(look, this.U)); m.bindMode = THREE.DetachedBindMode; m.skeleton = sk; m.bindMatrix.identity(); m.bindMatrixInverse.identity(); m.matrixAutoUpdate = false; m.boundingSphere = new THREE.Sphere(v(), 1.25); m.castShadow = true; m.receiveShadow = false; scene.add(m); this.lod = 0; this.marks = 0; this.soak = []; this.skinned = -1; this.vp = null; this.stamp = 0;
     this.yinv = look.yoke.map(y => [this.yokeAt(y, Q3.identity(), M).premultiply(M2.makeTranslation(look.rest[2])).invert().clone(), this.yokeAt2.clone().premultiply(M2.makeTranslation(look.rest[2])).invert()]);
   }

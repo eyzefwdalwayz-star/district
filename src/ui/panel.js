@@ -8,7 +8,7 @@ const pct = v => Math.round(v * 100) + '%';
 const ROWS = {
   People: [
     { k: 'people', t: 'How many', o: [[0, 'None'], [4, '4'], [8, '8']] }, { k: 'moving', t: 'Walking about', o: [[false, 'Off'], [true, 'On']] }, { k: 'tough', t: 'How much they can take', o: [[false, 'Normal'], [true, 'A lot']] },
-    { k: 'fear', t: 'Afraid of a gun pointed at them', o: [[false, 'Off'], [true, 'On']] }, { k: 'recover', t: 'Get up after a knock-down', o: [[false, 'Off'], [true, 'On']] }, { k: 'effects', t: 'Blood', o: [[0, 'Off'], [.5, 'Light'], [1, 'Realistic']] }, { t: 'Start fresh', act: 'resetPeople', o: [['reset', 'Reset people']] },
+    { k: 'fear', t: 'Afraid of a gun pointed at them', o: [[false, 'Off'], [true, 'On']] }, { k: 'foes', t: 'Who fights back', o: [['off', 'Nobody'], ['some', 'Some'], ['all', 'Everybody']] }, { k: 'hurt', t: 'You can be hurt', o: [['off', 'Off'], ['half', 'Less'], ['full', 'Full']] }, { k: 'recover', t: 'Get up after a knock-down', o: [[false, 'Off'], [true, 'On']] }, { k: 'effects', t: 'Blood', o: [[0, 'Off'], [.5, 'Light'], [1, 'Realistic']] }, { t: 'Start fresh', act: 'resetPeople', o: [['reset', 'Reset people']] },
   ],
   Testing: [
     { k: 'ammo', t: 'Ammo', o: [['real', 'Real'], ['endless', 'Endless']] }, { k: 'recoil', t: 'Recoil', o: [[0, 'Off'], [.5, 'Half'], [1, 'Full']] }, { k: 'trace', t: 'Show where shots went', o: [[false, 'Off'], [true, 'On']] },
