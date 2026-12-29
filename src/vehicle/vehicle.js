@@ -105,7 +105,7 @@ export class Vehicle {
   }
   /** hit by a moving car */
   mow(p, sp) {
-    const P = this.game.people, dir = D.copy(this.vel).normalize(); P.voice.say(p, sp > 5 ? 'hurt' : 'oof', 1); p.shove.copy(this.vel).multiplyScalar(.8).setY(0); if (sp > 7.5) knockOut(p); else p.fall('trip'); for (const q of p.rag.parts) { const low = clamp((1.1 - p.fig.wp[q.bone].y) / 1.1), k = sp * (.72 + .42 * low); q.b.setLinvel({ x: dir.x * k + (Math.random() - .5), y: sp * .15 * (1 - low) + .5, z: dir.z * k + (Math.random() - .5) }, true); } if (p.hp !== undefined && sp > 13) p.hp -= .5;
+    const P = this.game.people, dir = D.copy(this.vel).normalize(); if (this.seated) P.witness.report('car', p); P.voice.say(p, sp > 5 ? 'hurt' : 'oof', 1); p.shove.copy(this.vel).multiplyScalar(.8).setY(0); if (sp > 7.5) knockOut(p); else p.fall('trip'); for (const q of p.rag.parts) { const low = clamp((1.1 - p.fig.wp[q.bone].y) / 1.1), k = sp * (.72 + .42 * low); q.b.setLinvel({ x: dir.x * k + (Math.random() - .5), y: sp * .15 * (1 - low) + .5, z: dir.z * k + (Math.random() - .5) }, true); } if (p.hp !== undefined && sp > 13) p.hp -= .5;
     this.game.sound.play('car-knock', p.fig.wp[0], clamp(.35 + sp * .06), 1, 2.4); this.shake(clamp(sp * .1, .2, .9), 70); this.move.u *= .965;
   }
   // ---------- what you hear

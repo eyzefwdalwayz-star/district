@@ -19,6 +19,9 @@ export const CAST = {
   walt: { size: [1, .98, 1.02], head: 'cole', top: 'otis', arms: 'bao', legs: 'otis', feet: 'bao', skin: '#e2a98a', hair: '#d9d6d0', brow: '#c9c5bd', beard: '#dedbd4', nohat: true, shirt: ['plain', '#8a2f2c'], sleeve: '#5a5147', pants: '#5c5a55', shoe: '#3a2a20', wear: [['flatcap', { c: '#5b5f63' }], ['coat', { c: '#5a5147', hem: -.44, collar: 'fold', in: '#3b352e', buttons: '#2a241d' }], ['glasses', { c: '#8d8f92', thin: true }]] },
   sal:  { size: [1.16, .96, 1.18], head: 'otis', top: 'bao', arms: 'tow', legs: 'ray', feet: 'tow', skin: '#c98d62', beard: '#2a1d16', chin: false, shirt: ['check', '#8e2f2a', '#2a2425', '#5f2523'], sleeve: '#7b2b27', pants: '#3b4a63', wear: [['cap', { c: '#2f4a3a' }]] },
   kit:  { size: [.92, .93, .94], head: 'june', top: 'tow', arms: 'tow', legs: 'cole', feet: 'finn', skin: '#8a5536', hair: '#1d1512', brow: '#1a1310', shirt: ['plain', '#3b7a4e'], sleeve: '#3b7a4e', pants: '#46484f', wear: [['pack', { c: '#2a2f3a', d: '#d0742c' }]] },
+  // the police
+  dunn: { size: [1.08, 1.02, 1.06], head: 'cole', top: 'otis', arms: 'otis', legs: 'bao', feet: 'cole', skin: '#d9a27e', hair: '#4a3524', brow: '#3a2a1c', beard: '#4a3524', nohat: true, shirt: ['plain', '#24304a'], sleeve: '#24304a', pants: '#171b26', shoe: '#101114', wear: [['peaked', { c: '#1b2338', band: '#c9d0d8' }], ['patrol', { c: '#161a22' }]] },
+  vega: { size: [.95, .97, .97], she: true, head: 'finn', top: 'otis', arms: 'otis', legs: 'bao', feet: 'cole', skin: '#a9714c', hair: '#1c1512', brow: '#1c1512', shirt: ['plain', '#24304a'], sleeve: '#24304a', pants: '#171b26', shoe: '#101114', wear: [['knot', { c: '#1c1512' }], ['peaked', { c: '#1b2338', band: '#c9d0d8' }], ['patrol', { c: '#161a22' }]] },
 };
 const HEADS = /^(head|face|lid|talk)/, ARMS = /^(sh|el|yoke)/, LEGS = /^(root|hip|knee)/, FEET = /^foot/;
 /** pieces: which point belongs to which connected part */

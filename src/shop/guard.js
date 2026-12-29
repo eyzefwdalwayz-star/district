@@ -24,11 +24,11 @@ export class Guard {
   reset() { this.armed = true; this.on = true; this.entry = 0; this.ringing = 0; this.code = String(1000 + Math.floor(Math.random() * 9000)); this.typed = ''; this.bad = 0; this.rec = true; this.wipe = 0; this.wiped = false; this.tape = null; this.seen = 0; this.did = null; this.away = 0; this.shut = 0; this.shots = null; this.hide(); for (const c of this.cams) this.fix(c); this.pad.dirty = this.note.dirty = this.tv.dirty = true; }
   /** the code of the safe is always somewhere in the back: in a file on the computer, or on a note. A different place every time */
   hide(k) { const n = this.at.hide.length; if (k === undefined) do k = Math.random() < .4 ? -1 : Math.floor(Math.random() * n); while (k === this.spot); this.spot = k; this.file = Math.floor(Math.random() * 3); this.page = null; this.known = false; const m = this.secret.mesh, q = this.at.hide[k]; m.visible = !!q; if (q) { m.position.set(...q.p); m.rotation.set(0, q.yaw, 0); m.rotateZ((k % 2 ? -1 : 1) * .06); m.updateMatrixWorld(true); } this.secret.dirty = this.tv.dirty = true; }
-  get combo() { return this.safe.num.map(n => String(n).padStart(2, '0')).join(' - '); }
+  get combo() { return this.safe.code; }
   learn() { if (this.known) return; this.known = true; this.game.hud.note('Safe code: ' + this.combo); }
   /** have you read the note: close enough, and looking at it */
   read() { const m = this.secret.mesh, e = this.game.headM.elements; if (this.known || !m.visible || this.safe.open) return; m.getWorldPosition(V).sub(this.game.body.head); const d = V.length(); if (d < 1.4 && -(V.x * e[8] + V.y * e[9] + V.z * e[10]) > d * .82 && V.dot(W.set(Math.sin(this.at.hide[this.spot].yaw), 0, Math.cos(this.at.hide[this.spot].yaw))) < 0) this.learn(); }
-  drawSecret(q) { q.rect(0, 0, 160, 160, 0, '#f0b7c4'); q.rect(0, 0, 160, 22, 0, '#e5a5b4'); q.x.save(); q.x.translate(80, 66); q.x.rotate(.04); q.text('safe', 0, -6, 34, '#3a2440', 'center', 600, HAND); q.text(this.safe.num.map(n => String(n).padStart(2, '0')).join('-'), 0, 44, 36, '#3a2440', 'center', 700, HAND, 146); q.x.restore(); }
+  drawSecret(q) { q.rect(0, 0, 160, 160, 0, '#f0b7c4'); q.rect(0, 0, 160, 22, 0, '#e5a5b4'); q.x.save(); q.x.translate(80, 66); q.x.rotate(.04); q.text('safe', 0, -6, 34, '#3a2440', 'center', 600, HAND); q.text(this.safe.code, 0, 46, 54, '#3a2440', 'center', 700, HAND, 146); q.x.restore(); }
   /** the computer: three files, one of them open */
   drawFiles(q) {
     const { W: w, H: h } = q, F = FILES[this.s.id], f = F[this.page], mono = 'ui-monospace, Consolas, monospace'; q.rect(0, 0, w, h, 0, '#3f7274'); q.rect(12, 12, w - 24, 302, 4, '#d3d1c8'); q.rect(16, 16, w - 32, 40, 2, '#23406e'); q.text(f ? f[0] : 'OFFICE', 30, 37, 26, '#ffffff', 'left', 700);

@@ -10,7 +10,7 @@ export class Blast {
   clear(a, b) { D.subVectors(b, a); const l = D.length(); if (l < .05) return true; D.divideScalar(l); return !this.game.physics.cast(a, D, l - .05) && !this.game.garage.cast(a, D, l - .05); }
   /** it goes off */
   boom(at, from = null) {
-    const g = this.game, y = g.range.heightAt(at.x, at.z), p = v().copy(at); p.y = Math.max(p.y, y + .12); this.show(p, y); g.sound.play('boom', p, 1.25, 1, 7, g.sound.out); this.people(p); this.things(p);
+    const g = this.game, y = g.range.heightAt(at.x, at.z), p = v().copy(at); p.y = Math.max(p.y, y + .12); this.show(p, y); g.sound.play('boom', p, 1.25, 1, 7, g.sound.out); this.people(p); if (p.z > 84) g.people.witness.report('blast', null, p); this.things(p);
     // bits of it fly everywhere
     const hits = []; for (let i = 0; i < 26; i++) { ball(E); E.y = Math.abs(E.y) * .8 - .12; E.normalize(); const h = g.physics.cast(p, E, 13), c = g.garage.cast(p, E, h?.t ?? 13) ?? h; if (c && c.t > .25) hits.push([c, E.clone()]); if (i < 9) g.garage.pierce(p, E, c?.t ?? 7); } hits.sort((a, b) => a[0].t - b[0].t).forEach(([h, d], i) => { this.late.push({ t: h.t / 260 + i * .004, h, d, loud: i < 7 }); });
     const H = g.body.head, d = H.distanceTo(p), open = this.clear(p, H) || this.clear(p, A.copy(H).setY(H.y - .5)); if (d < 8) { const k = clamp(1 - (d - 1) / 6.2) ** 1.5 * (open ? 1 : .12); if (k > .02) g.health.hurt(130 * k, p, 'blast'); for (const h of Object.values(g.hands)) h.input.buzz(clamp(1.2 - d / 9), 260); if (d < 6.5 && open) g.sound.deaf(clamp(1.2 - d / 6.5)); } else for (const h of Object.values(g.hands)) h.input.buzz(clamp(.5 - d / 50, 0, .5), 120);

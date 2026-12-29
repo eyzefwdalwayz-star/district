@@ -7,13 +7,14 @@ import { CITY } from '../city/street.js';
 import { Nav } from './nav.js';
 import { BodyFx } from './impact.js';
 import { Touch } from './touch.js';
+import { Witness } from './witness.js';
 import { settings, onSetting } from '../core/settings.js';
 import { HALL } from '../range/range.js';
 
 const v = () => new THREE.Vector3(), [A, C] = [v(), v()], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = v();
 export class People {
   constructor(game, looks) {
-    this.game = game; this.looks = looks; this.yard = new Nav(game.range); this.town = new Nav(game.range, [CITY.x0 + 1, CITY.x1 - 1, 84.6, CITY.z1 - .6]); this.fx = new BodyFx(game); this.voice = new Voice(game); this.touch = new Touch(this); this.list = [...game.range.places, ...game.range.crew].map((p, i) => { const o = new Person(this, looks[p.look ?? i % looks.length], i, p); o.tone = p.look ?? i; return o; }); this.n = 0;
+    this.game = game; this.looks = looks; this.yard = new Nav(game.range); this.town = new Nav(game.range, [CITY.x0 + 1, CITY.x1 - 1, 84.6, CITY.z1 - .6]); this.fx = new BodyFx(game); this.voice = new Voice(game); this.touch = new Touch(this); this.witness = new Witness(this); this.list = [...game.range.places, ...game.range.crew].map((p, i) => { const o = new Person(this, looks[p.look ?? i % looks.length], i, p); o.tone = p.look ?? i; return o; }); this.n = 0;
     // a soft shadow under each foot and body, for everyone the sun's own shadow does not reach
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.45, 'rgba(0,0,0,.3)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); this.blob = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), this.list.length * 3); this.crew = this.list.slice(game.range.places.length); this.blob.frustumCulled = false; this.blob.renderOrder = 1; game.scene.add(this.blob);
     this.count(settings.people); onSetting((k, x) => { if (k === 'people') this.count(x); if (k === 'moving' || k === 'recover') for (const p of this.on) if (p.up) p.wait = Math.min(p.wait, .5); if (k === 'effects') for (const p of this.list) { p.fig.U.uMarks.value = x; if (!x) p.fig.clean(); } }); for (const p of this.list) p.fig.U.uMarks.value = settings.effects; game.physics.onBody = (part, speed) => this.thump(part, speed);
@@ -33,7 +34,7 @@ export class People {
     const cam = this.game.body.head, vr = this.game.renderer.xr.isPresenting; (vr ? this.game.renderer.xr.getCamera() : this.game.camera).getWorldDirection(S); for (const p of this.on) { const d = p.dist = p.fig.at.distanceTo(cam), f = p.fig, k = f.lod; const want = d < (k === 0 ? 4.3 : 3.7) ? 0 : d < (k <= 1 ? 6.8 : 6.2) ? 1 : d < (k <= 2 ? 11 : 10) ? 2 : d < (k <= 3 ? 20 : 18) ? 3 : 4; p.rank = d; f.want = want; }
     // only so many can be close at once, and nobody needs a face behind your back
     { let n = 0; for (const p of [...this.on].sort((a, b) => a.dist - b.dist)) { if (p.dist > 1.6 && C.subVectors(p.fig.at, cam).dot(S) < -.1 * p.dist) p.fig.want = Math.max(p.fig.want, 3); else { p.fig.want = Math.max(p.fig.want, n < 2 ? 0 : n < 4 ? 1 : n < 7 ? 2 : 3); n++; } } } for (const p of this.on) { p.fig.detail(p.fig.want); p.fig.mesh.castShadow = p.dist < 5 || !vr; }
-    if (dt > 0) { this.barrels(); for (const p of this.on) { if (p.up) p.nerve.update(dt, this.aimed(p) ?? this.raised(p)); p.update(dt); } } if (dt > 0) this.touch.update(dt); this.voice.update(dt); this.fx.update(dt); if (dt > 0) for (const p of this.on) this.fx.bleed(p, dt); this.shadows();
+    if (dt > 0) { this.barrels(); for (const p of this.on) { if (p.up) p.nerve.update(dt, this.aimed(p) ?? this.raised(p)); p.update(dt); } this.witness.update(dt); this.touch.update(dt); } this.voice.update(dt); this.fx.update(dt); if (dt > 0) for (const p of this.on) this.fx.bleed(p, dt); this.shadows();
   }
   // ---------- who has a gun pointed at them
   barrels() { let n = 0; for (const h of Object.values(this.game.hands)) { const w = h.held; if (w?.kind !== 'weapon') continue; const g = (this.guns ??= [])[n] ??= { from: v(), dir: v() }; n++; w.muzzle(g.from); w.line(g.from, g.dir); } this.barrel = n; if (this.pretend) { (this.guns ??= [])[n] = this.pretend; this.barrel = ++n; } }

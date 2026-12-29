@@ -24,7 +24,7 @@ function jolt(p, h, dir, k, hard) {
 
 /** a fist (or an open hand, or something held in it). h = { bone, point, normal, rest }, k = 0..1.2 how hard, from = where the player's head is */
 export function strike(p, h, dir, k, kind, from) {
-  const z = ZONE[h.bone], [stun, air, tip, move, harm] = TAKE[z], m = weight(p), soft = settings.tough ? .5 : 1, awake = p.hp > 0 && !p.asleep, now = p.game.time, slap = kind === 'slap', hard = HARD[kind]; p.threat = (p.threatV ??= v()).copy(from); p.lastHit = { z, bone: h.bone, dir: dir.clone(), power: k, t: now, kind };
+  const z = ZONE[h.bone], [stun, air, tip, move, harm] = TAKE[z], m = weight(p), soft = settings.tough ? .5 : 1, awake = p.hp > 0 && !p.asleep, now = p.game.time, slap = kind === 'slap', hard = HARD[kind]; p.threat = (p.threatV ??= v()).copy(from); p.lastHit = { z, bone: h.bone, dir: dir.clone(), power: k, t: now, kind }; if (k > .12 && awake) p.people.witness.report(hard ? 'armed' : 'punch', p);
   const J = k * 30, shove = () => { p.push = { h: { bone: h.bone, point: h.point.clone() }, dir: dir.clone(), J }; };
   if (p.state === 'gone') return; if (p.state === 'down') { p.rag.push(h.bone, h.point, dir, J); for (const P of p.rag.parts) if (P.b.isSleeping()) P.b.wakeUp(); p.rag.still = 0; if (awake && k > .25) { p.people.voice.say(p, 'oof', .4 + .4 * k); p.pain = Math.min(1.4, p.pain + .3 * k); p.floorT = Math.max(p.floorT, p.t + 1.2); if (z === 'head' && rattle(p, k ** 1.4 * soft) && k > .5) sleep(p); } return; }
   p.pain = Math.min(1.4, p.pain + .1 + .38 * k * (slap ? .5 : 1)); p.hp = Math.max(Math.min(p.hp, 12), p.hp - k * harm * soft); p.blink = -.001; if (z === 'head') p.wince = now + .25 + .3 * k;
@@ -43,7 +43,7 @@ export function strike(p, h, dir, k, kind, from) {
 /** Punishment to the head adds up over the whole fight and wears off slowly. One blow leaves them reeling, never out cold; gives back whether they have had all they can take */
 function rattle(p, by) { const m = weight(p) ** .7; p.daze = Math.min(.96, p.daze + by * .6 / m); p.beat += by / m; return p.beat >= p.chin; }
 /** lights out: nothing holds them up, and it takes a while to come back */
-export function knockOut(p) { p.people.voice.say(p, 'out', .55); p.fall('drop'); p.hurtAt = null; sleep(p); }
+export function knockOut(p) { p.people.witness.report('out', p); p.people.voice.say(p, 'out', .55); p.fall('drop'); p.hurtAt = null; sleep(p); }
 function sleep(p) { p.asleep = rnd(3.2, 5.6); p.floorT = p.t + p.asleep + 1.2; p.daze = .55; p.beat = p.chin * .5; }
 
 /** a push that goes on for as long as the hand does. into = which way, by = how much faster the hand is than the body, both m/s. Gives back how much it moved them */
