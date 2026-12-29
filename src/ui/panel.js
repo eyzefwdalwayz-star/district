@@ -12,7 +12,7 @@ const ROWS = {
   ],
   Testing: [
     { k: 'ammo', t: 'Ammo', o: [['real', 'Real'], ['endless', 'Endless']] }, { k: 'recoil', t: 'Recoil', o: [[0, 'Off'], [.5, 'Half'], [1, 'Full']] }, { k: 'trace', t: 'Show where shots went', o: [[false, 'Off'], [true, 'On']] },
-    { k: 'slow', t: 'Slow motion', o: [[false, 'Off'], [true, 'On']] }, { k: 'cleanup', t: 'Tidy dropped things away', o: [[false, 'Off'], [true, 'On']] }, { t: 'Targets and holes', act: 'reset', o: [['reset', 'Reset range']] }, { t: 'Dropped weapons', act: 'rack', o: [['rack', 'Back to the wall']] }, { t: 'Go to', act: 'toCar', o: [['home', 'Car'], ['truck', 'Pickup'], ['bike', 'Motorcycle']] }, { k: 'rivals', t: 'The other car', o: [['off', 'Off'], ['round', 'Drives'], ['hunt', 'Hunts']] },
+    { k: 'slow', t: 'Slow motion', o: [[false, 'Off'], [true, 'On']] }, { k: 'cleanup', t: 'Tidy dropped things away', o: [[false, 'Off'], [true, 'On']] }, { t: 'Targets and holes', act: 'reset', o: [['reset', 'Reset range']] }, { t: 'Dropped weapons', act: 'rack', o: [['rack', 'Back to the wall']] }, { t: 'Go to', act: 'toCar', o: [['home', 'Car'], ['truck', 'Pickup'], ['bike', 'Motorcycle'], ['street', 'Street']] }, { k: 'rivals', t: 'The other car', o: [['off', 'Off'], ['round', 'Drives'], ['hunt', 'Hunts']] },
   ],
   Settings: [
     { k: 'hold', t: 'Grip button', o: [['hold', 'Hold'], ['tap', 'Tap']] }, { k: 'turn', t: 'Turning', o: [['snap', 'Snap'], ['smooth', 'Smooth']] }, { k: 'turnAngle', t: 'Snap angle', o: [[30, '30°'], [45, '45°'], [90, '90°']] }, { k: 'speed', t: 'Walking speed', step: .2, min: 1, max: 3.4, f: v => v.toFixed(1) + ' m/s' },

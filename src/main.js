@@ -25,7 +25,7 @@ import { Fire } from './fx/fire.js';
 import { Blast } from './fx/blast.js';
 import { Supply } from './weapons/throwables.js';
 import { Panel } from './ui/panel.js';
-import { smooth } from './core/spring.js';
+import { smooth, ease } from './core/spring.js';
 import { stillReady, dim } from './weapons/still.js';
 
 const V = new THREE.Vector3(), W = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), $ = id => document.getElementById(id);
@@ -86,7 +86,9 @@ const tools = {
   lay(w, s, b) { s.pose.compose(V.set(b.x, b.y, b.z), Q.setFromEuler(new THREE.Euler(0, 0, Math.PI / 2)), S.set(1, 1, 1)); const box = new THREE.Box3(), c = new THREE.Vector3(); w.park(s); w.root.updateMatrixWorld(true); box.setFromObject(w.root).getCenter(c); s.pose.elements[12] += b.x - c.x; s.pose.elements[13] += b.y - box.min.y; s.pose.elements[14] += b.z - c.z; w.park(s); },
   reset() { game.fire.clear(); game.blast.wipe(); game.supply.reset(); game.range.reset(); game.garage.reset(); },
   /** to the driver's door, with the car parked where it belongs */
-  toCar(k = 'home') { const c = game.garage[k]; if (game.car.seated || game.garage.deck || c.driven) return; c.home(); const x = c.half[0]; c.seat.stand(c.root.localToWorld(new THREE.Vector3(-x - .95, 0, .35)), c.root.localToWorld(new THREE.Vector3(-x + .35, 0, .25))); game.panel.toggle(); }, resetPeople() { game.people.reset(); }, rack() { for (const w of [...game.items]) if ((w.kind === 'weapon' || w.kind === 'melee') && !w.held && !w.parked) { if (!game.toWall(w)) w.remove(); } else if (!w.held && !w.parked) w.remove(); for (const k in SHELF) game.restock(k); game.supply.reset(); },
+  /** the corner of the street, by the lot */
+  toStreet() { const c = game.car; if (c.seated || game.garage.deck) return; c.seat.stand(new THREE.Vector3(6, 0, 94), new THREE.Vector3(6, 0, 110)); game.panel.toggle(); },
+  toCar(k = 'home') { if (k === 'street') return this.toStreet(); const c = game.garage[k]; if (game.car.seated || game.garage.deck || c.driven) return; c.home(); const x = c.half[0]; c.seat.stand(c.root.localToWorld(new THREE.Vector3(-x - .95, 0, .35)), c.root.localToWorld(new THREE.Vector3(-x + .35, 0, .25))); game.panel.toggle(); }, resetPeople() { game.people.reset(); }, rack() { for (const w of [...game.items]) if ((w.kind === 'weapon' || w.kind === 'melee') && !w.held && !w.parked) { if (!game.toWall(w)) w.remove(); } else if (!w.held && !w.parked) w.remove(); for (const k in SHELF) game.restock(k); game.supply.reset(); },
   /** one bullet */
   shoot(from, dir, power, skip) { let h = game.physics.cast(from, dir, 120, skip); h = game.garage.cast(from, dir, h?.t ?? 120) ?? h; const p = game.people.cast(from, dir, h?.t ?? 120); if (p) h = p; game.garage.pierce(from, dir, h?.t ?? 120); game.people.heard(from, h?.point ?? null); game.fx.trace(from, h ? h.point : W.copy(from).addScaledVector(dir, 60).clone()); game.lastHit = h; h?.what?.hit?.(h, dir, power); },
   /** one bullet that is meant for you */
@@ -102,7 +104,7 @@ function walk(dt, deck) {
   if (a) { V.copy(head).sub(rig.position); V.y = 0; W.copy(V).applyAxisAngle(Y, a); rig.position.add(V).sub(W); rig.rotation.y += a; game.body.yaw += a; for (const h of Object.values(game.hands)) h.input.forgetMotion(); }
   // stay inside, and don't walk through the furniture
   rig.updateMatrixWorld(true); V.setFromMatrixPosition(game.headM.multiplyMatrices(rig.matrixWorld, game.headL)); W.copy(V); if (deck) { deck.hold(V); rig.position.x += V.x - W.x; rig.position.z += V.z - W.z; rig.updateMatrixWorld(true); return; } game.range.lot.keep(V, .35, HALL); game.garage.block(V, Math.hypot(L.x, L.y) > .3); rig.position.x += V.x - W.x; rig.position.z += V.z - W.z;
-  for (const [x0, x1, z0, z1] of game.range.solidAreas) if (V.x > x0 && V.x < x1 && V.z > z0 && V.z < z1) { const o = [[x0 - V.x, 0], [x1 - V.x, 0], [0, z0 - V.z], [0, z1 - V.z]].sort((a, b) => Math.hypot(...a) - Math.hypot(...b))[0]; rig.position.x += o[0]; rig.position.z += o[1]; } rig.updateMatrixWorld(true);
+  for (const [x0, x1, z0, z1] of game.range.solidAreas) if (V.x > x0 && V.x < x1 && V.z > z0 && V.z < z1) { const o = [[x0 - V.x, 0], [x1 - V.x, 0], [0, z0 - V.z], [0, z1 - V.z]].sort((a, b) => Math.hypot(...a) - Math.hypot(...b))[0]; rig.position.x += o[0]; rig.position.z += o[1]; V.x += o[0]; V.z += o[1]; } /* steps, kerbs, stairs */ const y = game.range.lot.height(V.x, V.z), d = y - rig.position.y; rig.position.y = Math.abs(d) < .002 ? y : rig.position.y + d * ease(d < -.6 ? 9 : 16, dt); rig.updateMatrixWorld(true);
 }
 game.headL = new THREE.Matrix4(); game.headM = new THREE.Matrix4();
 
@@ -113,13 +115,13 @@ function frame(t, xf) {
     const p = xf.getViewerPose(ref); if (p) game.headL.fromArray(p.transform.matrix); game.headM.multiplyMatrices(rig.matrixWorld, game.headL); body.head.setFromMatrixPosition(game.headM); game.garage.drive(dt, real); const deck = game.garage.deck; if (deck) deck.carry(); if (!game.car.seated) walk(real, deck); const src = {}; for (const s of ses.inputSources) src[s.handedness] = s; for (const s of ['left', 'right']) hands[s].input.read(xf, ref, src[s], rig);
   } else { attract(t); game.garage.drive(dt, real); game.headL.copy(camera.matrix); game.headM.copy(camera.matrixWorld); }
   body.update(game.headM, real); if (game.car.seated) body.yaw = game.car.move.yaw; game.sound.listen(game.headM); for (const s of ['right', 'left']) hands[s].think(real); for (const s of ['left', 'right']) if (!hands[s].held && hands[s].input.b.hit) game.panel.toggle();
-  game.physics.step(dt); for (const i of game.items) if (i.kind === 'weapon') i.update(dt); for (const i of [...game.items]) if (i.kind !== 'weapon') i.update(dt); dim(game.items, game.body.head); game.range.update(dt); game.range.lot.update(game.garage.list); game.people.update(dt); game.garage.update(dt, real); game.range.lot.cull(game); tidy(real); game.blast.update(dt); game.supply.update(real); game.fx.update(dt); game.fire.update(dt, real); game.health.update(real); game.lights.update(real); for (const s of ['left', 'right']) hands[s].show(real); game.avatar.update(real, !!ses); if (ses) body.wear(game.avatar.belt); game.panel.update(real);
+  game.physics.step(dt); for (const i of game.items) if (i.kind === 'weapon') i.update(dt); for (const i of [...game.items]) if (i.kind !== 'weapon') i.update(dt); dim(game.items, game.body.head); game.range.update(dt); game.range.lot.update(game.garage.list); game.people.update(dt); game.garage.update(dt, real); game.range.lot.street.update(game, dt); game.range.lot.cull(game); tidy(real); game.blast.update(dt); game.supply.update(real); game.fx.update(dt); game.fire.update(dt, real); game.health.update(real); game.lights.update(real); for (const s of ['left', 'right']) hands[s].show(real); game.avatar.update(real, !!ses); if (ses) body.wear(game.avatar.belt); game.panel.update(real);
   daylight(body.head); scopeView(game, renderer, scene); body.belt.visible = !!ses; game.info = { calls: 0, tris: 0 }; renderer.info.autoReset = false; renderer.info.reset(); renderer.render(scene, camera); game.info.calls = renderer.info.render.calls; game.info.tris = renderer.info.render.triangles; game.frames = (game.frames ?? 0) + 1;
 }
 /** the sun follows you, and is stronger outdoors, where it also has to cover a car */
 let outside = null;
 function daylight(h) {
-  const { sun, scene } = game, out = h.z > 6.2, k = smooth(5, 8, h.z); if (out !== outside) { outside = out; const r = out ? 4.6 : 2.6; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); sun.shadow.camera.updateProjectionMatrix(); } sun.intensity = 2.1 + 1.1 * k; scene.environmentIntensity = 1 + .3 * k; const m = out ? 1.7 : 1;
+  const { sun, scene } = game, out = h.z > 6.2, k = smooth(5, 8, h.z); if (out !== outside) { outside = out; const r = out ? 4.6 : 2.6; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); sun.shadow.camera.updateProjectionMatrix(); } sun.intensity = 2.1 + .35 * k; scene.environmentIntensity = 1 + .42 * k; const m = out ? 1.7 : 1;
   sun.position.set(h.x + 1.1 * m, 5.6 * m, h.z + .9 * m); sun.target.position.set(h.x, .6, h.z - (out ? 0 : .5)); sun.target.updateMatrixWorld();
 }
 /** before you put the headset on: a slow look at the wall */

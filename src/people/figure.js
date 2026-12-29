@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { fresh } from '../core/fresh.js';
 import { closing } from './fist.js';
+import { MeshoptSimplifier } from '../../vendor/meshopt/meshopt_simplifier.js';
 
 export const B = Object.fromEntries(['pelvis', 'spine', 'chest', 'head', 'shL', 'shR', 'elL', 'elR', 'haL', 'haR', 'hipL', 'hipR', 'kneeL', 'kneeR', 'footL', 'footR', 'face0', 'face1', 'face2', 'face3', 'lid', 'talk', 'yaL', 'ybL', 'yaR', 'ybR'].map((n, i) => [n, i]));
 export const PARENT = [-1, 0, 1, 2, 2, 2, 4, 5, 6, 7, 0, 0, 10, 11, 12, 13], MAIN = 16, COUNT = 26;
@@ -15,7 +16,7 @@ export class Look {
   static async load(base, name) {
     const [buf, img] = await Promise.all([fetch(fresh(`${base}people/${name}.bin`)).then(r => r.arrayBuffer()), fetch(fresh(`${base}people/${name}.webp`)).then(r => r.blob()).then(b => createImageBitmap(b))]), n = new DataView(buf).getUint32(0, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), at = 4 + n, L = new Look(); L.name = name; L.bulk = j.bulk; const get = k => { const m = j.a[k]; return new T[m.t](buf, at + m.o, m.n); };
     const att = { position: [4, 0], normal: [4, 1], tint: [4, 1], uv: [2, 1], skinIndex: [4, 0], skinWeight: [4, 1] }, G = {}; for (const k in att) G[k] = new THREE.BufferAttribute(get(k), att[k][0], !!att[k][1]);
-    L.lods = [0, 1, 2].map(i => { const g = new THREE.BufferGeometry(); for (const k in G) g.setAttribute(k, G[k]); g.setIndex(new THREE.BufferAttribute(get('lod' + i), 1)); g.boundingSphere = new THREE.Sphere(v(), 9); return g; }); L.pos = G.position.array; L.si = G.skinIndex.array; L.sw = G.skinWeight.array; L.tri = get('lod1'); L.n = j.n;
+    L.lods = [0, 1, 2].map(i => { const g = new THREE.BufferGeometry(); for (const k in G) g.setAttribute(k, G[k]); g.setIndex(new THREE.BufferAttribute(get('lod' + i), 1)); g.boundingSphere = new THREE.Sphere(v(), 9); return g; }); /* across the street a few thousand triangles do */ { await MeshoptSimplifier.ready; const P = G.position.array, N = P.length / 4, f = new Float32Array(N * 3), g = L.lods[2].clone(); for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) f[i * 3 + k] = P[i * 4 + k] * RAW; for (const k in G) g.setAttribute(k, G[k]); g.boundingSphere = new THREE.Sphere(v(), 9); g.setIndex(new THREE.BufferAttribute(Uint16Array.from(MeshoptSimplifier.simplify(Uint32Array.from(g.index.array), f, 3, 2900 * 3, .05, ['Prune'])[0]), 1)); L.lods.push(g); } L.pos = G.position.array; L.si = G.skinIndex.array; L.sw = G.skinWeight.array; L.tri = get('lod1'); L.n = j.n;
     const t = L.map = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; L.rest = j.bones.map(b => v().fromArray(b)); L.yoke = j.yoke.map((y, i) => ({ s: y.s, k: v().fromArray(y.k), k2: v().fromArray(y.k2), sh: B.shL + i, a: B.yaL + i * 2, b: B.ybL + i * 2 })); L.fit(); closing(L, B.haL, B.haR).forEach((a, i) => { const A = new THREE.BufferAttribute(a, 4); for (const g of L.lods) g.setAttribute(i ? 'gripTo' : 'fistTo', A); }); return L;
   }
   /** the surface a hand can feel: points spread evenly over the outside of the body (about 3 cm apart), each with the way out. Made the first time somebody comes within reach */

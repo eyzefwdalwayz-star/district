@@ -14,6 +14,9 @@ A phase starts only when the one before it is finished and good.
 10. Phone, map and menus
 11. Day and night, weather, events
 
+## Phase 2, the first piece
+One street of the city, behind the lot: brick and greystone fronts, a grocery, a diner, a two-flat with stairs, back porch and alley, elevated tracks with a train now and then, a plant at the end. Eight people live there. Both ends are closed for road works; that is where the next blocks join on.
+
 ## Phase 1
 Done: a full body with arms that follow your hands, six weapons, two-handed holding, all four ways of loading, magazines, shells and loader, belt and holsters, six attachments, recoil, sounds, targets, menu. A larger hall with three areas. Eight people with their own looks, voices and way of moving: walking, running, habits, fear, reactions by where they are hit, falls as physical bodies, getting up, hit effects. Bare hands on people: punches, knock-outs, pushes, holding, dragging, helping up.
 

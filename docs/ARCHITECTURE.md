@@ -71,3 +71,12 @@ Run `npm run stamp` before pushing. It raises the version shown on the start pag
 `garage.js` keeps every car: which one is nearest (`game.car` is that one), what a bullet or a blast meets, cars running into each other or into you. `entry.js` gets you in and out with one button and shows the sign at the door. `driver.js` is somebody else at the wheel: ten times a second it drives eleven possible turns a second ahead in its head and takes the best. `src/people/aboard.js` is a person in a seat: how they sit, hold the wheel, shoot out of the window, slump, climb out, or get pulled out.
 
 Order in a frame: the car moves first and carries you along, then the hands are read, then everything they hold. `tools/bake-car.mjs` builds the car model, `tools/blender/wheel.py` and `pull.py` the wheel and the door pulls, `ride.py`, `pickup.py`, `moto.py` and `bar.py` the pickup and the motorcycle (made lighter by `tools/lighten.mjs`), `tools/bake-car-sounds.py` the sounds.
+
+## The street
+`src/city/` is the first block. `kit.js` collects walls, boxes and pipes and melts them into one mesh per material and stretch of street; `paint.js` draws every texture and all signs on canvases; `facade.js` has windows, cornices, shop fronts and fire escapes; `street.js` puts the street together and knows what is solid, how high the ground is and which panes can break; `rooms.js` furnishes the grocery, the diner and the flat; `door.js` and `train.js` move. Rooms are drawn only when they can be seen, and people across the street use a much lighter shape.
+
+What is solid is one list for people on foot (`solidAreas`), one for cars (`rects`) and one for bullets (physics). `Street.solid()` fills all three.
+
+People belong to a zone (hall, lot, city). Only the zones near you are awake. The hall and the street each have their own walking grid (`people.navAt`).
+
+Budget, both eyes together: under 580 thousand triangles and 280 draws anywhere; `street.mjs cost` measures it.

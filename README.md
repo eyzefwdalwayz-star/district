@@ -8,6 +8,7 @@ A VR weapon range that runs in the headset's browser. This is phase 1 of the gam
 - **Grenades, smoke, petrol bottles, bottles and bricks** to throw. Pull the ring with your other hand (or press A), let go and the lever flies off. Hold a lighter to the rag before you throw the petrol
 - **Another car, with people in it.** They drive rounds until you shoot at them or ram them. Then they come after you and shoot out of the window. Shoot the tyres flat, or open the door and pull the driver out
 - **A motorcycle and a pickup.** Lean your head or turn the bars to steer the bike. Tap the horn in the pickup and people climb in the back, or climb in yourself and somebody will drive you
+- **The first street of the city**, through the opening behind the lot (or menu: Go to, Street). Elevated tracks with trains, a grocery, a diner and a second-floor flat you can walk into, an alley, people on the sidewalks, parked cars you can take, shop windows that break
 - **Attachments** that click on and pull off: dot sight, zoom scope, suppressor, flashlight, laser, foregrip
 - **Belt and holsters** on your body, and one menu for weapons, testing and settings
 
@@ -40,6 +41,6 @@ Fresh ammo is at the front of the belt while the other hand holds a weapon. Hols
 
 There is no build step. `npm start` serves the folder; WebXR needs `https` or `localhost`.
 
-`node tools/test/melee.mjs` swings the bat, crowbar and knife. `node tools/test/drive.mjs entry` (or `hands`, `road`, `shots`) gets in and out, opens the car, drives it and shoots from it. `node tools/test/chase.mjs tyres` (or `round`, `hunt`, `foot`, `pull`, `ram`) checks the other car and the people in it. `node tools/test/rides.mjs truck` (or `bed`, `back`, `bike`, `fall`) checks the pickup and the motorcycle. `node tools/test/fight.mjs` checks the people who fight back, `node tools/test/grapple.mjs` the holds and throws, `node tools/test/throw.mjs` everything that is thrown. `npm test` picks up, loads, fires and reloads every weapon in an emulated headset (needs `npm i`). `node tools/test/people.mjs` does the same for the people.
+`node tools/test/melee.mjs` swings the bat, crowbar and knife. `node tools/test/drive.mjs entry` (or `hands`, `road`, `shots`) gets in and out, opens the car, drives it and shoots from it. `node tools/test/chase.mjs tyres` (or `round`, `hunt`, `town`, `foot`, `pull`, `ram`) checks the other car and the people in it. `node tools/test/rides.mjs truck` (or `bed`, `back`, `bike`, `fall`) checks the pickup and the motorcycle. `node tools/test/fight.mjs` checks the people who fight back, `node tools/test/grapple.mjs` the holds and throws, `node tools/test/throw.mjs` everything that is thrown. `node tools/test/street.mjs walk` (or `diner`, `flat`, `edges 0` to `edges 3`, `life`, `cost`) walks the street and `node tools/test/street-drive.mjs` drives it. `npm test` picks up, loads, fires and reloads every weapon in an emulated headset (needs `npm i`). `node tools/test/people.mjs` does the same for the people.
 
 More: [how it is built](docs/ARCHITECTURE.md), [adding a weapon](docs/WEAPONS.md), [roadmap](docs/ROADMAP.md).

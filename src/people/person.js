@@ -71,12 +71,12 @@ export class Person {
   /** going somewhere for a reason: errand = { to(): where, done(): there, off(): never mind, car } */
   walkTo(w) {
     const e = this.errand; e.t += this.dt; const to = e.to(), d0 = Math.hypot(to.x - this.pos.x, to.z - this.pos.z); if (this.nerve.scared || this.foe.on || this.grips.length || this.hp < 40 || e.t > 45 || e.car.speed > 1.4 || d0 > 60) { this.errand = null; e.off(); return false; }
-    if (!e.r || e.at.distanceTo(to) > .5) { e.at = to; e.r = this.people.nav.route(this.pos, to) ?? [to]; } while (e.r.length && Math.hypot(e.r[0].x - this.pos.x, e.r[0].z - this.pos.z) < (e.r.length > 1 ? .5 : .28)) e.r.shift(); this.free = true; this.home_ = null; if (!e.r.length) { this.errand = null; e.done(); return true; }
+    if (!e.r || e.at.distanceTo(to) > .5) { e.at = to; e.r = this.people.navAt(this.pos).route(this.pos, to) ?? [to]; } while (e.r.length && Math.hypot(e.r[0].x - this.pos.x, e.r[0].z - this.pos.z) < (e.r.length > 1 ? .5 : .28)) e.r.shift(); this.free = true; this.home_ = null; if (!e.r.length) { this.errand = null; e.done(); return true; }
     A.copy(e.r[0]).sub(this.pos).setY(0); const d = A.length(), turn = Math.atan2(-A.x, -A.z); w.copy(A).multiplyScalar(Math.min(1.9, .5 + d * 1.6) * clamp(.3 + Math.cos(turn - this.yaw), .2, 1) / d); this.turnTo = turn; this.fast = .3; return true;
   }
   /** back to where they belong, around whatever is in between */
   goHome(w) {
-    const pl = this.place; if (!this.free) return false; let r = this.home_; if (!r) { const to = v().set(pl.x, 0, pl.z); if (settings.moving && pl.path) { const g = pl.path[this.leg_ % pl.path.length]; to.set(g[0], 0, g[1]); } r = this.home_ = this.people.nav.route(this.pos, to) ?? [to]; this.homeT = 0; } while (r.length && Math.hypot(r[0].x - this.pos.x, r[0].z - this.pos.z) < (r.length > 1 ? .5 : .3)) r.shift(); this.homeT += this.dt; if (!r.length || this.homeT > 60) { this.home_ = null; this.free = false; return false; }
+    const pl = this.place; if (!this.free) return false; let r = this.home_; if (!r) { const to = v().set(pl.x, 0, pl.z); if (settings.moving && pl.path) { const g = pl.path[this.leg_ % pl.path.length]; to.set(g[0], 0, g[1]); } r = this.home_ = this.people.navAt(this.pos).route(this.pos, to) ?? [to]; this.homeT = 0; } while (r.length && Math.hypot(r[0].x - this.pos.x, r[0].z - this.pos.z) < (r.length > 1 ? .5 : .3)) r.shift(); this.homeT += this.dt; if (!r.length || this.homeT > 60) { this.home_ = null; this.free = false; return false; }
     A.copy(r[0]).sub(this.pos).setY(0); const d = A.length(); w.copy(A).multiplyScalar(1.35 * this.tempo * (1 - .45 * Math.abs(this.limp)) * clamp(.3 + Math.cos(Math.atan2(-A.x, -A.z) - this.yaw), .2, 1) / d); this.turnTo = Math.atan2(-A.x, -A.z); return true;
   }
   /** small habits while standing about */

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Look, B } from './figure.js';
 import { Person } from './person.js';
 import { Voice } from './voice.js';
+import { CITY } from '../city/street.js';
 import { Nav } from './nav.js';
 import { BodyFx } from './impact.js';
 import { Touch } from './touch.js';
@@ -12,19 +13,24 @@ import { HALL } from '../range/range.js';
 const v = () => new THREE.Vector3(), [A, C] = [v(), v()], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = v();
 export class People {
   constructor(game, looks) {
-    this.game = game; this.looks = looks; this.nav = new Nav(game.range); this.fx = new BodyFx(game); this.voice = new Voice(game); this.touch = new Touch(this); this.list = [...game.range.places, ...game.range.crew].map((p, i) => { const o = new Person(this, looks[p.look ?? i % looks.length], i, p); o.tone = p.look ?? i; return o; }); this.n = 0;
+    this.game = game; this.looks = looks; this.yard = new Nav(game.range); this.town = new Nav(game.range, [CITY.x0 + 1, CITY.x1 - 1, 84.6, CITY.z1 - .6]); this.fx = new BodyFx(game); this.voice = new Voice(game); this.touch = new Touch(this); this.list = [...game.range.places, ...game.range.crew].map((p, i) => { const o = new Person(this, looks[p.look ?? i % looks.length], i, p); o.tone = p.look ?? i; return o; }); this.n = 0;
     // a soft shadow under each foot and body, for everyone the sun's own shadow does not reach
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.45, 'rgba(0,0,0,.3)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); this.blob = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), this.list.length * 3); this.crew = this.list.slice(game.range.places.length); this.blob.frustumCulled = false; this.blob.renderOrder = 1; game.scene.add(this.blob);
     this.count(settings.people); onSetting((k, x) => { if (k === 'people') this.count(x); if (k === 'moving' || k === 'recover') for (const p of this.on) if (p.up) p.wait = Math.min(p.wait, .5); if (k === 'effects') for (const p of this.list) { p.fig.U.uMarks.value = x; if (!x) p.fig.clean(); } }); for (const p of this.list) p.fig.U.uMarks.value = settings.effects; game.physics.onBody = (part, speed) => this.thump(part, speed);
   }
   static async load(base, step) { return Look.all(base, step); }
-  count(n) { const ride = settings.rivals !== 'off', has = i => i < n && !this.crew.includes(this.list[i]) || ride && this.crew.includes(this.list[i]); this.on = this.list.filter((p, i) => has(i)); this.list.forEach((p, i) => { const on = has(i); if (on && !p.shown) { p.reset(); p.fadeIn = 1; } if (!on) p.dispose(); p.shown = on; p.fig.mesh.visible = on; }); }
+  /** the map somebody standing here goes by */
+  navAt(p) { return p.z > 82 ? this.town : this.yard; }
+  /** who is out: those in the part you are in, those you can see from there, and anyone who is busy with you */
+  zones() { const z = this.game.body?.head.z ?? 0; return [z < 45 ? 'hall' : '', z < 86 ? 'lot' : '', z > 45 ? 'city' : ''].join(); }
+  count(n) { const ride = settings.rivals !== 'off', Z = this.zone = this.zones(), at = {}, mine = this.list.map(p => at[p.place.zone] = (at[p.place.zone] ?? 0) + 1), half = this.list.filter(p => p.place.zone === 'hall').length, near = p => p.fig.at.distanceTo(this.game.body.head), busy = p => p.shown && (p.grips.length || p.state === 'ride' || near(p) < 24 || p.foe.on && near(p) < 40), has = i => { const p = this.list[i], z = p.place.zone; return !this.crew.includes(p) ? mine[i] + (z === 'lot' ? half : 0) <= n && (Z.includes(z) || busy(p)) : ride; }; this.on = this.list.filter((p, i) => has(i)); this.list.forEach((p, i) => { const on = has(i); if (on && !p.shown) { p.reset(); p.fadeIn = 1; } if (!on) p.dispose(); p.shown = on; p.fig.mesh.visible = on; }); }
   reset() { for (const p of this.on) if (!this.crew.includes(p)) p.reset(); this.game.garage?.reset(); this.fx.clear(); }
   /** a new person takes the place of one who is gone */
   fresh(p) { if (this.crew.includes(p)) return; /* they come back with their car */ p.reset(); p.fadeIn = 1; }
   ground(p) { return this.game.range.heightAt(p.x, p.z); }
   update(dt) {
-    const cam = this.game.body.head, vr = this.game.renderer.xr.isPresenting; let near = 0; for (const p of this.on) { const d = p.dist = p.fig.at.distanceTo(cam), f = p.fig, k = f.lod; const want = d < (k === 0 ? 5.6 : 5) ? 0 : d < (k <= 1 ? 9.5 : 8.8) ? 1 : 2; p.rank = d; f.want = want; near += want === 0; }
+    if (this.zones() !== this.zone || (this.lookT = (this.lookT ?? 0) + dt) > 3 && this.on.some(p => !this.crew.includes(p) && !this.zone.includes(p.place.zone))) { this.lookT = 0; this.count(settings.people); }
+    const cam = this.game.body.head, vr = this.game.renderer.xr.isPresenting; let near = 0; for (const p of this.on) { const d = p.dist = p.fig.at.distanceTo(cam), f = p.fig, k = f.lod; const want = d < (k === 0 ? 5.6 : 5) ? 0 : d < (k <= 1 ? 9.5 : 8.8) ? 1 : d < (k <= 2 ? 17 : 15.5) ? 2 : 3; p.rank = d; f.want = want; near += want === 0; }
     if (near > 3) [...this.on].sort((a, b) => a.dist - b.dist).slice(3).forEach(p => { if (p.fig.want === 0) p.fig.want = 1; }); for (const p of this.on) { p.fig.detail(p.fig.want); p.fig.mesh.castShadow = p.dist < 5 || !vr; }
     if (dt > 0) { this.barrels(); for (const p of this.on) { if (p.up) p.nerve.update(dt, this.aimed(p) ?? this.raised(p)); p.update(dt); } } if (dt > 0) this.touch.update(dt); this.voice.update(dt); this.fx.update(dt); if (dt > 0) for (const p of this.on) this.fx.bleed(p, dt); this.shadows();
   }
