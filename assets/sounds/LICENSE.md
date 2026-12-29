@@ -5,6 +5,7 @@ Built by `tools/bake-sounds.py`. Apart from the voices below, the recordings mix
 - gunshot, reload and unlock recordings from OpenGameArt
 - casing recordings from Freesound
 - impact, interface and prop recordings by Kenney (kenney.nl)
+- eating, drinking, paper and coins from OpenGameArt, the till and the shop bell from SFX Kit by Wyzowl (`tools/bake-shop-sounds.py`)
 
 https://creativecommons.org/publicdomain/zero/1.0/
 

@@ -12,6 +12,8 @@ An open-world game for VR headsets that runs in the browser. One stretch of a co
 - **Map, clock, money, health and breath** in the corners of your sight, a picture of what is in your hand, and the name of every place you walk into. The menu can switch them off
 - **Money**: whoever is knocked out drops what was in their pocket. Reach down for it or walk over it. It is kept between visits
 - **The first street of the city**. Elevated tracks with trains, a grocery, a diner and a second-floor flat you can walk into, an alley, people on the sidewalks, parked cars you can take, shop windows that break
+- **Shops that work.** Fifty things to pick up in the grocery, from soup to lemons. Put them on the counter, see the total, touch the screen to pay and get a paper bag. In the diner, touch what you want on the card and it is brought to your seat. Walk out without paying and they notice
+- **A bag** with 24 places, in the menu: what a thing is and does, take it out, throw it away. Food heals, drinks bring your breath back, and it is all kept between visits
 - **Attachments** that click on and pull off: dot sight, zoom scope, suppressor, flashlight, laser, foregrip
 - **Belt and holsters** on your body, and one menu for weapons, testing and settings
 
@@ -30,6 +32,8 @@ Open the page in a VR headset's browser and press **Enter VR**.
 | A / X | Drop the magazine, or open the cylinder. Turns a knife round in the hand |
 | B / Y | Close the slide, change fire mode, cock. Empty hand: the menu |
 | A / X next to a car or bike | Get in or on. Behind the pickup: climb in the back. In the seat: stop and get out |
+| A / X holding something from a shop | Put it in your bag |
+| Bring food to your mouth | Eat or drink |
 | Triggers in a vehicle | Right is gas, left is brake and reverse |
 | Left stick | Walk. Click it while walking to run; running costs breath |
 | Right stick | Turn. Up and down zooms a scope |
@@ -43,6 +47,6 @@ Fresh ammo is at the front of the belt while the other hand holds a weapon. Hols
 
 There is no build step. `npm start` serves the folder; WebXR needs `https` or `localhost`.
 
-The tests use an old test hall that is not part of the game (`?room=hall`); `ROOM=town` runs them in the city. `node tools/test/hud.mjs run` (or `money`, `places`, `hold`) checks the displays, running and money, `node tools/test/overlap.mjs` finds surfaces that would flicker. `node tools/test/melee.mjs` swings the bat, crowbar and knife. `node tools/test/drive.mjs entry` (or `hands`, `road`, `shots`) gets in and out, opens the car, drives it and shoots from it. `node tools/test/chase.mjs tyres` (or `round`, `hunt`, `town`, `foot`, `pull`, `ram`) checks the other car and the people in it. `node tools/test/rides.mjs truck` (or `bed`, `back`, `bike`, `fall`) checks the pickup and the motorcycle. `node tools/test/fight.mjs` checks the people who fight back, `node tools/test/grapple.mjs` the holds and throws, `node tools/test/throw.mjs` everything that is thrown. `node tools/test/street.mjs walk` (or `diner`, `flat`, `edges 0` to `edges 3`, `life`, `cost`) walks the street and `node tools/test/street-drive.mjs` drives it. `npm test` picks up, loads, fires and reloads every weapon in an emulated headset (needs `npm i`). `node tools/test/people.mjs` does the same for the people.
+The tests use an old test hall that is not part of the game (`?room=hall`); `ROOM=town` runs them in the city. `node tools/test/hud.mjs run` (or `money`, `places`, `hold`) checks the displays, running and money, `node tools/test/shop.mjs buy` (or `steal`, `eat`, `bag`, `diner`) goes shopping, `node tools/test/overlap.mjs` finds surfaces that would flicker. `node tools/test/melee.mjs` swings the bat, crowbar and knife. `node tools/test/drive.mjs entry` (or `hands`, `road`, `shots`) gets in and out, opens the car, drives it and shoots from it. `node tools/test/chase.mjs tyres` (or `round`, `hunt`, `town`, `foot`, `pull`, `ram`) checks the other car and the people in it. `node tools/test/rides.mjs truck` (or `bed`, `back`, `bike`, `fall`) checks the pickup and the motorcycle. `node tools/test/fight.mjs` checks the people who fight back, `node tools/test/grapple.mjs` the holds and throws, `node tools/test/throw.mjs` everything that is thrown. `node tools/test/street.mjs walk` (or `diner`, `flat`, `edges 0` to `edges 3`, `life`, `cost`) walks the street and `node tools/test/street-drive.mjs` drives it. `npm test` picks up, loads, fires and reloads every weapon in an emulated headset (needs `npm i`). `node tools/test/people.mjs` does the same for the people.
 
 More: [how it is built](docs/ARCHITECTURE.md), [adding a weapon](docs/WEAPONS.md), [roadmap](docs/ROADMAP.md).

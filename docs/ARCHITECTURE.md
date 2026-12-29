@@ -9,6 +9,7 @@ Plain ES modules and three.js, no build step. `src/main.js` makes everything and
 | `src/weapons` | what every weapon is (`defs.js`), how they work (`weapon.js`), ammo, attachments, things to throw (`throwables.js`: grenade, smoke, petrol bottle, lighter, and the table that refills), the shared material |
 | `src/range` | what every place shares and the weapon wall (`range.js`), the lot behind the street (`lot.js`), and a test hall that only automated tests open (`hall.js`, `?room=hall`) |
 | `src/city` | the street, its shops and what is in them |
+| `src/shop` | things for sale, shelves, checkout, shopkeepers |
 | `src/fx` | smoke, sparks and light (`fx.js`), flames and burning people (`fire.js`), explosions and smoke clouds (`blast.js`) |
 | `src/audio`, `src/ui` | sound, the menu (`panel.js`), the displays in the corners of your sight (`hud.js`) |
 | `tools` | model scripts (Blender), grip fitting, sound baking, tests |
@@ -83,3 +84,11 @@ What is solid is one list for people on foot (`solidAreas`), one for cars (`rect
 People belong to a zone (hall, lot, city). Only the zones near you are awake. The hall and the street each have their own walking grid (`people.navAt`).
 
 Budget, both eyes together: under 580 thousand triangles and 280 draws anywhere; `street.mjs cost` measures it.
+
+## Shops and the bag
+
+`src/shop/goods.js` lists everything that can be bought (name, form, price, what it does, how its label is drawn); `shapes.js` has the forms, each once for the shelf and once for the hand. All labels share one texture. A shop puts racks into `street.racks`; `shelves.js` fills them, untidily, and draws each form of a shop as one instanced mesh. A thing on a shelf is only an entry there; it becomes a real `Good` when a hand closes on it (`Hand.find` asks `shops.offer`).
+
+`shops.js` runs the counters. A thing remembers which shop it still belongs to (`of`), in the hand, on the counter or in the bag, and the bill is the sum of those. Leaving with some of it clears the mark, adds it to what you owe and calls `game.law?.report('theft', ...)`. `keeper.js` is the person behind the counter. `src/core/bag.js` is what you carry, saved in the browser; `src/ui/bag-tab.js` is its page in the menu. `src/ui/touch.js` is any screen or card a finger can press.
+
+To add a product: one line in `goods.js`, and its id in a rack in `src/city/rooms.js`. A new form also needs a grip (`tools/grips.config.mjs`, `npm run grips`).

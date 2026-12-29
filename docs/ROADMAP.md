@@ -16,11 +16,15 @@ A phase starts only when the one before it is finished and good.
 
 ## Phase 2, what comes next
 In this order, each step playable before the next one starts:
-1. **Working shops**: real goods on the shelves, picked up by hand, paid at the counter; shopkeepers in uniform who greet, serve and react; bought things stay with you; food that restores health; a clothes shop
-2. **Robbery and police**: alarm, a wanted level, officers and cars that come from somewhere, look for you, chase, arrest; a robbed shop stays shut for a while and remembers
-3. **More city**: new blocks, side streets, a gas station, parking, houses, a works area; moving traffic with lights and right of way
-4. **People with a day of their own**: errands, talk, phones, benches, memory of what they saw; events in the street
-5. **A phone** in your pocket: map, what you carry, messages, numbers
+1. **Working shops (done)**: real goods on the shelves, picked up by hand, paid at the counter; shopkeepers who greet, serve and notice theft; a bag that is kept; food and drink that do something; lunch at the diner
+2. **People**: slimmer and more varied bodies, everyday clothes that fit, ages, coats and hats, uniforms for people at work; a clothes shop and clothes for you
+3. **Robbery and police**: alarm, a wanted level, officers and cars that come from somewhere, look for you, chase, arrest; what you wear matters; a robbed shop stays shut for a while and remembers
+4. **More city**: neighbourhoods that look and sound different, side streets, alleys, a gas station, parking, houses, a works area; moving traffic with lights and right of way
+5. **People with a day of their own**: errands, talk, groups, benches, memory of what they saw; events in the street; a phone
+6. **Homes**: flats and houses to buy, furniture you place, storage, a wardrobe
+7. **Hidden compounds**: found by exploring and following clues, no two alike, each with its own things to collect, then marked on your map
+8. **Day and night, weather**, and a map with filters
+9. **Multiplayer**: saved things are already kept apart from the scene so they can be shared later
 
 ## Phase 2, the first piece
 The range is gone from the game: you start in a pawn shop on the street, with the weapon wall inside. Running with limited breath, displays for map, clock, money, health and breath, money from people who are knocked out.

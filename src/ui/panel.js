@@ -1,6 +1,7 @@
 // The one menu: pick a weapon, change the test, change the settings. Point and pull the trigger, or press it with a finger.
 import * as THREE from 'three';
 import { settings, set } from '../core/settings.js';
+import { BagTab } from './bag-tab.js';
 import { WEAPONS, ORDER, ATTACHMENTS, fitsWhat } from '../weapons/defs.js';
 
 const W = 1280, H = 860, SX = .92, SY = SX * H / W, V = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Quaternion(), INK = '#f2f0ea', DIM = '#9da3aa', HOT = '#ff6b2c', FONT = 'system-ui, "Segoe UI", Roboto, sans-serif';
@@ -22,7 +23,7 @@ const ROWS = {
 export class Panel {
   constructor(game) {
     this.game = game; const c = this.c = document.createElement('canvas'); c.width = W; c.height = H; this.x = c.getContext('2d'); const t = this.tex = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
-    this.root = new THREE.Group(); const m = new THREE.Mesh(new THREE.PlaneGeometry(SX, SY), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false })); this.root.add(m); game.scene.add(this.root); this.open = true; this.tab = 'Weapons'; this.pick = 'pistol'; this.hits = []; this.hot = null; this.show = 1; this.dirty = true;
+    this.root = new THREE.Group(); const m = new THREE.Mesh(new THREE.PlaneGeometry(SX, SY), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false })); this.root.add(m); game.scene.add(this.root); this.open = true; this.tab = 'Weapons'; this.pick = 'pistol'; this.hits = []; this.hot = null; this.show = 1; this.dirty = true; this.bag = new BagTab(this);
     this.ray = new THREE.Mesh(new THREE.CylinderGeometry(.0014, .0014, 1, 6, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -.5), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .45, depthWrite: false })); this.dot = new THREE.Mesh(new THREE.CircleGeometry(.0055, 20), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, depthTest: false })); this.dot.renderOrder = 9; for (const o of [this.ray, this.dot]) { o.visible = false; o.frustumCulled = false; game.scene.add(o); } this.poked = {};
   }
   place(p, look) { this.root.position.copy(p); D.copy(look).sub(p); D.y *= .5; this.root.quaternion.setFromUnitVectors(V.set(0, 0, 1), D.clone().setY(0).normalize()); this.root.rotateX(-Math.atan2(D.y, Math.hypot(D.x, D.z))); this.root.updateMatrixWorld(true); }
@@ -35,7 +36,7 @@ export class Panel {
       if (h.held || h.near) continue; const o = this.local(V.copy(i.pos)), d = D.set(0, 0, -1).applyQuaternion(i.quat).applyQuaternion(Q); if (o.z < .05 || d.z > -.1) continue; const k = -o.z / d.z, x = o.x + d.x * k, y = o.y + d.y * k; if (Math.abs(x) > SX / 2 || Math.abs(y) > SY / 2 || k > 4) continue; const b = this.at(x, y); h.busy = true;
       if (!at || i.trigger.hit) { at = { x, y, h, k }; hot = b; by = h; } if (i.trigger.hit && b) this.click(b, h);
     }
-    const id = hot?.id ?? null; if (id !== this.hot) { this.hot = id; this.dirty = true; if (id) by.input.buzz(.12, 8); }
+    this.bag.update(); const id = hot?.id ?? null; if (id !== this.hot) { this.hot = id; this.dirty = true; if (id) by.input.buzz(.12, 8); }
     this.ray.visible = this.dot.visible = !!at; if (at) { this.ray.position.copy(at.h.input.pos); this.ray.quaternion.copy(at.h.input.quat); this.ray.scale.set(1, 1, at.k); this.dot.position.set(at.x, at.y, .002).applyMatrix4(this.root.matrixWorld); this.dot.quaternion.copy(this.root.quaternion); } if (this.dirty && this.root.visible) { this.dirty = false; this.draw(); }
   }
   local(p) { return this.root.worldToLocal(p.clone()); }
@@ -47,8 +48,8 @@ export class Panel {
   btn(id, s, x, y, w, h, on, f, size = 28) { const hot = this.hot === id; this.rect(x, y, w, h, 12, on ? HOT : hot ? '#454a51' : '#2c3035', hot && !on ? '#7b828a' : null); this.text(s, x + w / 2, y + h / 2 + 1, size, on ? '#17181a' : INK, on ? 650 : 500, 'center'); this.hits.push({ id, x, y, w, h, f }); }
   draw() {
     const c = this.x; this.hits = []; c.clearRect(0, 0, W, H); this.rect(2, 2, W - 4, H - 4, 30, 'rgba(24,26,29,.97)', '#3a3e44'); this.text('DISTRICT', 48, 62, 34, INK, 750);
-    let x = 318; for (const t of ['Weapons', 'People', 'Testing', 'Settings']) { this.btn('tab' + t, t, x, 28, 188, 68, this.tab === t, () => { this.tab = t; }, 28); x += 200; } this.btn('close', '✕', W - 116, 28, 76, 68, false, () => this.toggle(), 30); c.fillStyle = '#3a3e44'; c.fillRect(48, 120, W - 96, 2);
-    this.tab === 'Weapons' ? this.weapons() : this.rows(ROWS[this.tab]); this.tex.needsUpdate = true;
+    let x = 288; for (const t of ['Bag', 'Weapons', 'People', 'Testing', 'Settings']) { this.btn('tab' + t, t, x, 28, 162, 68, this.tab === t, () => { this.tab = t; }, 27); x += 172; } this.btn('close', '✕', W - 116, 28, 76, 68, false, () => this.toggle(), 30); c.fillStyle = '#3a3e44'; c.fillRect(48, 120, W - 96, 2);
+    this.tab === 'Bag' ? this.bag.draw() : this.tab === 'Weapons' ? this.weapons() : this.rows(ROWS[this.tab]); this.tex.needsUpdate = true;
   }
   weapons() {
     ORDER.forEach((id, i) => { const y = 148 + i * 112, d = WEAPONS[id], on = this.pick === id, hot = this.hot === id; this.rect(48, y, 520, 98, 14, on ? '#3b3029' : hot ? '#3a3f45' : '#26292d', on ? HOT : null); this.text(d.name, 76, y + 36, 32, INK, 650); this.text(d.type, 76, y + 71, 24, DIM); this.hits.push({ id, x: 48, y, w: 520, h: 98, f: () => { this.pick = id; } }); });

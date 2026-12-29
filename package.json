@@ -2,7 +2,7 @@
   "name": "district",
   "version": "0.1.0",
   "private": true,
-  "description": "DISTRICT: a VR game in the browser. Phase 1, the weapon range.",
+  "description": "DISTRICT: an open-world VR game in the browser.",
   "type": "module",
   "scripts": {
     "start": "node tools/serve.mjs",

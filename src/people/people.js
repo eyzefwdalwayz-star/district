@@ -30,7 +30,7 @@ export class People {
   ground(p) { return this.game.range.heightAt(p.x, p.z); }
   update(dt) {
     if (this.zones() !== this.zone || (this.lookT = (this.lookT ?? 0) + dt) > 3 && this.on.some(p => !this.crew.includes(p) && !this.zone.includes(p.place.zone))) { this.lookT = 0; this.count(settings.people); }
-    const cam = this.game.body.head, vr = this.game.renderer.xr.isPresenting; let near = 0; for (const p of this.on) { const d = p.dist = p.fig.at.distanceTo(cam), f = p.fig, k = f.lod; const want = d < (k === 0 ? 5.6 : 5) ? 0 : d < (k <= 1 ? 9.5 : 8.8) ? 1 : d < (k <= 2 ? 17 : 15.5) ? 2 : 3; p.rank = d; f.want = want; near += want === 0; }
+    const cam = this.game.body.head, vr = this.game.renderer.xr.isPresenting; let near = 0; for (const p of this.on) { const d = p.dist = p.fig.at.distanceTo(cam), f = p.fig, k = f.lod; const want = d < (k === 0 ? 4.8 : 4.2) ? 0 : d < (k <= 1 ? 7.6 : 7) ? 1 : d < (k <= 2 ? 13 : 12) ? 2 : 3; p.rank = d; f.want = want; near += want === 0; }
     if (near > 3) [...this.on].sort((a, b) => a.dist - b.dist).slice(3).forEach(p => { if (p.fig.want === 0) p.fig.want = 1; }); for (const p of this.on) { p.fig.detail(p.fig.want); p.fig.mesh.castShadow = p.dist < 5 || !vr; }
     if (dt > 0) { this.barrels(); for (const p of this.on) { if (p.up) p.nerve.update(dt, this.aimed(p) ?? this.raised(p)); p.update(dt); } } if (dt > 0) this.touch.update(dt); this.voice.update(dt); this.fx.update(dt); if (dt > 0) for (const p of this.on) this.fx.bleed(p, dt); this.shadows();
   }

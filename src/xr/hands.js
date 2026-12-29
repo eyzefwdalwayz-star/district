@@ -26,7 +26,7 @@ export class Hand {
   find() {
     let best = null, score = 1; const g = this.game; for (const it of g.items) { if (it.gone || it.into || Math.abs(it.root.matrixWorld.elements[12] - this.palm.x) > 1.2) continue; for (const id in it.handles) { const h = it.handles[id]; if (it.holds[this.side] || (it.holds[this.other.side] === h)) continue; if (id === 'main' && it.kind === 'weapon' && it.held && it.hand('main')) continue; if (!h.ok(this.side)) continue;
       const d = it.palmAt(h, this.side, V).distanceTo(this.palm), reach = it.parked?.reach ?? h.reach + (it.parked?.wall ? .05 : 0); if (d > reach) continue; const s = d - h.bias; if (s < score) { score = s; best = h; } } }
-    for (const h of g.body.pouches) { const d = h.point(V).distanceTo(this.palm); if (d < h.reach && d < score && h.ok(this)) { score = d; best = h; } } return best;
+    for (const h of g.body.pouches) { const d = h.point(V).distanceTo(this.palm); if (d < h.reach && d < score && h.ok(this)) { score = d; best = h; } } const s = g.shops?.offer(this); return s && s.d < score ? s : best;
   }
   take(h) { let item = h.item; if (h.take) { item = h.take(this); if (!item) return; h = item.handles.main; if (item.kind !== 'weapon') this.place(item, h); } sharp(item); this.held = item; this.h = h; this.start(); item.grab(this, h); this.input.buzz(.3, 16); this.game.sound.play(h.pouch ? 'pouch' : 'grab', this.palm, .35); }
   place(item, h) { item.place(M.copy(this.input.matrix).multiply(T.copy(h.frame[this.side]).invert())); }
