@@ -51,12 +51,15 @@ export class Door extends Fixture {
   onGrab(hand) { this.held_ = hand; this.grip = this.polar(hand.palmOf(), {}).a - this.a; }
   onLetGo() { this.off = this.held_?.side; this.offAt = this.game.time; this.held_ = null; } /* the hand that just let go does not push */
   open() { if (this.shut) { this.shut = false; this.game.sound.play('car-latch', this.node.getWorldPosition(W), .7); } }
-  slam(v) { this.a = 0; this.v = 0; this.shut = true; this.wide = false; this.game.sound.play('car-door', this.root.getWorldPosition(W), Math.min(1, .3 + v * .24), 1.06 - Math.min(.14, v * .03)); this.held_?.input.buzz(.7, 40); if (this.car.seated) for (const h of Object.values(this.game.hands)) h.input.buzz(.25, 30); }
+  slam(v) { this.a = 0; this.v = 0; this.shut = true; this.wide = false; this.auto = null; this.game.sound.play('car-door', this.root.getWorldPosition(W), Math.min(1, .3 + v * .24), 1.06 - Math.min(.14, v * .03)); this.held_?.input.buzz(.7, 40); if (this.car.seated) for (const h of Object.values(this.game.hands)) h.input.buzz(.25, 30); }
+  /** opens (1) or shuts (0) by itself */
+  swing(to) { if (this.held_ || !to && this.shut) return; this.auto = to; if (to && this.shut) { this.open(); this.a = .02; } }
   update(dt) {
-    const h = this.held_, P = PO; dt = Math.min(dt, .03); if (h) { let want = clamp(this.polar(h.palmOf(), P).a - this.grip, -.1, MAX); if (this.wide && this.a < .14 && want < .11) want = -.06; /* the last bit falls into the lock */ if (this.shut) { if (want > .035) { this.open(); h.input.buzz(.4, 20); } } if (!this.shut) { this.v += ((want - this.a) * 190 - this.v * 26) * dt; } if (this.game.hands[h.side].palmOf().distanceTo(this.nodes[h.h.id].getWorldPosition(W)) > .34) h.drop(); }
+    const h = this.held_, P = PO; if (h) this.auto = null; dt = Math.min(dt, .03); if (h) { let want = clamp(this.polar(h.palmOf(), P).a - this.grip, -.1, MAX); if (this.wide && this.a < .14 && want < .11) want = -.06; /* the last bit falls into the lock */ if (this.shut) { if (want > .035) { this.open(); h.input.buzz(.4, 20); } } if (!this.shut) { this.v += ((want - this.a) * 190 - this.v * 26) * dt; } if (this.game.hands[h.side].palmOf().distanceTo(this.nodes[h.h.id].getWorldPosition(W)) > .34) h.drop(); }
+    else if (this.auto != null) { this.v += (((this.auto ? 1.02 : -.08) - this.a) * 95 - this.v * 17) * dt; if (this.auto && this.a > .97) { this.auto = null; this.v = 0; } }
     else if (!this.shut) { this.v *= Math.exp(-1.7 * dt); this.v -= Math.max(0, this.car.move.u) * .22 * dt * (this.a > .05 ? 1 : 3); if (this.a > MAX - .16) this.v += (MAX - .03 - this.a) * 9 * dt; }
     if (this.a > .24) this.wide = true; if (!h && this.wide && this.a < .16 && !this.shut) this.v -= 7 * dt;
-    if (!this.shut) { this.lean(dt); this.a += this.v * dt; if (this.a > MAX) { this.a = MAX; if (this.v > 1) this.game.sound.play('car-latch', this.root.getWorldPosition(W), .3, .7); this.v *= -.18; } if (this.a <= .004) { if (this.v < -.02 || h) this.slam(-this.v); else { this.a = .004; this.v = 0; } } }
+    if (!this.shut) { if (this.auto == null) this.lean(dt); this.a += this.v * dt; if (this.a > MAX) { this.a = MAX; if (this.v > 1) this.game.sound.play('car-latch', this.root.getWorldPosition(W), .3, .7); this.v *= -.18; } if (this.a <= .004) { if (this.v < -.02 || h) this.slam(-this.v); else { this.a = .004; this.v = 0; } } }
     this.node.rotation.y = this.s * this.a;
   }
   /** a flat hand against an open door pushes it, from either side */

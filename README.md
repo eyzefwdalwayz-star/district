@@ -25,6 +25,7 @@ Open the page in a VR headset's browser and press **Enter VR**.
 | Trigger | Fire |
 | A / X | Drop the magazine, or open the cylinder. Turns a knife round in the hand |
 | B / Y | Close the slide, change fire mode, cock. Empty hand: the menu |
+| A / X next to a car | Get in. In the seat: stop and get out |
 | Left stick | Walk |
 | Right stick | Turn. Up and down zooms a scope |
 | Press a stick | Light and laser on or off |
@@ -37,6 +38,6 @@ Fresh ammo is at the front of the belt while the other hand holds a weapon. Hols
 
 There is no build step. `npm start` serves the folder; WebXR needs `https` or `localhost`.
 
-`node tools/test/melee.mjs` swings the bat, crowbar and knife. `node tools/test/drive.mjs hands` (or `road`, `shots`) opens the car, drives it and shoots from it. `node tools/test/chase.mjs tyres` (or `round`, `hunt`, `foot`, `pull`, `ram`) checks the other car and the people in it. `node tools/test/fight.mjs` checks the people who fight back, `node tools/test/grapple.mjs` the holds and throws, `node tools/test/throw.mjs` everything that is thrown. `npm test` picks up, loads, fires and reloads every weapon in an emulated headset (needs `npm i`). `node tools/test/people.mjs` does the same for the people.
+`node tools/test/melee.mjs` swings the bat, crowbar and knife. `node tools/test/drive.mjs entry` (or `hands`, `road`, `shots`) gets in and out, opens the car, drives it and shoots from it. `node tools/test/chase.mjs tyres` (or `round`, `hunt`, `foot`, `pull`, `ram`) checks the other car and the people in it. `node tools/test/fight.mjs` checks the people who fight back, `node tools/test/grapple.mjs` the holds and throws, `node tools/test/throw.mjs` everything that is thrown. `npm test` picks up, loads, fires and reloads every weapon in an emulated headset (needs `npm i`). `node tools/test/people.mjs` does the same for the people.
 
 More: [how it is built](docs/ARCHITECTURE.md), [adding a weapon](docs/WEAPONS.md), [roadmap](docs/ROADMAP.md).

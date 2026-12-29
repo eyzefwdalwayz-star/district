@@ -13,8 +13,9 @@ export class Dash {
   wake() { this.boot = 0; this.learnt = 0; }
   say(s) { this.note = { s, t: 2.6 }; }
   update(dt) {
-    this.boot += dt; if (this.note && (this.note.t -= dt) < 0) this.note = null; if (this.car.speed > 6) this.learnt = Math.min(9, (this.learnt ?? 0) + dt); if ((this.t -= dt) > 0) return; const m = this.car.move, k = [Math.round(this.car.speed * 2.237), Math.round(m.rpm / 130), m.gear, m.back, this.car.on, this.note?.s, this.learnt > 3, Math.round(m.x * 1.5), Math.round(m.z * 1.5), Math.round(m.yaw * 12), this.boot < 1.2 ? Math.round(this.boot * 12) : 0, this.hint()].join(); if (k === this.last || !this.car.root.visible) return; this.last = k; this.t = .08; this.draw();
+    this.boot += dt; if (this.note && (this.note.t -= dt) < 0) this.note = null; if (this.car.speed > 6) this.learnt = Math.min(9, (this.learnt ?? 0) + dt); if ((this.t -= dt) > 0) return; const m = this.car.move, k = [Math.round(this.car.speed * 2.237), Math.round(m.rpm / 130), m.gear, m.back, this.car.on, this.note?.s, this.learnt > 3, Math.round(m.x * 1.5), Math.round(m.z * 1.5), Math.round(m.yaw * 12), this.boot < 1.2 ? Math.round(this.boot * 12) : 0, this.hint(), this.still].join(); if (k === this.last || !this.car.root.visible) return; this.last = k; this.t = .08; this.draw();
   }
+  get still() { return this.car.speed < .6; }
   hint() { const c = this.car; return c.speed < .6 && Object.values(c.doors).some(d => d.a > .3) ? 1 : 0; }
   text(s, x, y, size, col = INK, w = 600, al = 'center') { const c = this.x; c.font = `${w} ${size}px ${FONT}`; c.fillStyle = col; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(s, x, y); }
   draw() {
@@ -25,9 +26,9 @@ export class Dash {
     this.right(c, m);
   }
   right(c, m) {
-    const x0 = 512, w = 440, cx = x0 + w / 2; if (this.note) { this.text(this.note.s, cx, 128, 40, INK, 700); return; } if (this.hint()) { this.text('To get out', cx, 76, 28, DIM); this.text('left stick to the side', cx, 122, 38, INK, 700); this.text('Pull the handle to shut the door', cx, 182, 26, DIM); return; }
-    if (!(this.learnt > 3)) { const L = [['Right trigger', 'Gas'], ['Left trigger', 'Brake, then reverse'], ['Either stick', 'Both, with one hand'], ['Buttons on the door', 'Windows']]; L.forEach(([a, b], i) => { this.text(a, x0 + 24, 40 + i * 58, 25, HOT, 700, 'left'); this.text(b, x0 + 24, 66 + i * 58, 23, INK, 500, 'left'); }); return; }
+    const x0 = 512, w = 440, cx = x0 + w / 2; if (this.note) { this.text(this.note.s, cx, 128, 40, INK, 700); return; } if (this.hint()) { this.text('To get out', cx, 76, 28, DIM); this.text('press A or X', cx, 122, 38, INK, 700); this.text('Pull the handle to shut the door', cx, 182, 26, DIM); return; }
+    if (!(this.learnt > 3)) { const L = [['Right trigger', 'Gas'], ['Left trigger', 'Brake, then reverse'], ['Either stick', 'Both, with one hand'], ['Door buttons', 'Windows'], ['A or X', 'Get out']]; L.forEach(([a, b], i) => { const y = 32 + i * 48; this.text(a, x0 + 22, y, 23, HOT, 700, 'left'); this.text(b, x0 + 206, y, 22, INK, 500, 'left'); }); return; }
     // the lot from above, turned the way you face
-    c.save(); c.beginPath(); c.rect(x0, 0, w, H); c.clip(); c.translate(cx, 160); c.scale(3.6, 3.6); c.rotate(m.yaw); c.translate(-m.x, -m.z); this.car.lot.map(c); c.restore(); c.fillStyle = HOT; c.beginPath(); c.moveTo(cx, 146); c.lineTo(cx + 10, 174); c.lineTo(cx, 167); c.lineTo(cx - 10, 174); c.fill();
+    c.save(); c.beginPath(); c.rect(x0, 0, w, H); c.clip(); c.translate(cx, 160); c.scale(3.6, 3.6); c.rotate(m.yaw); c.translate(-m.x, -m.z); this.car.lot.map(c); c.restore(); c.fillStyle = HOT; c.beginPath(); c.moveTo(cx, 146); c.lineTo(cx + 10, 174); c.lineTo(cx, 167); c.lineTo(cx - 10, 174); c.fill(); if (this.still) { c.fillStyle = 'rgba(8,9,11,.8)'; c.fillRect(x0, 206, w, 50); this.text('A or X to get out', cx, 231, 27, INK, 700); }
   }
 }

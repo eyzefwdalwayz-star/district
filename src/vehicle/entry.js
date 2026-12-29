@@ -1,0 +1,45 @@
+// Getting in and out with one button. Next to a vehicle: A or X, the door swings open, you are in the seat, the door shuts.
+// In the seat: the same button brakes, opens the door and puts you on your feet. Doing it by hand still works.
+import * as THREE from 'three';
+import { clamp, ease } from '../core/spring.js';
+
+const V = new THREE.Vector3(), W = new THREE.Vector3(), W_ = 512, H_ = 128, FONT = 'system-ui, "Segoe UI", Roboto, sans-serif';
+export class Entry {
+  constructor(game, garage) {
+    this.game = game; this.garage = garage; this.way = null; this.show = 0; const c = this.c = document.createElement('canvas'); c.width = W_; c.height = H_; this.tex = new THREE.CanvasTexture(c); this.tex.colorSpace = THREE.SRGBColorSpace;
+    this.sign = new THREE.Mesh(new THREE.PlaneGeometry(.42, .105), new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); this.sign.renderOrder = 60; this.sign.visible = false; game.scene.add(this.sign);
+  }
+  /** a hand whose A or X does nothing else right now */
+  hands(seated) { const H = this.game.hands; return [H.right, H.left].filter(h => h.input.on && (h.held ? h.held.car : seated || !h.busy)); }
+  /** the vehicle you could get into from here */
+  reach() {
+    const H = this.game.body.head; let best = null, d = .95; for (const c of this.garage.list) { if (c.seat.job || c.speed > 1.6) continue; V.copy(H).applyMatrix4(c.inv); const [x, z] = c.half, e = Math.hypot(Math.max(0, Math.abs(V.x) - x), Math.max(0, Math.abs(V.z) - z)); if (e < d && Math.abs(H.y - c.root.position.y) < 2.6) { d = e; best = c; } } return best;
+  }
+  update(dt) {
+    const g = this.game, me = this.garage.list.find(c => c.seated), w = this.way; let c = null, word = ''; if (g.health.down) { this.way = null; this.sign.visible = false; return; }
+    if (w) { w.t += dt; if (w.out ? this.leave(w, dt) : this.enter(w)) this.way = null; }
+    else if (me) { const h = !me.seat.job && this.hands(true).find(h => h.input.a.hit); if (h) { h.input.buzz(.4, 25); this.way = { c: me, out: true, t: 0, stopped: false }; } }
+    else if ((c = this.reach())) {
+      const F = this.hands(false), taken = c.crew[0]; word = !F.length ? '' : taken ? (taken.hp <= 0 ? 'Pull the driver out' : '') : (F[0].side === 'right' ? 'A' : 'X') + '|Get in'; if (!taken) { const h = F.find(h => h.input.a.hit); if (h) { h.input.buzz(.4, 25); V.copy(g.body.head).applyMatrix4(c.inv); this.way = { c, t: 0, s: V.x < 0 ? 'L' : 'R' }; c.doors[this.way.s].swing(1); word = ''; } }
+    }
+    this.hint(c, word, dt);
+  }
+  enter(w) { const c = w.c; if (w.t < .3) return false; if (!w.sat) { w.sat = true; c.seat.sit(); } if (w.t < .62) return false; for (const s in c.doors) c.doors[s].swing(0); return true; }
+  leave(w, dt) {
+    const c = w.c, H = Object.values(this.game.hands); if (!c.seated && !w.gone) return true;
+    if (!w.stopped) { if (w.t > .15 && (H.some(h => h.input.trigger.hit && h.side === 'right') || this.hands(true).some(h => h.input.a.hit))) { c.dash.say('Driving on'); return true; } if (c.speed > .7) { if (w.t > .1 && !w.said) { w.said = true; c.dash.say('Stopping to get out'); } return false; } w.stopped = true; w.t = 0; const at = c.seat.way(-1); if (!at) { c.dash.say('No room to get out here'); return true; } w.s = at.s < 0 ? 'L' : 'R'; c.doors[w.s].swing(1); }
+    if (!w.gone) { if (w.t > .28) { w.gone = true; w.t = 0; c.seat.leave(w.s === 'L' ? -1 : 1); } return false; }
+    if (w.t < .5) return false; for (const s in c.doors) c.doors[s].swing(0); return true;
+  }
+  /** the way out has begun: feet off the gas */
+  holds(c) { const w = this.way; return w?.out && w.c === c ? (c.speed > .5 ? 1 : .09) : 0; }
+  // ---------- the little sign at the door
+  hint(c, word, dt) {
+    if (word && word !== this.word) { this.word = word; this.draw(word); } this.show += ((word ? 1 : 0) - this.show) * ease(12, dt); const m = this.sign; m.visible = this.show > .03; if (!m.visible) return; if (word) this.car = c; c = this.car;
+    const H = this.game.body.head; V.copy(H).applyMatrix4(c.inv); const s = V.x < 0 ? 'L' : 'R', d = c.doors[s]; W.setFromMatrixPosition(d.nodes.out.matrixWorld); V.copy(H).sub(W); const l = V.length(); W.addScaledVector(V, .16 / l); W.y += .17; m.position.copy(W); V.copy(H).sub(W); m.rotation.set(-Math.atan2(V.y, Math.hypot(V.x, V.z)), Math.atan2(V.x, V.z), 0, 'YXZ'); m.scale.setScalar(clamp(l * .85, .6, 1.5) * (.85 + .15 * this.show)); m.material.opacity = this.show;
+  }
+  draw(word) {
+    const x = this.c.getContext('2d'), [k, t] = word.includes('|') ? word.split('|') : ['', word]; x.clearRect(0, 0, W_, H_); x.font = `650 54px ${FONT}`; const w = x.measureText(t).width + (k ? 104 : 0) + 64, x0 = (W_ - w) / 2; x.fillStyle = 'rgba(14,16,19,.86)'; x.beginPath(); x.roundRect(x0, 14, w, 100, 50); x.fill(); x.textBaseline = 'middle'; x.textAlign = 'left';
+    if (k) { x.fillStyle = '#ff6b2c'; x.beginPath(); x.arc(x0 + 54, 64, 34, 0, 7); x.fill(); x.fillStyle = '#14100d'; x.textAlign = 'center'; x.font = `800 46px ${FONT}`; x.fillText(k, x0 + 54, 67); x.font = `650 54px ${FONT}`; x.textAlign = 'left'; } x.fillStyle = '#eef0ec'; x.fillText(t, x0 + (k ? 104 : 32), 66); this.tex.needsUpdate = true;
+  }
+}

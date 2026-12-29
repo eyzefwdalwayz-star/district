@@ -3,13 +3,14 @@ import * as THREE from 'three';
 import { Car } from './car.js';
 import { CAR } from './handling.js';
 import { Driver } from './driver.js';
+import { Entry } from './entry.js';
 import { clamp } from '../core/spring.js';
 import { settings, onSetting } from '../core/settings.js';
 
 const V = new THREE.Vector3(), W = new THREE.Vector3();
 export class Garage {
   constructor(game, lot) {
-    this.game = game; this.lot = lot; this.home = new Car(game, lot); this.rival = new Car(game, lot, { paint: '#24303f', name: 'MERIDIAN', at: { x: .4, z: 12.6, yaw: Math.PI } }); this.list = [this.home, this.rival]; this.near = this.home; this.crashT = 0; this.empty = 0; new Driver(this.rival, this);
+    this.game = game; this.lot = lot; this.home = new Car(game, lot); this.rival = new Car(game, lot, { paint: '#24303f', name: 'MERIDIAN', at: { x: .4, z: 12.6, yaw: Math.PI } }); this.list = [this.home, this.rival]; this.near = this.home; this.crashT = 0; this.empty = 0; new Driver(this.rival, this); this.entry = new Entry(game, this);
     onSetting(k => { if (k === 'rivals') this.staff(); });
   }
   /** the car you sit in, or else the one next to you */
@@ -23,7 +24,7 @@ export class Garage {
   // ---------- a frame
   drive(dt, real) { this.pick(); for (const c of this.list) c.drive(dt, real); if (dt > 0) this.meet(dt); }
   update(dt, real) {
-    this.pick(); for (const c of this.list) c.update(dt, real); const c = this.rival, H = this.game.body.head; this.empty = this.manned && !c.seated && !c.crew[0] && !c.crew[1] && this.game.people.crew.every(p => p.state === 'gone' || p.hp <= 0 || p.up && !p.foe.on && !p.nerve.mode && !p.grips.length) ? this.empty + dt : 0; if (this.empty > 25 && H.distanceTo(c.root.position) > 14) this.board(); this.run(dt);
+    this.pick(); this.entry.update(real); for (const c of this.list) c.update(dt, real); const c = this.rival, H = this.game.body.head; this.empty = this.manned && !c.seated && !c.crew[0] && !c.crew[1] && this.game.people.crew.every(p => p.state === 'gone' || p.hp <= 0 || p.up && !p.foe.on && !p.nerve.mode && !p.grips.length) ? this.empty + dt : 0; if (this.empty > 25 && H.distanceTo(c.root.position) > 14) this.board(); this.run(dt);
   }
   /** a car that does not stop for you */
   run(dt) { this.hurtT = (this.hurtT ?? 0) - dt; if (this.hurtT > 0 || this.list.some(c => c.seated)) return; const H = this.game.body.head; for (const c of this.list) { if (c.speed < 2.4) continue; V.copy(H).setY(.5).applyMatrix4(c.inv); if (Math.abs(V.x) > CAR.half[0] + .3 || Math.abs(V.z) > CAR.half[1] + .35) continue; this.hurtT = 1.2; this.game.health.hurt(10 + c.speed * 4.2, c.root.position, 'punch'); this.game.sound.play('car-knock', W.copy(H).setY(1), clamp(.3 + c.speed * .06), 1, 2); for (const h of Object.values(this.game.hands)) h.input.buzz(1, 120); c.move.u *= .85; } }

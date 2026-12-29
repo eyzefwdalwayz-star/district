@@ -30,6 +30,9 @@ export class Car {
     this.home(); 
   }
   get seated() { return this.seat.in; }
+  get half() { return CAR.half; }
+  /** is this place on the ground under the car, or right against it? */
+  over(p) { V.copy(p).setY(.5).applyMatrix4(this.inv); return Math.abs(V.x) < CAR.half[0] + .25 && Math.abs(V.z) < CAR.half[1] + .25; }
   get speed() { return Math.abs(this.move.u); }
   /** somebody of the game's own at the wheel */
   get driven() { return !!this.pilot?.on && !this.seated; }
@@ -42,7 +45,7 @@ export class Car {
   shadow() { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d'); x.filter = 'blur(7px)'; x.fillStyle = 'rgba(0,0,0,.72)'; x.beginPath(); x.roundRect(13, 11, 38, 106, 10); x.fill(); const m = this.blob = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 5.6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.renderOrder = 1; this.game.scene.add(m); }
   mark(set, p, n, size) { Q.setFromUnitVectors(Z, D.copy(n).transformDirection(this.inv)); V.copy(p).applyMatrix4(this.inv).addScaledVector(D, .002); set.setMatrixAt(set.next, M.compose(V, Q.multiply(new THREE.Quaternion().setFromAxisAngle(Z, Math.random() * 6.28)), W.setScalar(size))); set.next = (set.next + 1) % 24; set.count = Math.max(set.count, set.next || 24); set.instanceMatrix.needsUpdate = true; }
   /** back to its parking place, as new */
-  home() { const p = this.parking; this.move.put(p.x, p.z, p.yaw); this.move.flat.fill(0); this.flats = [0, 0, 0, 0]; this.gas = this.brake = 0; this.wheel.turn = 0; this.settle = 0; for (const s in this.doors) { const d = this.doors[s]; d.a = d.v = 0; d.shut = true; const w = this.panes[s]; w.gone = false; w.down = w.want = 0; w.node.visible = true; } this.cracks.count = this.cracks.next = this.dents.count = this.dents.next = 0; this.place(0); this.place(0); }
+  home() { const p = this.parking; this.move.put(p.x, p.z, p.yaw); this.move.flat.fill(0); this.flats = [0, 0, 0, 0]; this.gas = this.brake = 0; this.wheel.turn = 0; this.settle = 0; for (const s in this.doors) { const d = this.doors[s]; d.a = d.v = 0; d.shut = true; d.auto = null; const w = this.panes[s]; w.gone = false; w.down = w.want = 0; w.node.visible = true; } this.cracks.count = this.cracks.next = this.dents.count = this.dents.next = 0; this.place(0); this.place(0); }
   sat(on) { if (on) { this.on = true; this.offT = 0; this.dash.wake(); this.sound('car-start', .8); this.fireT = .55; for (const s of ['left', 'right']) this.zoneOff(s); } else { this.offT = .01; } }
   zoneOff(s) { for (const d of Object.values(this.doors)) d.zone[s] = 0; }
   sound(n, g = 1, r = 1, near = 2) { this.game.sound.play(n, V.set(0, .8, -1).applyMatrix4(this.root.matrixWorld), g, r, near); }
@@ -57,10 +60,11 @@ export class Car {
   /** triggers are the pedals, and either stick does the same with one hand */
   pedals(dt) {
     const { left, right } = this.game.hands, free = h => !h.held || h.held.car, t = h => free(h) && h.input.on ? clamp((h.input.trigger.v - .06) / .88) : 0, busy = h => h.near || h.busy; let g = busy(right) && !right.held ? 0 : t(right), b = busy(left) && !left.held ? 0 : t(left); for (const h of [left, right]) if (h.input.on && free(h) && Math.abs(h.input.y) > Math.abs(h.input.x)) { g = Math.max(g, -h.input.y); b = Math.max(b, h.input.y); }
+    const stop = this.game.garage.entry.holds(this); if (stop) { g = 0; b = stop; } if (g > .3 && this.speed > .5) for (const d of Object.values(this.doors)) if (d.a > .05 && !d.held_ && d.auto == null) d.swing(0);      // driving off shuts the doors
     this.gas += (g - this.gas) * ease(12, dt); this.brake += (b - this.brake) * ease(18, dt); if (this.gas < .004) this.gas = 0; if (this.brake < .004) this.brake = 0;
   }
   /** standing still, a door open: the left stick toward it steps out */
-  getOut() { if (this.speed > .6 || this.seat.job) return; const i = this.game.hands.left.input; if (!i.on || Math.abs(i.x) < .7 || Math.abs(i.x) < Math.abs(i.y) * 1.6) { this.armed = true; return; } const sd = Math.sign(i.x), d = this.doors[sd < 0 ? 'L' : 'R']; if (d.a > .55 && this.armed) { this.armed = false; this.seat.leave(sd); } else if (this.armed) { this.armed = false; this.dash.say(d.a > .05 ? 'Open the door wider' : 'Open the door first'); } }
+  getOut() { if (this.speed > .6 || this.seat.job) return; const i = this.game.hands.left.input; if (!i.on || Math.abs(i.x) < .7 || Math.abs(i.x) < Math.abs(i.y) * 1.6) { this.armed = true; return; } const sd = Math.sign(i.x), d = this.doors[sd < 0 ? 'L' : 'R']; if (d.a > .35 && this.armed) { this.armed = false; this.seat.leave(sd); } else if (this.armed) { this.armed = false; this.dash.say('Press A to get out'); } }
   place(dt) {
     const s = this.move, r = this.root; r.position.set(s.x, s.y, s.z); r.quaternion.setFromEuler(E.set(s.pitch, s.yaw, s.roll)); this.wheels.forEach((g, i) => { g.position.y = g.userData.y + s.drop[i]; g.rotation.set(0, i < 2 ? s.turn ?? 0 : 0, 0); const w = g.children[0]; w.rotation.set(g.userData.right ? s.spin : -s.spin, g.userData.right ? Math.PI : 0, 0, 'YXZ'); }); r.updateMatrixWorld(true); this.inv.copy(r.matrixWorld).invert(); this.vel.set(-Math.sin(s.way) * s.u, 0, -Math.cos(s.way) * s.u);
     const g = this.lot.height(s.x, s.z); this.blob.position.set(s.x, g + .012, s.z); this.blob.quaternion.setFromEuler(E.set(Math.atan(s.drop[4] ?? 0), s.yaw, 0)); this.blob.material.opacity = clamp(1 - (s.y - g) * 2); this.follow();
@@ -130,7 +134,7 @@ export class Car {
   // ---------- walking around it
   /** the car is in the way; walking into an open door gets you in. p is pushed out */
   block(p, moving) {
-    if (this.seated) return; const s = this.move; A.set(p.x, .5, p.z).applyMatrix4(this.inv); A.y = 0; const hx = CAR.half[0] + .2, hz = CAR.half[1] + .2; if (Math.abs(A.x) > hx || Math.abs(A.z) > hz) return; const d = this.doors[A.x < 0 ? 'L' : 'R']; if (d.a > .6 && A.z > -.72 && A.z < .85 && (moving || Math.abs(A.x) < .75) && !this.seat.job && !this.crew[0]) { this.seat.sit(); }
+    if (this.seated) return; const s = this.move; A.set(p.x, .5, p.z).applyMatrix4(this.inv); A.y = 0; const hx = CAR.half[0] + .2, hz = CAR.half[1] + .2; if (Math.abs(A.x) > hx || Math.abs(A.z) > hz) return; const d = this.doors[A.x < 0 ? 'L' : 'R']; if (d.a > .4 && A.z > -.95 && A.z < 1.05 && (moving || Math.abs(A.x) < .8) && !this.seat.job && !this.crew[0] && !this.game.garage.entry.way) { this.seat.sit(); }
     const ox = hx - Math.abs(A.x), oz = hz - Math.abs(A.z); C.set(ox < oz ? Math.sign(A.x) * ox : 0, 0, ox < oz ? 0 : Math.sign(A.z) * oz); const c = Math.cos(s.yaw), n = Math.sin(s.yaw); p.x += C.x * c + C.z * n; p.z += -C.x * n + C.z * c;
   }
   /** people walk round it */
