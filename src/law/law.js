@@ -16,7 +16,7 @@ const SEARCH = [0, 20, 30, 45, 60], WIDE = [0, 22, 28, 34, 40], FINE = [0, 40, 9
 export const city = p => p.z > 84 || p.x > 43.4;
 export class Law {
   constructor(game) {
-    this.game = game; this.last = v(); this.heat = 0; this.mode = null; this.t = 0; this.r = 0; this.tips = []; this.call = null; this.known = 0; this.loot = 0; this.lootT = 0; this.hotT = 0; this.defy = 0; this.sent = 0; this.quiet = 0; this.watchT = 0; this.wantCars = 0; try { this.known = clamp(+(localStorage.getItem(KEY) ?? 0) || 0, 0, 600); } catch { /* a private window has no storage */ }
+    this.game = game; this.last = v(); this.heat = 0; this.mode = null; this.t = 0; this.r = 0; this.tips = []; this.call = null; this.known = 0; this.loot = 0; this.lootT = 0; /* carried out of a shop without paying */ this.goods = {}; this.hotT = 0; this.defy = 0; this.sent = 0; this.quiet = 0; this.watchT = 0; this.wantCars = 0; try { this.known = clamp(+(localStorage.getItem(KEY) ?? 0) || 0, 0, 600); } catch { /* a private window has no storage */ }
     this.force = game.people.force; this.cars = [0, 1].map(i => new Patrol(this, i, this.force.slice(i * 2, i * 2 + 2))); this.beat = game.people.list.find(p => p.cop && !p.squad);
     const ph = this.phone = new THREE.Mesh(new THREE.BoxGeometry(.046, .125, .02), new THREE.MeshStandardMaterial({ color: '#15171a', roughness: .4 })); ph.visible = false; ph.add(new THREE.Mesh(new THREE.PlaneGeometry(.036, .05).translate(0, .026, .0104), new THREE.MeshBasicMaterial({ color: '#9fd8c4' }))); game.scene.add(ph);
     onSetting((k, x) => { if (k === 'law') { if (!x) this.clear(); game.people.count(); } });
@@ -88,7 +88,7 @@ export class Law {
   clear() { this.heat = 0; this.mode = null; this.t = this.r = this.hotT = this.defy = 0; this.left = 1; this.sent = 0; this.hang(); this.tips.length = 0; this.line = null; for (const p of this.game.people.on) if (p.cop && p.foe.on) p.foe.stop(2); for (const c of this.cars) c.goHome(); }
   /** cuffed: a fine, and what was stolen goes back */
   arrest() {
-    const g = this.game, n = this.stars, fine = Math.min(g.wallet.cash, FINE[n] ?? 40), back = Math.min(g.wallet.cash - fine, this.loot), hot = Object.keys(g.shops.list).some(k => g.shops.bag.hot(k).length); g.wallet.add(-fine - back, true); for (const k in g.shops.list) { g.shops.bag.settle(k, true); g.shops.list[k].owed = 0; } this.loot = 0; this.known = 0; this.save();
+    const g = this.game, n = this.stars, fine = Math.min(g.wallet.cash, FINE[n] ?? 40), back = Math.min(g.wallet.cash - fine, this.loot), B = g.shops.bag, hot = Object.keys(g.shops.list).some(k => B.hot(k).length) || Object.keys(this.goods).length > 0; for (const id in this.goods) for (const s of B.list) if (s.id === id && !s.hot) { const k = Math.min(s.n, this.goods[id]); s.n -= k; this.goods[id] -= k; } B.list = B.list.filter(s => s.n > 0); this.goods = {}; for (const i of [...g.items]) if (i.stolen && i.held) { for (const h of Object.values(g.hands)) if (h.held?.item === i || h.held === i) h.drop?.(); i.remove(); } g.wallet.add(-fine - back, true); for (const k in g.shops.list) { g.shops.bag.settle(k, true); g.shops.list[k].owed = 0; } this.loot = 0; this.known = 0; this.save();
     for (const s of ['left', 'right']) { const i = g.hands[s].held; if (i && (i.kind === 'weapon' || i.kind === 'melee')) { g.hands[s].drop?.(); if (!g.toWall(i)) i.remove(); } } g.sound.play('cuffs', g.body.head, .9, 1, 1); g.health.taken('You were arrested', `Fine $${Math.round(fine)}` + (back > 0 || hot ? '. What you stole went back' : '')); this.clear();
   }
 }
