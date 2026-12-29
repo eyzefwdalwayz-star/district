@@ -1,4 +1,4 @@
-"""Voices for the eight people on the range: python3 tools/bake-voices.py <folder with the CC0 breaths> <folder with the voice takes as .wav>
+"""Voices for everybody in the city: python3 tools/bake-voices.py <folder with the CC0 breaths> <folder with the voice takes as .wav>
 Real voice actors, only trimmed, evened out and tuned a little so nobody sounds like anybody else. No words. Where they come from: assets/sounds/LICENSE.md"""
 import sys, os, json, glob, subprocess, wave, numpy as np
 BREATH, TAKES, HERE = sys.argv[1], sys.argv[2], os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'sounds'); SR = 44100
@@ -14,7 +14,7 @@ def ends(x, out=.05): k = int(out * SR); x = x.copy(); x[:90] *= np.linspace(0, 
 def take(n, rate, longest=9.): x = trim(load(os.path.join(TAKES, n + '.wav'))); full = len(x) / SR / rate <= longest; x = even(shape(tune(x, rate))); return ends(x) if full else ends(x[:int(longest * SR)], longest * .5)      # a long cry is let go early, not chopped
 def air(f, d, throat): x = trim(load(os.path.join(BREATH, f)))[:int(d * SR)]; return ends(shape(tune(x, throat), 260, 6500) / np.abs(x).max() * .3, .1)
 def join(a, b, at): n = max(len(a), int(at * SR) + len(b)); y = np.zeros(n); y[:len(a)] += a; y[int(at * SR):int(at * SR) + len(b)] += b; return y
-M, U = lambda *n: [f'za_male_death_{i:02d}' for i in n], lambda *n: [f'za_death_{i}' for i in n]
+M, U, W = lambda *n: [f'za_male_death_{i:02d}' for i in n], lambda *n: [f'za_death_{i}' for i in n], lambda *n: [f'za_female_death_{i:02d}' for i in n]
 #        tuning, then: a knock (oof), out of breath (effort), a startled one (flinch), real pain (hurt), lying there (groan), going out (out)
 PEOPLE = [
  (.93, M(60, 59, 56, 1), M(58, 12), M(1, 43, 31), M(45, 36, 37, 61), M(40, 57, 52), M(37, 62, 56)),
@@ -25,6 +25,10 @@ PEOPLE = [
  (.98, M(1, 32, 60, 6), M(30, 3), M(31, 8, 7), M(37, 19, 36, 10), M(52, 58, 57), M(45, 61, 37)),
  (.8, M(59, 27, 62, 32), M(35, 12), M(1, 28, 32), M(62, 59, 47, 33), M(40, 58, 52), M(56, 33, 60)),
  (.93, U(18, 11, 13, 16), M(4, 29), U(16, 18, 11), U(18, 15, 14, 17), M(55, 40, 47), U(14, 15, 18)),
+ # the women
+ (.94, W(10, 8, 3, 2), W(9, 8), W(10, 3, 9), W(1, 11, 7, 12), W(6, 4, 5), W(12, 7, 11)),
+ (.89, W(2, 9, 10, 3), W(3, 10), W(8, 2, 10), W(7, 12, 1, 11), W(4, 5, 6), W(11, 1, 12)),
+ (1.01, W(3, 10, 9, 8), W(2, 9), W(9, 10, 8), W(11, 1, 12, 7), W(5, 6, 4), W(7, 12, 1)),
 ]
 if __name__ == '__main__':
     p = os.path.join(HERE, 'list.json'); LIST = {k: v for k, v in json.load(open(p)).items() if k.split('-')[0] not in ('oof', 'flinch', 'hurt', 'groan', 'effort', 'out', 'gasp')}

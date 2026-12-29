@@ -10,9 +10,9 @@ import { Bag } from '../core/bag.js';
 const V = new THREE.Vector3(), M = new THREE.Matrix4(), UP = .12;
 /** where each shop is: the room, its counter, who works there (which look), where the screens stand */
 export const SHOPS = {
-  store: { name: 'Lakeshore Grocery', room: [-17.75, -6.25, 114.4, 126.05], top: UP + 1, counter: [-9.72, -8.86, 115.85, 119.66], screen: [-9.36, UP + 1, 118.32, -Math.PI / 2], look: 7, sack: [-9.3, 116.75] },
-  diner: { name: 'Nora’s Diner', room: [-5.75, 5.75, 114.4, 122.4], top: UP + 1.03, counter: [-4.1, 4.6, 119.8, 120.5], look: 1, menus: [[-2.05, -2.55], [1.72, 2.3]], pass: [-.05, UP + 1.15, 122.36], back: 120.72 },
-  pawn: { name: 'Lakeside Loan & Trade', room: [20.25, 31.75, 114.4, 125.95], look: 6 },
+  store: { name: 'Lakeshore Grocery', room: [-17.75, -6.25, 114.4, 126.05], top: UP + 1, counter: [-9.72, -8.86, 115.85, 119.66], screen: [-9.36, UP + 1, 118.32, -Math.PI / 2], look: 6, sack: [-9.3, 116.75] },
+  diner: { name: 'Nora’s Diner', room: [-5.75, 5.75, 114.4, 122.4], top: UP + 1.03, counter: [-4.1, 4.6, 119.8, 120.5], look: 2, menus: [[-2.05, -2.55], [1.72, 2.3]], pass: [-.05, UP + 1.15, 122.36], back: 120.72 },
+  pawn: { name: 'Lakeside Loan & Trade', room: [20.25, 31.75, 114.4, 125.95], look: 3 },
 };
 export class Shops {
   constructor(game) {

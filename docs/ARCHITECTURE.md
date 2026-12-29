@@ -57,7 +57,7 @@ States: `up` (standing, moving, hurt) to `kneel` to `down` (physics), after a le
 
 Hands: `Figure.near` gives the closest point of the moving skin. The visible hand follows the real one in small steps, each one resolved outside the body, with friction, so it stays where it lands. A blow counts once per swing, by the speed of the hand against the body. Blows never kill. A held body gets a spring force at the point the hand holds, capped, so a heavy person is slow to move and nobody is flung.
 
-Models: `tools/bake-people.mjs` makes `assets/people`; `tools/people-build.mjs` holds everybody's build (shoulders, waist, arms, legs) and is the place to change a body shape. Voices: `tools/bake-voices.py`, one file per person, cut up by `assets/sounds/list.json`; their license is in `assets/sounds/LICENSE.md`.
+Models: `tools/bake-people.mjs` makes `assets/people` in three steps. `tools/people-cast.mjs` says who everybody is: which head, top, arms and legs, what colours, what they wear. `tools/people-wear.mjs` sews coats, aprons, vests, hats, hair and glasses to the size of the body under them. `tools/bake-people-shirts.py` prints the shirts. `tools/people-build.mjs` holds everybody's build (shoulders, waist, arms, legs) and is the place to change a body shape. Voices: `tools/bake-voices.py`, one file per person, cut up by `assets/sounds/list.json`; their license is in `assets/sounds/LICENSE.md`.
 
 To look closely without a headset: `tools/test/people-rig.mjs` steps the hall by exact frames and takes pictures.
 

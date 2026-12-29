@@ -17,7 +17,7 @@ An open-world game for VR headsets that runs in the browser. One stretch of a co
 - **Attachments** that click on and pull off: dot sight, zoom scope, suppressor, flashlight, laser, foregrip
 - **Belt and holsters** on your body, and one menu for weapons, testing and settings
 
-- **People** who walk, run, look around, put their hands up or run when a gun is pointed at them, react to where they are hit, stagger, fall as physical bodies and get up again
+- **People** of different ages and builds, dressed for the cold, with uniforms on those at work, who walk, run, look around, put their hands up or run when a gun is pointed at them, react to where they are hit, stagger, fall as physical bodies and get up again
 - **Your hands on people**: punch, slap, push, take hold of a shirt or an arm, drag somebody, pull somebody to their feet
 
 ## Play
