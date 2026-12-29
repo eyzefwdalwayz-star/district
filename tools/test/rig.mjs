@@ -2,7 +2,7 @@
 // IWER=path/to/iwer.min.js points at the WebXR emulator (npm i -D iwer)
 import { createRequire } from 'module'; import { serve } from './view.mjs'; import fs from 'fs';
 const { chromium } = createRequire(import.meta.url)('playwright'), root = new URL('../../', import.meta.url).pathname, IWER = process.env.IWER ?? root + 'node_modules/iwer/build/iwer.min.js';
-export async function rig({ W = 900, H = 900, stub = true, query = '' } = {}) {
+export async function rig({ W = 900, H = 900, stub = true, query = process.env.ROOM === 'town' ? '' : '?room=hall' } = {}) {
   const [s, u] = await serve(), b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage({ viewport: { width: W, height: H } }), errs = [];
   p.on('console', m => /error|warn/.test(m.type()) && !/GL Driver|GPU stall/.test(m.text()) && errs.push(m.text().slice(0, 900))); p.on('pageerror', e => errs.push('ERR ' + e.stack.slice(0, 900)));
   await p.addInitScript({ content: fs.readFileSync(IWER, 'utf8') + `;const I=window.IWER??IWER;window.xr=new I.XRDevice(I.metaQuest3,{stereoEnabled:false});xr.installRuntime({forceInstall:true});xr.ipd=0;` });

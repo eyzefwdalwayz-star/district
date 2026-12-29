@@ -22,7 +22,7 @@ export class People {
   /** the map somebody standing here goes by */
   navAt(p) { return p.z > 82 ? this.town : this.yard; }
   /** who is out: those in the part you are in, those you can see from there, and anyone who is busy with you */
-  zones() { const z = this.game.body?.head.z ?? 0; return [z < 45 ? 'hall' : '', z < 86 ? 'lot' : '', z > 45 ? 'city' : ''].join(); }
+  zones() { const h = this.game.body?.head, z = h?.z ?? 0; return [z < 45 ? 'hall' : '', z > 90 && h.x > 6 ? 'shop' : '', z < 86 ? 'lot' : '', z > 45 ? 'city' : ''].join(); }
   count(n) { const ride = settings.rivals !== 'off', Z = this.zone = this.zones(), at = {}, mine = this.list.map(p => at[p.place.zone] = (at[p.place.zone] ?? 0) + 1), half = this.list.filter(p => p.place.zone === 'hall').length, near = p => p.fig.at.distanceTo(this.game.body.head), busy = p => p.shown && (p.grips.length || p.state === 'ride' || near(p) < 24 || p.foe.on && near(p) < 40), has = i => { const p = this.list[i], z = p.place.zone; return !this.crew.includes(p) ? mine[i] + (z === 'lot' ? half : 0) <= n && (Z.includes(z) || busy(p)) : ride; }; this.on = this.list.filter((p, i) => has(i)); this.list.forEach((p, i) => { const on = has(i); if (on && !p.shown) { p.reset(); p.fadeIn = 1; } if (!on) p.dispose(); p.shown = on; p.fig.mesh.visible = on; }); }
   reset() { for (const p of this.on) if (!this.crew.includes(p)) p.reset(); this.game.garage?.reset(); this.fx.clear(); }
   /** a new person takes the place of one who is gone */

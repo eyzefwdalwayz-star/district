@@ -7,9 +7,10 @@ Plain ES modules and three.js, no build step. `src/main.js` makes everything and
 | `src/core` | settings, time, springs, physics (Rapier), loading models |
 | `src/xr` | controllers, hands, the body behind the headset, grip frames, how hurt you are (`health.js`) |
 | `src/weapons` | what every weapon is (`defs.js`), how they work (`weapon.js`), ammo, attachments, things to throw (`throwables.js`: grenade, smoke, petrol bottle, lighter, and the table that refills), the shared material |
-| `src/range` | the hall and its targets |
+| `src/range` | what every place shares and the weapon wall (`range.js`), the lot behind the street (`lot.js`), and a test hall that only automated tests open (`hall.js`, `?room=hall`) |
+| `src/city` | the street, its shops and what is in them |
 | `src/fx` | smoke, sparks and light (`fx.js`), flames and burning people (`fire.js`), explosions and smoke clouds (`blast.js`) |
-| `src/audio`, `src/ui` | sound, the menu |
+| `src/audio`, `src/ui` | sound, the menu (`panel.js`), the displays in the corners of your sight (`hud.js`) |
 | `tools` | model scripts (Blender), grip fitting, sound baking, tests |
 
 ## A frame
@@ -58,6 +59,8 @@ Hands: `Figure.near` gives the closest point of the moving skin. The visible han
 Models: `tools/bake-people.mjs` makes `assets/people`; `tools/people-build.mjs` holds everybody's build (shoulders, waist, arms, legs) and is the place to change a body shape. Voices: `tools/bake-voices.py`, one file per person, cut up by `assets/sounds/list.json`; their license is in `assets/sounds/LICENSE.md`.
 
 To look closely without a headset: `tools/test/people-rig.mjs` steps the hall by exact frames and takes pictures.
+
+Two surfaces closer than about 4 mm flicker from across the street: keep layers a centimetre apart, never on the same plane, and run `node tools/test/overlap.mjs` after building something. `clearly()` in `main.js` moves the near limit of the picture out when nothing is close to your eyes, which triples the depth precision.
 
 ## Releasing
 

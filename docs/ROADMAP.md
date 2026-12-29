@@ -2,8 +2,8 @@
 
 A phase starts only when the one before it is finished and good.
 
-1. **Weapon system (now)**: handling, reloads, attachments, sounds, effects, a test hall
-2. Open world: a fictional Midwestern city in the spirit of Chicago and Detroit: brick two-flats and greystones, elevated train tracks over the street, corner stores, alleys with wooden back porches, old car plants, wide avenues, a river with steel bridges, a cold grey light. All names are our own
+1. Weapon system: handling, reloads, attachments, sounds, effects
+2. **Open world (now)**: a fictional Midwestern city in the spirit of Chicago and Detroit: brick two-flats and greystones, elevated train tracks over the street, corner stores, alleys with wooden back porches, old car plants, wide avenues, a river with steel bridges, a cold grey light. All names are our own
 3. Multiplayer and social
 4. Gangs and territory
 5. Vehicles and driving
@@ -14,11 +14,21 @@ A phase starts only when the one before it is finished and good.
 10. Phone, map and menus
 11. Day and night, weather, events
 
+## Phase 2, what comes next
+In this order, each step playable before the next one starts:
+1. **Working shops**: real goods on the shelves, picked up by hand, paid at the counter; shopkeepers in uniform who greet, serve and react; bought things stay with you; food that restores health; a clothes shop
+2. **Robbery and police**: alarm, a wanted level, officers and cars that come from somewhere, look for you, chase, arrest; a robbed shop stays shut for a while and remembers
+3. **More city**: new blocks, side streets, a gas station, parking, houses, a works area; moving traffic with lights and right of way
+4. **People with a day of their own**: errands, talk, phones, benches, memory of what they saw; events in the street
+5. **A phone** in your pocket: map, what you carry, messages, numbers
+
 ## Phase 2, the first piece
+The range is gone from the game: you start in a pawn shop on the street, with the weapon wall inside. Running with limited breath, displays for map, clock, money, health and breath, money from people who are knocked out.
+
 One street of the city, behind the lot: brick and greystone fronts, a grocery, a diner, a two-flat with stairs, back porch and alley, elevated tracks with a train now and then, a plant at the end. Eight people live there. Both ends are closed for road works; that is where the next blocks join on.
 
 ## Phase 1
-Done: a full body with arms that follow your hands, six weapons, two-handed holding, all four ways of loading, magazines, shells and loader, belt and holsters, six attachments, recoil, sounds, targets, menu. A larger hall with three areas. Eight people with their own looks, voices and way of moving: walking, running, habits, fear, reactions by where they are hit, falls as physical bodies, getting up, hit effects. Bare hands on people: punches, knock-outs, pushes, holding, dragging, helping up.
+Done: a full body with arms that follow your hands, six weapons, two-handed holding, all four ways of loading, magazines, shells and loader, belt and holsters, six attachments, recoil, sounds, targets, menu. Eight people with their own looks, voices and way of moving: walking, running, habits, fear, reactions by where they are hit, falls as physical bodies, getting up, hit effects. Bare hands on people: punches, knock-outs, pushes, holding, dragging, helping up.
 
 Bat, crowbar and knife, on people and on the room, held in one hand or two, thrown, hung on the wall or on you.
 
@@ -33,7 +43,5 @@ Things to throw, on a table by the weapon wall: grenades with a ring to pull and
 A second car in the lot with two people in it. It drives rounds and stops for people; shoot at it or ram it and it hunts you, with the passenger shooting out of the window. Tyres go flat when shot and pull the car to that side. Doors can be opened and people pulled out of their seats, and then the car is yours. The panel sets it to off, drives or hunts.
 
 A motorcycle that leans, falls over and can be picked up again, and a pickup with an open back: people climb in when you tap the horn, or you climb in and somebody drives.
-
-Being built: a first city block.
 
 Then: tuning the car, punches and voices by feel in a real headset, a frame-rate check on a real headset.

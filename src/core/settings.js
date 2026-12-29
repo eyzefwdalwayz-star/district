@@ -1,6 +1,6 @@
 // Everything the player can change, kept between visits.
 const KEY = 'district.settings', DEFAULTS = {
-  turn: 'snap', turnAngle: 45, speed: 1.8, hold: 'hold', gripAngle: 0, volume: .8, haptics: 1, shadows: true,       // settings
+  turn: 'snap', turnAngle: 45, speed: 1.8, hold: 'hold', gripAngle: 0, volume: .8, haptics: 1, shadows: true, hud: true,       // settings
   people: 8, moving: true, tough: false, recover: true, fear: true, effects: 1, foes: 'some', hurt: 'full', rivals: 'round',                                                      // people
   ammo: 'real', recoil: 1, trace: false, slow: false, cleanup: true,                                                    // testing
 };

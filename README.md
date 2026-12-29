@@ -1,6 +1,6 @@
 # DISTRICT
 
-A VR weapon range that runs in the headset's browser. This is phase 1 of the game: the weapon system, on its own, and the people it is tested against, in a large plain test hall.
+An open-world game for VR headsets that runs in the browser. One stretch of a cold Midwestern city so far: a street under the elevated tracks, shops and a flat you can walk into, people, cars, and a pawn shop where your things hang on the wall.
 
 - **Six weapons**, each with its own model, sound, recoil and way of loading: pistol, revolver, submachine gun, carbine, pump shotgun, bolt rifle
 - **Real handling**: two hands, magazines you pull out and push in, shells one at a time, a swing-out cylinder, a bolt you lift and pull
@@ -8,13 +8,15 @@ A VR weapon range that runs in the headset's browser. This is phase 1 of the gam
 - **Grenades, smoke, petrol bottles, bottles and bricks** to throw. Pull the ring with your other hand (or press A), let go and the lever flies off. Hold a lighter to the rag before you throw the petrol
 - **Another car, with people in it.** They drive rounds until you shoot at them or ram them. Then they come after you and shoot out of the window. Shoot the tyres flat, or open the door and pull the driver out
 - **A motorcycle and a pickup.** Lean your head or turn the bars to steer the bike. Tap the horn in the pickup and people climb in the back, or climb in yourself and somebody will drive you
-- **The first street of the city**, through the opening behind the lot (or menu: Go to, Street). Elevated tracks with trains, a grocery, a diner and a second-floor flat you can walk into, an alley, people on the sidewalks, parked cars you can take, shop windows that break
+- **You start in Lakeside Loan & Trade**, a pawn shop on Lake Street. Everything you can take is on the wall, the shelf and the table by the door
+- **Map, clock, money, health and breath** in the corners of your sight, a picture of what is in your hand, and the name of every place you walk into. The menu can switch them off
+- **Money**: whoever is knocked out drops what was in their pocket. Reach down for it or walk over it. It is kept between visits
+- **The first street of the city**. Elevated tracks with trains, a grocery, a diner and a second-floor flat you can walk into, an alley, people on the sidewalks, parked cars you can take, shop windows that break
 - **Attachments** that click on and pull off: dot sight, zoom scope, suppressor, flashlight, laser, foregrip
 - **Belt and holsters** on your body, and one menu for weapons, testing and settings
 
 - **People** who walk, run, look around, put their hands up or run when a gun is pointed at them, react to where they are hit, stagger, fall as physical bodies and get up again
 - **Your hands on people**: punch, slap, push, take hold of a shirt or an arm, drag somebody, pull somebody to their feet
-- **A hall with three areas**: close lane, long lane, and an open floor with a platform, crates and low walls
 
 ## Play
 
@@ -29,9 +31,9 @@ Open the page in a VR headset's browser and press **Enter VR**.
 | B / Y | Close the slide, change fire mode, cock. Empty hand: the menu |
 | A / X next to a car or bike | Get in or on. Behind the pickup: climb in the back. In the seat: stop and get out |
 | Triggers in a vehicle | Right is gas, left is brake and reverse |
-| Left stick | Walk |
+| Left stick | Walk. Click it while walking to run; running costs breath |
 | Right stick | Turn. Up and down zooms a scope |
-| Press a stick | Light and laser on or off |
+| Press a stick, standing still | Light and laser on or off |
 
 An open hand pushes and a fist hits; how hard depends on how fast your hand really moves. Lift somebody on the floor by the arm to help them up. The hand stays outside the body it touches.
 
@@ -41,6 +43,6 @@ Fresh ammo is at the front of the belt while the other hand holds a weapon. Hols
 
 There is no build step. `npm start` serves the folder; WebXR needs `https` or `localhost`.
 
-`node tools/test/melee.mjs` swings the bat, crowbar and knife. `node tools/test/drive.mjs entry` (or `hands`, `road`, `shots`) gets in and out, opens the car, drives it and shoots from it. `node tools/test/chase.mjs tyres` (or `round`, `hunt`, `town`, `foot`, `pull`, `ram`) checks the other car and the people in it. `node tools/test/rides.mjs truck` (or `bed`, `back`, `bike`, `fall`) checks the pickup and the motorcycle. `node tools/test/fight.mjs` checks the people who fight back, `node tools/test/grapple.mjs` the holds and throws, `node tools/test/throw.mjs` everything that is thrown. `node tools/test/street.mjs walk` (or `diner`, `flat`, `edges 0` to `edges 3`, `life`, `cost`) walks the street and `node tools/test/street-drive.mjs` drives it. `npm test` picks up, loads, fires and reloads every weapon in an emulated headset (needs `npm i`). `node tools/test/people.mjs` does the same for the people.
+The tests use an old test hall that is not part of the game (`?room=hall`); `ROOM=town` runs them in the city. `node tools/test/hud.mjs run` (or `money`, `places`, `hold`) checks the displays, running and money, `node tools/test/overlap.mjs` finds surfaces that would flicker. `node tools/test/melee.mjs` swings the bat, crowbar and knife. `node tools/test/drive.mjs entry` (or `hands`, `road`, `shots`) gets in and out, opens the car, drives it and shoots from it. `node tools/test/chase.mjs tyres` (or `round`, `hunt`, `town`, `foot`, `pull`, `ram`) checks the other car and the people in it. `node tools/test/rides.mjs truck` (or `bed`, `back`, `bike`, `fall`) checks the pickup and the motorcycle. `node tools/test/fight.mjs` checks the people who fight back, `node tools/test/grapple.mjs` the holds and throws, `node tools/test/throw.mjs` everything that is thrown. `node tools/test/street.mjs walk` (or `diner`, `flat`, `edges 0` to `edges 3`, `life`, `cost`) walks the street and `node tools/test/street-drive.mjs` drives it. `npm test` picks up, loads, fires and reloads every weapon in an emulated headset (needs `npm i`). `node tools/test/people.mjs` does the same for the people.
 
 More: [how it is built](docs/ARCHITECTURE.md), [adding a weapon](docs/WEAPONS.md), [roadmap](docs/ROADMAP.md).

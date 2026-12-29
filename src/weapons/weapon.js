@@ -139,7 +139,7 @@ export class Weapon extends Item {
     if (i.a.hit) { if (d.action === 'revolver') this.wheelButton(); else if (this.mag) this.releaseMag(); }
     if (i.b.hit) { if (d.action === 'revolver') this.cock(); else if (this.locked) { this.locked = false; this.ref = null; } else if (d.action === 'pump') { if (!this.unlocked && this.chamber === 'live') { this.unlocked = true; this.snd('switch', .5); i.buzz(.2, 12); } } else if (d.modes.length > 1) { this.mode = (this.mode + 1) % d.modes.length; this.snd('switch', .6); i.buzz(.25, 12); this.dirty = true; } }
     const f2 = this.hand('grip2'); if (f2?.input.a.hit) { const u = this.on.under; u.detach(); f2.take(u.handles.main); return; }
-    if (i.stick.hit) { const L = Object.values(this.on).filter(a => a?.at.light); if (L.length) { this.lamp = !this.lamp; this.snd('switch', .5, 1.3); i.buzz(.15, 10); } }
+    if (i.stick.hit && !(i.side === 'left' && Math.hypot(i.x, i.y) > .3)) { /* pushed forward it means: run */ const L = Object.values(this.on).filter(a => a?.at.light); if (L.length) { this.lamp = !this.lamp; this.snd('switch', .5, 1.3); i.buzz(.15, 10); } }
     if (d.action === 'revolver' && this.wide && this.swing > .9) { const w = i.spin(V).applyQuaternion(Q.copy(i.quat).invert()); if (w.z < -7) this.setWide(false); W.set(0, 1, 0).applyQuaternion(this.quat); U.set(0, 0, -1).applyQuaternion(this.quat); if (U.y > .75) this.dump(false); }
   }
 
