@@ -1,4 +1,5 @@
 // Places you can walk into: the grocery and the diner. The pawn shop (pawn.js) and the flat up the stairs (home.js) have their own files.
+import { age } from './grime.js';
 import * as THREE from 'three';
 import { Side, Kit } from './kit.js';
 import { sash, awning, fireEscape, R, pick } from './facade.js';
@@ -9,11 +10,11 @@ const UP = .12;
 /** the inside of four walls, darker in the corners. holes: { S, N, W, E: [[a0, a1, y0, y1]] } as seen from inside */
 export function room(k, x0, x1, z0, z1, y0, y1, o) {
   const F = { S: new Side(k, x0, z0, 'N'), N: new Side(k, x1, z1, 'S'), W: new Side(k, x0, z1, 'E'), E: new Side(k, x1, z0, 'W') }, W = x1 - x0, D = z1 - z0; for (const s of 'SNWE') { const L = s === 'S' || s === 'N' ? W : D, h = o.holes?.[s] ?? []; if (o.skip?.includes(s)) continue; panel(F[s], 0, L, y0, y1, h, o.wall, o.dado); if (o.skirt !== null) for (const [a, b] of cut(0, L, h.filter(q => q[2] <= y0 + .05))) F[s].box('flat', a, b, y0, y0 + .11, 0, .018, o.skirt ?? '#c9c4b6', false, true); }
-  if (o.floor) for (let x = x0; x < x1 - .01; x += 2) for (let z = z0; z < z1 - .01; z += 2) { const e = Math.min(x1, x + 2), f = Math.min(z1, z + 2), s = (p, q) => .58 + .3 * Math.min(1, Math.min(p - x0, x1 - p, q - z0, z1 - q) / 1.1); k.quad(o.floor[0], [x, y0, f], [e, y0, f], [e, y0, z], [x, y0, z], o.floor[1], [[x, -f], [e, -f], [e, -z], [x, -z]], [s(x, f), s(e, f), s(e, z), s(x, z)]); }
-  if (o.ceil) ceil(k, x0, x1, z0, z1, y1, o.ceil); return F;
+  if (o.floor) for (let x = x0; x < x1 - .01; x += 2) for (let z = z0; z < z1 - .01; z += 2) { const e = Math.min(x1, x + 2), f = Math.min(z1, z + 2), s = (p, q) => .58 + .3 * Math.min(1, Math.min(p - x0, x1 - p, q - z0, z1 - q) / 1.1); k.quad(o.floor[0] === 'wood' && k.inside ? 'planks' : o.floor[0], [x, y0, f], [e, y0, f], [e, y0, z], [x, y0, z], o.floor[1], [[x, -f], [e, -f], [e, -z], [x, -z]], [s(x, f), s(e, f), s(e, z), s(x, z)]); }
+  if (o.ceil) ceil(k, x0, x1, z0, z1, y1, o.ceil, o.tiles ?? (k.inside && y1 - y0 > 2.7) ? 'ceiltile' : 'ceil'); age(k, F, x0, x1, z0, z1, y0, y1, o); return F;
 }
 /** lit from below, dimmer toward the walls */
-export function ceil(k, x0, x1, z0, z1, y, c) { const X = [x0, x0 + .8, x1 - .8, x1], Z = [z0, z0 + .8, z1 - .8, z1], s = (i, j) => .5 * (i % 3 && j % 3 ? 1 : i % 3 || j % 3 ? .74 : .58); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) k.quad('ceil', [X[i], y, Z[j]], [X[i + 1], y, Z[j]], [X[i + 1], y, Z[j + 1]], [X[i], y, Z[j + 1]], c, null, [s(i, j), s(i + 1, j), s(i + 1, j + 1), s(i, j + 1)]); }
+export function ceil(k, x0, x1, z0, z1, y, c, mat = 'ceil') { const X = [x0, x0 + .8, x1 - .8, x1], Z = [z0, z0 + .8, z1 - .8, z1], s = (i, j) => .5 * (i % 3 && j % 3 ? 1 : i % 3 || j % 3 ? .74 : .58); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) k.quad(mat, [X[i], y, Z[j]], [X[i + 1], y, Z[j]], [X[i + 1], y, Z[j + 1]], [X[i], y, Z[j + 1]], c, null, [s(i, j), s(i + 1, j), s(i + 1, j + 1), s(i, j + 1)]); }
 const cut = (a, b, h) => { const out = []; let p = a; for (const [l, r] of [...h].sort((q, w) => q[0] - w[0])) { if (l > p) out.push([p, l]); p = Math.max(p, r); } if (p < b) out.push([p, b]); return out; };
 export function panel(F, a0, a1, y0, y1, holes, c, dado) {
   const A = [...new Set([a0, Math.min(a1, a0 + .7), Math.max(a0, a1 - .7), a1, ...holes.flatMap(h => [h[0], h[1]])])].filter(v => v >= a0 && v <= a1).sort((p, q) => p - q), Y = [...new Set([y0, y0 + .5, ...(dado ? [y0 + dado[0]] : []), y1 - .5, y1, ...holes.flatMap(h => [h[2], h[3]])])].filter(v => v >= y0 && v <= y1).sort((p, q) => p - q), s = (a, y) => .5 + .22 * Math.min(1, Math.min(a - a0, a1 - a) / .7) + .16 * Math.min(1, Math.min(y - y0, y1 - y) / .5);
