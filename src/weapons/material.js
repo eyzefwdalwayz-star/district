@@ -1,5 +1,6 @@
 // One material for every weapon part. The vertex colour says what each spot is made of (B), how shaded it is (R) and how worn its edge is (G).
 import * as THREE from 'three';
+import { film } from '../vehicle/dirt.js';
 
 // colour, roughness, metalness, grain (how much the fine noise shows), bump (stipple height), wear (how much bare metal shows on edges)
 const P = [
@@ -69,10 +70,10 @@ export function weaponMaterial() { if (!shared) { shared = surface(pal, LAMP); s
 /** all of them, so the night can fall on them (city/sky.js) */
 export const CARS = [];
 /** a car of another colour, with its own brake lamps */
-export function carMaterial(paint, lamp) { const p = pal.map(v => v.clone()), k = new THREE.Color(paint); p[24].set(k.r, k.g, k.b, p[24].w); const m = surface(p, lamp); m.userData.paint = p[24]; CARS.push(m); return m; }
-function surface(pal, lamp) {
+export function carMaterial(paint, lamp) { const p = pal.map(v => v.clone()), k = new THREE.Color(paint); p[24].set(k.r, k.g, k.b, p[24].w); const f = film(), m = surface(p, lamp, f); m.userData.film = f; m.userData.paint = p[24]; CARS.push(m); return m; }
+function surface(pal, lamp, film) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, envMapIntensity: 1 });
-  m.name = 'weapon';
+  m.name = 'weapon'; m.customProgramCacheKey = () => film ? 'car' : 'weapon';
   m.onBeforeCompile = s => {
     s.uniforms.uPal = { value: pal }; s.uniforms.uPal2 = { value: pal2 }; s.uniforms.uNz = { value: noiseTex() }; s.uniforms.uLamp = lamp;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aDat;varying vec3 vDat;varying vec3 vOp;varying vec3 vOn;')
@@ -93,6 +94,9 @@ if(gQ.z>0.0){/* stipple, as a real bump; it fades out with distance before it ca
       .replace('#include <aomap_fragment>', `float ao=mix(0.12,1.0,vDat.r);ao=ao*mix(1.0,0.72+0.28*gN.b,gQ.z);reflectedLight.indirectDiffuse*=ao;reflectedLight.directDiffuse*=mix(ao,1.0,0.45);
 reflectedLight.indirectSpecular*=clamp(ao*ao*1.05,0.0,1.0);reflectedLight.directSpecular*=mix(ao,1.0,0.3);`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(id==11)totalEmissiveRadiance+=gP.rgb*0.9;if(id==33||id==34){/* light comes through a bottle, most where the glass is thin */float fv=abs(dot(normalize(vViewPosition),normal));totalEmissiveRadiance+=gP.rgb*fv*fv*fv*0.5;}if(id==30)totalEmissiveRadiance+=vec3(0.55,0.58,0.62)*(1.0+nite.x*3.5);if(id==31)totalEmissiveRadiance+=vec3(1.0,0.05,0.03)*(0.12+uLamp+nite.x*0.45);');
+    if (film) { /* the dirt on a car */ s.uniforms.uDirt = film.map; s.uniforms.uCar = film.inv; s.uniforms.uHalf = film.half; s.vertexShader = s.vertexShader.replace('varying vec3 vDat;', 'varying vec3 vDat;varying vec3 vCar;uniform mat4 uCar;').replace('#include <project_vertex>', '#include <project_vertex>\nvCar=(uCar*modelMatrix*vec4(transformed,1.0)).xyz;');
+      s.fragmentShader = s.fragmentShader.replace('varying vec3 vDat;', 'varying vec3 vDat;varying vec3 vCar;uniform sampler2D uDirt;uniform float uHalf;float gD;').replace('if(id==11)diffuseColor.rgb=vec3(0.02);', `if(id==11)diffuseColor.rgb=vec3(0.02);
+float da=texture2D(uDirt,vec2(vCar.z/uHalf*0.5+0.5,atan(vCar.x,vCar.y-0.55)/6.2832+0.5)).r;gD=0.0;if(da>0.004&&(id==24||id==2||id==30||id==31||id==22)){float sp=texture2D(uNz,uv*1.7+0.13).r*0.6+big.r*0.4;gD=smoothstep(0.12,0.75,da*(0.35+1.25*sp)*(1.25-0.3*vCar.y));diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(0.075,0.052,0.032),vec3(0.165,0.125,0.08),gN.r),gD*0.86);}`).replace('gW*0.12,0.04,1.0);', 'gW*0.12,0.04,1.0);roughnessFactor=mix(roughnessFactor,0.95,gD);').replace('float metalnessFactor=gQ.x;', 'float metalnessFactor=gQ.x*(1.0-gD);'); }
   };
   return m;
 }

@@ -45,3 +45,5 @@ Changes made: the takes were trimmed, levelled, tuned to eleven different voices
 `clippers`, `snip`, `mist`: made for this game by `tools/bake-salon-sounds.py`.
 
 `washer`, `dryer`, `hatch`: made for this game by `tools/bake-wash-sounds.py`.
+
+`hose`: made for this game by `tools/bake-suds-sounds.py`.

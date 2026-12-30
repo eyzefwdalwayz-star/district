@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Kit } from '../city/kit.js';
 import { Screen } from '../ui/touch.js';
 import { clamp } from '../core/spring.js';
+import { Weights } from './weights.js';
 
 const v = () => new THREE.Vector3(), [V, A, N, C, U] = Array.from({ length: 5 }, v), Q = new THREE.Quaternion(), KEY = 'district.gym', UP = .12, TOP = UP + 3.3, LONG = 60, GOAL = 45, G = 9.8;
 const SAY = ['Hands up, chin down.', 'Breathe out when you hit.', 'Good. Again.', 'Turn your hip into it.', 'Don’t push it. Snap it.', 'Straight wrist.', 'Two, then three.'];
@@ -17,13 +18,13 @@ export class Gym {
     this.game = game; this.h = hollis; this.g = new THREE.Group(); hollis.parts.gym.add(this.g); this.state = 'idle'; this.t = 0; this.hits = this.points = this.top = this.last = 0; this.best = 0; this.rounds = 0; try { const o = JSON.parse(localStorage.getItem(KEY) ?? '{}'); this.best = +o.best || 0; this.rounds = +o.rounds || 0; } catch { /* a private window */ }
     const hang = (at, y, meshes, o) => { const g = new THREE.Group(); g.position.set(at[0], y, at[1]); for (const m of meshes) g.add(m); g.traverse(m => { m.matrixAutoUpdate = true; m.castShadow = false; }); this.g.add(g); return { g, at: new THREE.Vector3(at[0], y, at[1]), x: 0, z: 0, vx: 0, vz: 0, on: {}, ...o }; };
     const S = hollis.speed; this.bags = [...hollis.bags.map((p, i) => hang(p, TOP, heavy(M, ['#7a2a24', '#5d4a38', '#2f4452'][i]), { L: 1.9, a: 1.24, b: 2.55, r: .185, give: .34, damp: .55, snd: 'bag-hit' })), hang([S.x, S.z], S.y, little(M), { L: .2, a: .05, b: .33, r: .085, give: 1.1, damp: 2.4, snd: 'speed-hit', small: true })];
-    const s = this.screen = new Screen(game, 1.16, .74, 900, q => this.draw(q), { reach: 3 }); s.mesh.position.set(...hollis.screenAt.p); s.mesh.rotation.y = hollis.screenAt.yaw; this.g.add(s.mesh); this.fit();
+    const s = this.screen = new Screen(game, 1.16, .74, 900, q => this.draw(q), { reach: 3 }); s.mesh.position.set(...hollis.screenAt.p); s.mesh.rotation.y = hollis.screenAt.yaw; this.g.add(s.mesh); this.fit(); this.weights = new Weights(this, M);
   }
   /** every round you finish gives you a little more wind, up to half as much again */
   get level() { return Math.min(10, this.rounds); }
   fit() { this.game.stamina.fit = 1 + this.level * .05; }
   save() { try { localStorage.setItem(KEY, JSON.stringify({ best: this.best, rounds: this.rounds })); } catch { /* same */ } }
-  reset() { this.best = this.rounds = 0; this.state = 'idle'; this.fit(); this.save(); this.screen.dirty = true; }
+  reset() { this.best = this.rounds = 0; this.weights.reset(); this.state = 'idle'; this.fit(); this.save(); this.screen.dirty = true; }
   get coach() { return this.game.people.on.find(p => p.place.coach && p.up && p.shown); }
   // ---------- one minute
   start() { if (this.state === 'go' || this.state === 'ready') return; this.state = 'ready'; this.t = 3; this.beat = 4; this.hits = this.points = this.top = 0; this.screen.dirty = true; }
@@ -32,8 +33,8 @@ export class Gym {
   }
   // ---------- a frame
   update(dt) {
-    const g = this.game; if (!this.h.near || dt <= 0) { if (this.state === 'go' || this.state === 'ready') { this.state = 'idle'; this.screen.dirty = true; } return; }
-    for (const b of this.bags) this.swing(b, dt); this.screen.update();
+    const g = this.game; this.weights.keep(dt); if (!this.h.near || dt <= 0) { if (this.state === 'go' || this.state === 'ready') { this.state = 'idle'; this.screen.dirty = true; } return; }
+    for (const b of this.bags) this.swing(b, dt); this.screen.update(); this.weights.lift(dt);
     if (this.state === 'ready') { this.t -= dt; const n = Math.ceil(this.t); if (n !== this.beat) { this.beat = n; this.screen.dirty = true; if (n > 0) g.sound.play('ring-tick', V.set(...this.h.bell), .28, 1.35, 2); } if (this.t <= 0) { this.state = 'go'; this.t = LONG; this.sec = LONG; g.sound.play('ring-bell', V.set(...this.h.bell), .7, 1, 2.4); this.sayT = 7; } }
     else if (this.state === 'go') { this.t -= dt; const n = Math.ceil(this.t); if (n !== this.sec) { this.sec = n; this.screen.dirty = true; if (n === 10) g.sound.play('ring-tick', V.set(...this.h.bell), .5, 1, 2.2); } if ((this.sayT -= dt) < 0) { this.sayT = 11 + Math.random() * 7; const c = this.coach; if (c) g.talk.say(c, SAY[Math.random() * SAY.length | 0]); } if (this.t <= 0) this.finish(); }
   }

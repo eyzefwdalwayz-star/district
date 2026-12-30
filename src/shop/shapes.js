@@ -79,6 +79,7 @@ export const SHAPES = {
   hung: { size: [.5, .74, .06], solid: [{ size: [.46, .62, .035], pos: [0, -.05, 0] }], mass: .35, make: hanging },
   shoes: { size: [.21, .125, .285], solid: [{ size: [.2, .1, .275] }], mass: .7, make: hi => shoe(shoe(F(), -.051, hi, -1), .051, hi, 1) },
   broom: { size: [.33, 1.32, .07], solid: [{ size: [.026, 1.16, .026], pos: [0, .08, 0] }, { size: [.3, .14, .06], pos: [0, -.59, 0] }], mass: .7, make: () => bristles(stick(F())) },
+  /** only for fitting a hand to a dumbbell */ bar: { size: [.03, .6, .03], solid: [], mass: 1, make: () => F().turn([[0, .3, 'metal'], [.0155, .3, 'metal'], [.0155, -.3, 'metal'], [0, -.3, 'metal']], 16) },
   broomstick: { size: [.33, 1.32, .07], solid: [], mass: .7, make: () => stick(F()) }, brush: { size: [.33, .1, .07], solid: [], mass: .1, make: () => bristles(F()) },
   /** your phone, screen toward +z. The picture on it is in src/ui/phone.js */
   phone: { size: [.076, .16, .0092], solid: [{ size: [.076, .16, .0092] }], mass: .2, make: hi => {

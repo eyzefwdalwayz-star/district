@@ -88,6 +88,7 @@ export const GRIPS = {
     turner: rod([-190, 66, 0], 12), pan: rod([-235, 52, 0], 13), basket: rod([-250, 137, 0], 14), plate: { at: [0, -26, 96], fingers: [.45, 0, -1], palm: [0, 1, -.12], reach: 115, loose: 1 }, patty: { at: [-6, 6, 58], fingers: [1, 0, -.1], palm: [0, -.15, -1], reach: 120, loose: 1 }, strip: { at: [-20, 6, 34], fingers: [1, 0, -.1], palm: [0, -.1, -1], reach: 110, loose: 1 }, egg: haft([-5, 0, 31], { reach: 100 }),
   }).map(([k, g]) => ['good-' + k, { main: g }])),
   // the broom: one hand near the top, the other lower down
+  'good-bar': { main: haft([-5, 0, 16]) },
   'good-broom': { main: haft([-5, 480, 13]), low: haft([-5, 90, 13]) },
   // a box with a hand hole at each end (src/shop/parcel.js): fingers through the hole and up behind the wall, thumb on the outside
   'good-parcel': { main: { at: [0, 48, 262], fingers: [0, .45, -1], palm: [0, 1, .3], reach: 110, start: { 0: [-.3, 0, 0], 1: [.1, 0, 0], 2: [.1, 0, 0], 3: [.1, 0, 0], 4: [.1, 0, 0] }, stay: .6 } },
