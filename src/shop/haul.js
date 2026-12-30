@@ -67,7 +67,7 @@ export class Haul {
   /** everything for this place is there */
   signed(s) {
     const g = this.game, j = this.job; this.mats[s.i].visible = false; const p = g.events.near(0, 9, s)[0]; if (p && flat(p.pos, g.body.head) < 10) { g.events.face(p); g.talk.say(p, ['Right on time.', 'Is that ours? Great, thanks!', 'Oh good, the boxes are here.'][Math.random() * 3 | 0]); } for (const q of j.list) if (q.n === s.i) q.fade = 60; const n = this.stop; if (n) { g.sound.play('job-done', g.body.head, .35, 1.12); g.hud.note(`Signed for. Next: ${n.n}`); if (j.mark && g.phone.marker?.n === j.mark) g.phone.marker = null; j.mark = null; return; }
-    const quick = j.t < j.quick, cut = Math.min(.45, j.dents * .08), tip = quick && !j.dents ? Math.round(j.pay * .2) : 0, pay = Math.round(j.pay * (1 - cut)) + tip; this.end(); g.wallet.add(pay, false, NAME); g.sound.play('job-done', g.body.head, .5); g.sound.play('bills', g.body.head, .5); g.hud.note(tip ? `+$${pay}, with $${tip} for being quick` : `+$${pay}`); g.work.done('truck', 6 + j.stops.length * 8 + j.boxes * 2);
+    const quick = j.t < j.quick, cut = Math.min(.45, j.dents * .08), tip = quick && !j.dents ? Math.round(j.pay * .2) : 0, pay = Math.round(j.pay * (1 - cut)) + tip; this.end(); g.wallet.add(pay, false, NAME); g.sound.play('job-done', g.body.head, .5); g.sound.play('bills', g.body.head, .85); g.hud.note(tip ? `+$${pay}, with $${tip} for being quick` : `+$${pay}`); g.work.done('truck', 6 + j.stops.length * 8 + j.boxes * 2);
     g.phone.message(NAME, `All ${j.boxes} boxes signed for. $${pay} in cash${cut ? `. I took $${Math.round(j.pay * cut)} off for the dents` : quick ? ', and that was quick' : ''}. Leave the truck where it is, we’ll fetch it.`);
   }
 }

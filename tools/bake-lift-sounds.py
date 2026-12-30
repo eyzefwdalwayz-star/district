@@ -25,10 +25,10 @@ def doors(shut):       # rollers in a track, a motor behind the panel, rubber ed
     f = 62 + 58 * v; ph = np.cumsum(f) / SR * 2 * np.pi; hum = np.sin(ph) + .5 * np.sin(2 * ph + 1) + .28 * np.sin(5 * ph) + .12 * np.sin(9 * ph); y = (roll * .8 + hum * .2) * v
     put(y, thunk(88, .16, 1500), .0, .3); put(y, thunk(66 if shut else 80, .22, 700 if shut else 1300), .84, .75 if shut else .4); return level(y, .6)
 def run():             # the car under way: motor far above, cable, air, guide shoes ticking over the joints
-    n = int(SR * 6); t = np.arange(n) / SR; ph = 2 * np.pi * (57 * t + .12 * np.cumsum(slow(n, .8)) / SR); y = np.sin(ph) + .6 * np.sin(2 * ph + .7) + .22 * np.sin(4 * ph) + .1 * np.sin(7 * ph + 2)
+    n = int(SR * 6.5); t = np.arange(n) / SR; ph = 2 * np.pi * (57 * t + .12 * np.cumsum(slow(n, .8)) / SR); y = np.sin(ph) + .6 * np.sin(2 * ph + .7) + .22 * np.sin(4 * ph) + .1 * np.sin(7 * ph + 2)
     y = y * .3 + band(R.normal(size=n), 45, 260) * 1.1 * (.8 + .2 * slow(n, 3)) + band(R.normal(size=n), 400, 1400) * .12
     for i in range(12): put(y, thunk(120, .08, 1100), .2 + i * .48, .16)
-    k = int(.4 * SR); y[:k] *= np.linspace(0, 1, k) ** 2; y[-k:] *= np.linspace(1, 0, k) ** 2; return level(y, .55)
+    k = int(.5 * SR); u = np.linspace(0, np.pi / 2, k); y[:k] = y[:k] * np.sin(u) + y[-k:] * np.cos(u); return level(y[:-k], .55)
 def brake(): y = np.zeros(int(SR * .5)); put(y, thunk(54, .4, 420), 0, 1); put(y, thunk(140, .09, 2400), .035, .35); return level(y, .7)
 def strike():          # an electric strike: a buzz, then the bolt
     n = int(SR * .75); t = np.arange(n) / SR; b = np.sign(np.sin(2 * np.pi * 120 * t)) * .5 + np.sin(2 * np.pi * 240 * t); y = band(b + R.normal(size=n) * .1, 110, 2600) * np.clip(t / .012, 0, 1) * (t < .42); y = level(y, .32); put(y, thunk(190, .1, 4200), .43, .75); put(y, thunk(130, .16, 2000), .475, .6); return level(y, .62)
@@ -37,7 +37,7 @@ L = {}
 for k, xs in S.items():
     L[k] = []
     for i, x in enumerate(xs):
-        x[-900:] *= np.linspace(1, 0, 900); f = f'{k}-{i + 1}.mp3'; L[k].append(f)
+        x[-900:] *= np.linspace(1, 0, 900) if k != 'lift-run' else 1; f = f'{k}-{i + 1}.mp3'; L[k].append(f)
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-b:a', '96k', os.path.join(OUT, f)], input=x.astype(np.float32).tobytes(), check=True)
     x = xs[0]; F = np.abs(np.fft.rfft(x)); q = np.fft.rfftfreq(len(x), 1 / SR); print(k, round(len(x) / SR, 2), 's, centre', round((F * q).sum() / F.sum()), 'Hz, rms', round(float(np.sqrt((x ** 2).mean())), 3))
 p = os.path.join(OUT, 'list.json'); json.dump({**json.load(open(p)), **L}, open(p, 'w'))

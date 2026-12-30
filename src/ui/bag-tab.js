@@ -28,7 +28,7 @@ export class BagTab {
   put(s) { const g = this.game, bag = g.shops.bag, id = s.id; if (s.hot) { g.hud.note('Pay for it first'); return; } if (g.outfit.on[GOODS[id].w.slot] === id) { g.hud.note('You already wear one'); return; } bag.take(s); if (g.outfit.wear(id)) g.outfit.felt(this.p.root.position, GOODS[id]); else bag.add(id); }
   lines(s, x, y, w, k, col, wt = 500) { const c = this.p.x; let l = ''; for (const q of s.split(' ')) { c.font = `${wt} ${k}px system-ui, "Segoe UI", Roboto, sans-serif`; if (l && c.measureText(l + ' ' + q).width > w) { this.p.text(l, x, y, k, col, wt); y += k * 1.28; l = q; } else l = l ? l + ' ' + q : q; } this.p.text(l, x, y, k, col, wt); return y + k * 1.28; }
   out(s) {
-    const spot = this.spots.find(q => !q.item); if (!spot) { this.game.hud.note('The tray is full'); return; } const z = SIZE(s.id); spot.pose.makeRotationY(.25).setPosition(spot.x, .005 + z[1] / 2, 0); this.game.shops.bring(s, spot); this.game.sound.play('pouch', this.tray.position, .5);
+    const spot = this.spots.find(q => !q.item); if (!spot) { this.game.hud.note('The tray is full'); return; } const z = SIZE(s.id); spot.pose.makeRotationY(.25).setPosition(spot.x, .005 + z[1] / 2, 0); this.game.shops.bring(s, spot); this.game.sound.play('pouch', this.tray.position, .8);
   }
   update() {
     const p = this.p, on = p.open && p.tab === 'Bag', bag = this.game.shops.bag; if (bag.seen !== this.was) { this.was = bag.seen; p.dirty = true; } if (on) { V.set(0, -.5, .13).applyMatrix4(p.root.matrixWorld); this.tray.position.copy(V); Q.copy(p.root.quaternion); const f = new THREE.Vector3(0, 0, 1).applyQuaternion(Q); this.tray.rotation.set(0, Math.atan2(f.x, f.z), 0); this.tray.updateMatrixWorld(true); } this.tray.visible = on;

@@ -30,7 +30,7 @@ export class Picking {
     const g = this.game, o = this.on, { h, it, d } = o, i = h.input; if (it.gone || h.held !== it || !d.locked && !o.done || g.health.down) { this.stop(); return; }
     if (o.done) { o.turn = Math.min(1, o.turn + dt / .4); this.pose(); this.paint(); if (o.turn >= 1) { d.unlock(); this.stop(); g.hud.note('Unlocked. Nobody heard a thing'); } return; }
     V.subVectors(i.pos, o.base); if (V.length() > FAR || W.subVectors(g.body.head, o.at).length() > 1.6) { this.stop(); g.sound.play('key', o.at, .5, .7, 1); return; }
-    o.raw = clamp(-V.dot(o.n) / STEP, -.4, o.pins.length - .6); if (Math.abs(o.raw - o.k) > .6) { o.k = Math.round(clamp(o.raw, 0, o.pins.length - 1)); g.sound.play('dial', o.at, .55, 1.1, .9); i.buzz(.2, 10); }
+    o.raw = clamp(-V.dot(o.n) / STEP, -.4, o.pins.length - .6); if (Math.abs(o.raw - o.k) > .6) { o.k = Math.round(clamp(o.raw, 0, o.pins.length - 1)); g.sound.play('dial', o.at, .85, 1.1, .9); i.buzz(.2, 10); }
     o.up = clamp(V.y, 0, HIGH); o.pins.forEach((p, q) => { if (p.set) p.lift = p.need; else if (q === o.k) p.lift = o.up; else p.lift += (0 - p.lift) * ease(22, dt); });
     const p = o.pins[o.k], hit = !p.set && Math.abs(p.lift - p.need) < NEAR; if (hit && !o.hit) { i.buzz(.85, 28); g.sound.play('tumbler', o.at, .4, 1.5, .9); } o.hit = hit; o.shake = Math.max(0, o.shake - dt * 3);
     if (i.trigger.hit && !p.set) {
