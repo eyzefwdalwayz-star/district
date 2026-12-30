@@ -74,6 +74,10 @@ export const GOODS = {
   ...clothes(g, word, SANS, SERIF),
   // ---------- not for sale
   broom: g('Broom', 'broom', 0, 'own', ['#c9a24e', '#8a5a32', '#9ea4a6', '#a88238'], null),
+  turner: g('Turner', 'turner', 0, 'own', ['#7a4a2a', '#3b3f42', '#c3c8ca', '#54331d'], null),
+  pan: g('Frying pan', 'pan', 0, 'own', ['#25272a', '#44484b', '#8b9095', '#1b1c1e'], null),
+  basket: g('Fry basket', 'basket', 0, 'own', ['#23262a', '#3a3e41', '#b4babc', '#7f8587'], null),
+  plate: g('Plate', 'plate', 0, 'own', ['#eeeae0', '#a5302a', '#d8d2c4', '#e4dfd2'], null),
   phone: g('Your phone', 'phone', 0, 'own', ['#23272c', '#07080a', '#8b9095', '#15181b'], null),
   order: g('Nora’s to go', 'sack', 0, 'job', ['#efe9da', '#e2dac6', '#d9b98a', '#cfc6b0'], x => { bg(x, '#f2ecdd', '#e4dcc8'); word(x, 'Nora’s', 104, 66, '#a5302a', { f: SERIF, w: 'italic 900' }); word(x, 'TO GO', 156, 24, '#a5302a', { f: SANS }); }),
   parcel: g('Lakeshore delivery', 'sack', 0, 'job', ['#b98f5e', '#a87e4e', '#d8a552', '#8a663c'], x => { bg(x, '#bd935f', '#b0854f'); word(x, 'LAKESHORE', 96, 36, '#1f4a35', { f: SERIF }); x.fillStyle = '#f4f1e8'; x.fillRect(66, 128, 124, 62); word(x, 'DELIVERY', 146, 20, '#1f4a35', { f: SANS }); word(x, 'to the door', 172, 18, '#3a3a3a', { f: SERIF, w: 'italic 700' }); }),

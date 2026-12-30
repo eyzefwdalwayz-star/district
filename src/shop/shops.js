@@ -10,6 +10,8 @@ import { Holdup } from './holdup.js';
 import { Guard } from './guard.js';
 import { Picking } from '../city/pick.js';
 import { Sweep } from './sweep.js';
+import { Grill } from './grill.js';
+import { Stove } from './stove.js';
 
 const V = new THREE.Vector3(), M = new THREE.Matrix4(), UP = .12;
 /** where each shop is: the room, its counter, who works there (which look), where the screens stand */
@@ -28,6 +30,7 @@ export class Shops {
     const d = this.list.diner; d.cards = d.menus.map(([x, put]) => { const c = new Screen(game, .3, .38, 600, q => this.drawMenu(d, q, c), { glow: false }); c.put = put; c.mesh.position.set(x, d.top + .19, 119.99); c.mesh.rotation.set(-.3, Math.PI, 0, 'YXZ'); c.want = {}; st.inner.add(c.mesh); return c; }); for (const c of [...this.tills.map(s => s.pay), ...d.cards]) { c.mesh.updateMatrixWorld(true); }
     this.picking = new Picking(game, st); { const c = this.tag = new Screen(game, .2, .15, 400, q => this.drawTag(q), { glow: false }); c.mesh.position.set(25.35, UP + 1.082, 122.62); c.mesh.rotation.set(-.3, Math.PI, 0, 'YXZ'); st.inner.add(c.mesh); c.mesh.updateMatrixWorld(true); }
     this.guards = {}; for (const s of Object.values(this.list)) { if (st.secure?.[s.id]) this.guards[s.id] = new Guard(this, s, st, st.secure[s.id]); if (s.keeper) s.till = new Holdup(this, s, st); }
+    if (st.secure?.diner) this.grill = new Grill(this, this.list.diner); if (st.tower) this.stove = new Stove(this);
     if (st.sweep) this.sweep = new Sweep(this, this.list.wear, st.sweep); this.offers = {}; for (const s of ['left', 'right']) this.offers[s] = { pouch: true, shelf: true, side: s, reach: .09, point: out => out.copy(this.offers[s].p), p: new THREE.Vector3(), ok: () => true, take: h => this.pick(h) };
   }
   inside(s, p) { const [a, b, c, d] = s.room; return p.x > a && p.x < b && p.z > c && p.z < d && p.y < 3.3; }
@@ -36,7 +39,7 @@ export class Shops {
   drawTag(q) { const { W, H } = q; q.rect(0, 0, W, H, 0, '#efe7d2'); q.rect(10, 10, W - 20, H - 20, 4, '#1d1a17'); q.rect(14, 14, W - 28, H - 28, 3, '#efe7d2'); q.text('LOCK PICKS', W / 2, 56, 50, '#1f3448', 'center', 900); q.text('for people who lose keys', W / 2, 98, 25, '#5a5247', 'center', 600); const hot = q.btn('pick', 40, 130, W - 80, 64, () => this.buyPick()); q.rect(40, 130, W - 80, 64, 8, hot ? '#c8402f' : '#a8322a'); q.text(`BUY  ${money(GOODS.pick.price)}`, W / 2, 164, 36, '#fff6e2', 'center', 800); q.text(`You have ${this.bag.list.reduce((n, s) => n + (s.id === 'pick' ? s.n : 0), 0)}`, W / 2, 232, 28, '#1d1a17', 'center', 700); }
   buyPick() { const g = this.game, at = this.tag.mesh.getWorldPosition(V).clone(), k = this.list.pawn.keeper; if (!k?.up) { g.hud.note('Nobody is serving'); return; } if (!g.wallet.can(GOODS.pick.price)) { g.hud.note('Not enough money'); g.sound.play('nope', at, .4); return; } if (!this.bag.add('pick')) { g.hud.note('Your bag is full'); g.sound.play('nope', at, .4); return; } g.wallet.pay(GOODS.pick.price, 'Lakeside Loan & Trade'); g.sound.play('pocket-cash', at, .7); g.hud.note('A lock pick in your bag'); }
   /** something on a shelf within reach of this hand */
-  offer(hand) { if (!this.here) return null; const n = this.shelves.near(hand.palm, .085); if (!n) return null; const o = this.offers[hand.side]; o.c = n.c; o.d = n.d; o.grips = this.game.assets.grips['good-' + n.c.form].main; return o; }
+  offer(hand) { const c = this.grill?.offer(hand) ?? this.stove?.offer(hand); if (c) return c; if (!this.here) return null; const n = this.shelves.near(hand.palm, .085); if (!n) return null; const o = this.offers[hand.side]; o.c = n.c; o.d = n.d; o.grips = this.game.assets.grips['good-' + n.c.form].main; return o; }
   pick(hand) { const c = this.offers[hand.side].c, m = this.shelves.take(c), g = new Good(this.game, c.id, { of: c.shop }); g.place(m); this.last = g; return g; }
   /** let go of near an empty place on the shelf it came from */
   putBack(it, hand) { if (!it.of || it.bites) return false; const c = this.shelves.gap(it.what_, hand.palm); if (!c || c.shop !== it.of) return false; delete it.holds[hand.side]; this.shelves.back(c); it.remove(); this.game.sound.play('grab', hand.palm, .3, .9); return true; }
@@ -78,7 +81,7 @@ export class Shops {
   /** what they carry sits on the hand, upright */
   carry() { const p = this.list.diner.keeper?.p, it = p?.carrying; if (!it || it.gone) return; const h = p.fig.wp[9], e = p.fig.wq[9]; V.set(0, -.085, 0).applyQuaternion(e).add(h); it.place(M.makeRotationY(p.yaw).setPosition(V.x, V.y + it.size[1] / 2 + .022, V.z)); }
   update(dt) {
-    this.picking.update(dt); this.sweep?.update(dt); { const H = this.game.body.head, m = this.tag.mesh, d = Math.hypot(H.x - m.position.x, H.z - m.position.z); if (d < 9) { if (this.tagged !== this.bag.seen) { this.tagged = this.bag.seen; this.tag.dirty = true; } this.tag.update(); } }
+    this.picking.update(dt); this.sweep?.update(dt); this.grill?.update(dt); this.stove?.update(dt); { const H = this.game.body.head, m = this.tag.mesh, d = Math.hypot(H.x - m.position.x, H.z - m.position.z); if (d < 9) { if (this.tagged !== this.bag.seen) { this.tagged = this.bag.seen; this.tag.dirty = true; } this.tag.update(); } }
     const g = this.game, H = g.body.head; let here = null; for (const s of Object.values(this.list)) { const inn = this.inside(s, H); if (inn) here = s; s.keeper?.update(dt, inn); } for (const s of Object.values(this.list)) { this.guards[s.id]?.update(dt); if (s.till) { const n = Math.abs(H.x - s.till.t.x) < 14 && H.z > 108 && H.z < 142; s.till.update(dt, n); s.till.late(dt); s.till.carry(); } } this.here = here; const by = s => { const [a, b, c, e] = s.room; return Math.hypot(Math.max(a - H.x, 0, H.x - b), Math.max(c - H.z, 0, H.z - e)); }; this.shelves.update(dt, H, r => H.y < 3.2 && (!this.here || r.r.shop === this.here.id) && by(this.list[r.r.shop]) < 14 && (r.r.shop !== 'gas' || g.range.lot.street.basin.look));
     for (const st of this.tills) if (by(st) < 10) { if ((st.t = (st.t ?? 0) + dt) > .15) { st.t = 0; this.sum(st); }  st.since = (st.since ?? 0) + dt; if (st.on.length && st.since > 1.1 && st.said !== st.key) { st.said = st.key; st.keeper?.tell(`That’s ${money(st.total)}.`); } if (g.time > (st.done ?? 0) && st.was) st.pay.dirty = true; st.was = g.time < (st.done ?? 0) || g.time < (st.short ?? 0); st.pay.update(); }
     if ((this.x = (this.x ?? 0) + dt) > .2) { this.x = 0; for (const s of Object.values(this.list)) this.exits(s); }

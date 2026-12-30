@@ -12,6 +12,8 @@ const tuck = { 3: [1.0, 1.25, .5], 4: [1.05, 1.3, .5] }; // ring and little fing
 // a round handle that stands up out of the fist
 const haft = (at, more = {}) => ({ at, fingers: [1, 0, .3], palm: [.3, 0, -1], reach: 90, wrap: [1, 1, 1, 1, .8], ...more });
 
+const rod = ([x, y, z], r) => ({ at: [x, y + .6 * (r + 5), z + .8 * (r + 5)], fingers: [.72, -.56, .41], palm: [.02, -.6, -.8], reach: 90, wrap: [1, 1, 1, 1, .8] });
+
 export const GRIPS = {
   bat: { main: haft([-5, 12, 17]), low: haft([-5, -84, 17]) },
   crowbar: { main: haft([-5, -44, 17]), fore: haft([-3, 190, 13]) },
@@ -82,6 +84,8 @@ export const GRIPS = {
     burger: { at: [-6, 0, 60], fingers: [1, 0, -.1], palm: [0, 0, -1], reach: 120, loose: 1 }, fries: { at: [2, -28, 42], fingers: [.85, 0, -.5], palm: [-.45, 0, -.9], reach: 110, loose: 1 }, dog: { at: [0, -26, 26], fingers: [.35, .1, -1], palm: [0, 1, -.55], reach: 110, loose: 1 },
     fold: { at: [2, 0, 122], fingers: [.75, 0, -.65], palm: [-.62, 0, -.78], reach: 120, loose: 1 }, slack: { at: [4, 0, 102], fingers: [.75, 0, -.65], palm: [-.65, 0, -.75], reach: 120, loose: 1 }, hung: { at: [4, 262, 34], fingers: [.85, -.35, -.3], palm: [-.3, -.75, -.6], reach: 105, loose: 1 }, shoes: { at: [88, 52, 0], fingers: [1, -.35, 0], palm: [-.3, -1, 0], reach: 95, loose: 1 },
     pie: { at: [0, -30, 62], fingers: [.45, 0, -1], palm: [0, 1, -.12], reach: 115, loose: 1 }, mug: { at: [-6, 0, 76], fingers: [1, 0, .15], palm: [.2, 0, -1], reach: 95, left: haft([-5, 0, 43], { reach: 100 }) }, shake: haft([-5, -15, 41], { reach: 105 }), ball: { at: [0, 0, 124], fingers: [1, 0, 0], palm: [0, 0, -1], reach: 130, loose: 1 }, sack: { at: [0, 104, 128], fingers: [.15, -1, 0], palm: [0, 0, -1], reach: 100, loose: 1 },
+    // the kitchen: a fist round a handle that points away from you, thumb on top
+    turner: rod([-190, 66, 0], 12), pan: rod([-235, 52, 0], 13), basket: rod([-250, 137, 0], 14), plate: { at: [0, -26, 96], fingers: [.45, 0, -1], palm: [0, 1, -.12], reach: 115, loose: 1 }, patty: { at: [-6, 6, 58], fingers: [1, 0, -.1], palm: [0, -.15, -1], reach: 120, loose: 1 }, strip: { at: [-20, 6, 34], fingers: [1, 0, -.1], palm: [0, -.1, -1], reach: 110, loose: 1 }, egg: haft([-5, 0, 31], { reach: 100 }),
   }).map(([k, g]) => ['good-' + k, { main: g }])),
   // the broom: one hand near the top, the other lower down
   'good-broom': { main: haft([-5, 480, 13]), low: haft([-5, 90, 13]) },

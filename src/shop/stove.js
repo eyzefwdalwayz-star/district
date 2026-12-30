@@ -1,0 +1,33 @@
+// The kitchen at home: a refrigerator with food in it, a stove with four knobs, a pan and a turner. It moves to whichever apartment you are in (src/city/tower.js).
+import * as THREE from 'three';
+import { Kitchen, Turner, Pan, trays, stack } from './cook.js';
+import { ease } from '../core/spring.js';
+
+const V = new THREE.Vector3(), Zf = 6.38, BURN = [[6.02, 6.54], null, [6.32, 6.54], [6.32, 6.8]], TINT = ['#efe9da', '#3a3f43', '#d8dcdd', '#f0d9a0'];
+export class Stove extends Kitchen {
+  constructor(shops) {
+    super(shops.game); const g = this.g = new THREE.Group(); g.visible = false; this.game.scene.add(g); this.id = null; this.knob = [false, false, false, false]; this.a = 0; this.want = 0;
+    const IN = [['patty', 4.41, 1.197, .112], ['cheese', 4.61, 1.197, .058], ['bacon', 4.76, 1.197, .056], ['egg', 4.375, 1.499, .08], ['bun', 4.6, 1.499, .116], ['fries', 4.8, 1.499, .08]].map(([id, x, y, w]) => ({ id, x, y, z: 6.52, w, d: .085 })); this.IN = IN; this.food = trays(IN); g.add(this.food, stack(4, 6.69, .92, 6.83));
+    const M = (c, r = .35, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }), box = (p, a, b, c, d, e, f, m) => { const q = new THREE.Mesh(new THREE.BoxGeometry(b - a, d - c, f - e), m); q.position.set((a + b) / 2, (c + d) / 2, (e + f) / 2); q.castShadow = q.receiveShadow = true; p.add(q); return q; }; this.skin = M('#efe9da'); const chrome = M('#c9cdce', .25, .6); const D = this.door = new THREE.Group(); D.position.set(4.245, 0, 6.342); g.add(D); box(D, 0, .67, 1.186, 1.778, -.024, .024, this.skin); box(D, .03, .64, 1.21, 1.75, .024, .03, M('#e9ebe8')); box(D, .592, .614, 1.23, 1.5, -.062, -.042, chrome); for (const y of [1.24, 1.47]) box(D, .594, .612, y, y + .02, -.045, -.024, chrome); /* what is stuck on it */ box(D, .12, .2, 1.42, 1.5, -.0265, -.024, M('#c9402f', .6)); box(D, .28, .42, 1.32, 1.5, -.0255, -.024, M('#f2ecd8', .9)); this.lamp = new THREE.Mesh(new THREE.BoxGeometry(.3, .012, .05), new THREE.MeshBasicMaterial({ color: '#fff6e0' })); this.lamp.position.set(4.58, 1.742, 6.45); g.add(this.lamp);
+    this.rings = BURN.map(b => { if (!b) return null; const m = new THREE.Mesh(new THREE.RingGeometry(.03, .084, 40, 1), new THREE.MeshBasicMaterial({ color: '#ff4a1a', transparent: true, opacity: 0, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(b[0], .9352, b[1]); g.add(m); return m; }); this.dots = BURN.map((b, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(.0055, 10, 8), new THREE.MeshBasicMaterial({ color: '#3a1410' })); m.position.set(5.96 + i * .14, .855, Zf - .012); g.add(m); return m; }); this.hot = [0, 0, 0, 0];
+  }
+  /** move in: U says how this apartment lies, y its floor, look its colours */
+  stand(U, y, look, id, show) {
+    this.show = show; this.out = 0; if (this.id === id) return; this.leave(); this.id = id; const g = this.g; g.position.set(U.X(0), y, U.Z(0)); g.scale.set(U.sx, 1, U.sz); g.updateMatrixWorld(true); this.skin.color.set(TINT[look]); const yaw = this.yaw = U.sz > 0 ? Math.PI : 0, R = (a, b, c, d, h, n) => { const p = [U.X(a), U.X(b)].sort((i, j) => i - j), q = [U.Z(c), U.Z(d)].sort((i, j) => i - j); return { n, x0: p[0], x1: p[1], z0: q[0], z1: q[1], y: y + h }; };
+    this.surfaces = [R(5.53, 5.85, 6.4, 6.85, .92, 'top'), R(6.5, 6.88, 6.4, 6.94, .92, 'top'), R(6.58, 6.86, 6.48, 6.72, .94, 'board')]; this.burners = BURN.flatMap((b, i) => b ? [{ x: U.X(b[0]), y: y + .934, z: U.Z(b[1]), yaw, on: () => this.knob[i], i }] : []); this.bins = [...this.IN.map(b => ({ id: b.id, x: U.X(b.x), y: y + b.y + .035, z: U.Z(b.z), w: b.w * .7, d: .05, ok: () => this.a > .7 })), { id: 'plate', x: U.X(6.69), y: y + .96, z: U.Z(6.83), w: .06, d: .06 }];
+    const front = this.burners[1], pan = this.at(front.x, front.y, front.z, yaw), turn = this.at(U.X(5.72), y + .9205, U.Z(6.68), yaw); if (!this.pan) { this.pan = new Pan(this, pan); this.turner = new Turner(this, turn); } this.pan.home = pan; this.pan.first = front; this.turner.home = turn; this.pan.rest(pan, front); this.turner.rest(turn); for (const t of [this.pan, this.turner]) t.root.visible = true; this.knobs = [0, 1, 2, 3].map(i => new THREE.Vector3(U.X(5.96 + i * .14), y + .82, U.Z(Zf - .04)));
+  }
+  /** out of the building: a moment later everything is put away and the stove is off */
+  away(dt) { this.show = false; if ((this.out = (this.out ?? 0) + dt) > 1.5) this.leave(); }
+  leave() { if (this.id === null) return; this.id = null; this.knob.fill(false); this.hot.fill(0); this.want = this.a = 0; for (const t of this.tools) if (t.held) for (const s of ['left', 'right']) if (t.holds[s]) this.game.hands[s].drop(true); this.clear(); this.pan.h = 0; for (const t of [this.pan, this.turner]) t.root.visible = false; this.g.visible = false; this.surfaces = []; this.bins = []; }
+  offer(hand) { return this.id !== null && this.show ? super.offer(hand) : null; }
+  update(dt) {
+    if (this.id === null) return; const g = this.game; this.g.visible = !!this.show; for (const t of this.tools) if (!t.held) t.root.visible = !!this.show || t !== this.pan && t !== this.turner; this.step(dt); this.a += (this.want - this.a) * ease(9, dt); this.door.rotation.y = this.a * 1.85; this.lamp.visible = this.food.visible = this.a > .02;
+    this.hot.forEach((h, i) => { const n = this.hot[i] = h + ((this.knob[i] ? 1 : 0) - h) * ease(this.knob[i] ? .6 : .25, dt); if (this.rings[i]) { this.rings[i].material.opacity = n * .85; this.rings[i].visible = n > .02; } }); if (!this.show) return;
+    for (const h of Object.values(g.hands)) { const i = h.input; if (!i.on || h.held) continue; const tip = h.model.jointWorld('index-finger-tip', V); /* the refrigerator: pull the handle, or push the door shut */ const p = this.door.localToWorld(W.set(.603, 1.365, -.05)); if (i.grip.hit && Math.hypot(p.x - h.palm.x, p.z - h.palm.z) < .13 && Math.abs(p.y - h.palm.y) < .22) { this.want = this.want ? 0 : 1; g.sound.play(this.want ? 'drawer' : 'drawer-shut', p, .5, .8, 1.1); i.buzz(.3, 30); continue; }
+      let n = -1, d = .05; this.knobs.forEach((k, j) => { const e = Math.min(k.distanceTo(tip), k.distanceTo(h.palm) - .02); if (e < d) { d = e; n = j; } }); if (n >= 0) h.busy = true; if (n >= 0 && (i.trigger.hit || i.grip.hit)) this.turn(n, h); }
+  }
+  turn(n, h) { const g = this.game, on = this.knob[n] = !this.knob[n]; this.dots[n].material.color.set(on ? '#ff5a2a' : '#3a1410'); g.sound.play('knob', this.knobs[n], .6, on ? 1 : .9, 1); h.input.buzz(.35, 22); if (on) g.sound.play('gas-on', this.knobs[n], .4, 1, 1); if (on && !this.told) { this.told = true; g.hud.note('Food is in the refrigerator'); } }
+  clear() { super.clear(); this.dots?.forEach(d => d.material.color.set('#3a1410')); }
+}
+const W = new THREE.Vector3();

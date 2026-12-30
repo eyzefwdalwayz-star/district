@@ -9,6 +9,7 @@ export const ink = INK;
 const DRAW = {
   truck(q, c) { const x = q.x; x.fillStyle = c; x.fillRect(-22, -14, 27, 21); x.beginPath(); x.moveTo(7, -8); x.lineTo(15, -8); x.lineTo(22, 0); x.lineTo(22, 7); x.lineTo(7, 7); x.fill(); for (const a of [-12, 13]) { circle(q, a, 9, 6.6, c); circle(q, a, 9, 2.8, BG); } },
   broom(q, c) { const x = q.x; x.save(); x.rotate(.5); lines(q, [[0, -24], [0, 4]], c, 4.4); x.fillStyle = c; x.beginPath(); x.moveTo(-9, 4); x.lineTo(9, 4); x.lineTo(13, 20); x.lineTo(-13, 20); x.fill(); x.strokeStyle = BG; x.lineWidth = 1.6; for (const a of [-5, 0, 5]) { x.beginPath(); x.moveTo(a, 10); x.lineTo(a * 1.4, 20); x.stroke(); } x.restore(); },
+  pan(q, c) { const x = q.x; x.save(); x.rotate(-.5); circle(q, -6, 2, 15, c); circle(q, -6, 2, 10.5, BG); circle(q, -6, 2, 6, c); lines(q, [[9, 2], [25, 2]], c, 6); x.restore(); },
   bag(q, c) { const x = q.x; x.fillStyle = c; x.beginPath(); x.roundRect(-15, -7, 30, 27, 3); x.fill(); x.strokeStyle = c; x.lineWidth = 4; x.beginPath(); x.arc(0, -8, 8, Math.PI, 0); x.stroke(); },
 };
 /** a ticket: a hole punched in each side, a stub on the right with the money */
@@ -28,6 +29,7 @@ export function list(ph) {
   const g = ph.game, E = g.events, h = g.haul, J = g.shops.sweep, L = [], busy = E.job || h.job, show = (x, z, n) => () => { ph.mark(x, z, null); ph.marker.n = n; ph.go('map'); };
   const r = h.route, why = h.why; L.push(['j-truck', 'truck', 'Truck route', [`${r.stops.length} stops, ${r.boxes} boxes`, why || `from ${YARD.n}`], h.pay(r), why ? 'Not now' : 'Start', why ? null : () => { if (h.accept()) ph.screen.dirty = true; }]);
   if (J) { const p = PLACES.find(q => q[3] === 'Second Shift'), shut = g.shops.guards.wear?.shut || !g.shops.list.wear.keeper?.open, dirty = J.state === 'dirty' && !shut; L.push(['j-sweep', 'broom', 'Sweep a floor', ['Second Shift', shut ? 'closed today' : dirty ? `${J.left} spots to sweep` : 'clean for now'], J.pay, dirty ? 'Show me' : 'Later', dirty ? show(p[4], p[5], p[3]) : null]); }
+  if (g.shops.grill) { const k = g.shops.grill; L.push(['j-cook', 'pan', 'Cook', ['Nora’s Diner', k.on ? `on shift: $${k.money}` : k.shut ? 'closed today' : 'per plate, plus tips'], g.work.pay(9), k.shut ? 'Not now' : 'Show me', k.shut ? null : show(-4.8, 121.6, 'Nora’s Diner')]); }
   for (const [id, n] of [['diner', 'Nora’s Diner'], ['store', 'Lakeshore Grocery']]) { const s = g.shops.list[id], no = busy ? 'one job at a time' : !s.keeper?.open || g.shops.guards[id]?.shut ? 'closed today' : s.owed > 0 ? 'you owe them money' : '', o = (ph.gigs ??= {})[id] ??= E.offer(id); L.push(['j-' + id, 'bag', 'Carry a bag', [n, no || `to ${o.to.n}`], g.work.pay(o.base), no ? 'Not now' : 'Take it', no ? null : () => { ph.gigs[id] = null; E.accept({ ...o, pay: g.work.pay(o.base) }); show(...(id === 'diner' ? [0, 112.6] : [-12, 112.6]), n)(); }]); }
   return L;
 }
