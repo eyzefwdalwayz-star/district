@@ -107,7 +107,7 @@ export class South {
     for (const n in this.kits) { const g = this.parts[n] = new THREE.Group(); for (const m of this.kits[n].meshes(M, M.in)) { m.receiveShadow = !/neon|glow|shadow|glass|ceil|far/.test(m.name); if (/shadow|paint/.test(m.name)) m.renderOrder = 1; g.add(m); if (m.userData.inside) this.rooms.push(m); } this.st.lot.group.add(g); } this.kits = null;
   }
   update(game) {
-    const H = game.body.head, P = this.parts, x = H.x, z = H.z, on = z > 209, wa = !on && x < -44 && (x < -56 ? z > 118 : z > 176), ea = !on && x > 44 && (x > 61 ? z > 118 : z > 176), back = !on && z > 158 && x > 8; this.on = on;
+    const H = game.body.head, P = this.parts, x = H.x, z = H.z, on = z > 209, wa = !on && x < -44 && (x < -56 ? z > 118 : z > 176), ea = !on && x > 44 && (x > 61 ? z > 118 : z > 176), back = !on && z > 158 && x > 8 && x < 95; this.on = on;
     P.west.visible = on || wa; P.mid.visible = on || (wa || ea) && z > 200; P.east.visible = on || ea; P.motors.visible = on || ea || back; P.deck.visible = on && x > -46;
     const inn = this.look = on && x > 24 && z > 209.5 && z < 254; for (const m of this.rooms) m.visible = m.userData.inside === 'motorsfar' ? !inn : inn;
   }
