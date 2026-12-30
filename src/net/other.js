@@ -15,7 +15,7 @@ import { clamp, ease } from '../core/spring.js';
 
 const v = () => new THREE.Vector3(), q = () => new THREE.Quaternion(), [A, C, D, E, F, P] = Array.from({ length: 6 }, v), [Q, Q2, Q3] = [q(), q(), q()], M = new THREE.Matrix4(), N = new THREE.Matrix4(), X = v(), Y = v().set(0, 1, 0), Z = v(), ONE = v().set(1, 1, 1), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), no = () => {};
 /** the hand's root points its fingers along -z with the thumb side up; the hand of a figure hangs down along -y. s: -1 left, 1 right */
-const TURN = [-1, 1].map(s => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(v().set(0, s, 0), v().set(0, 0, 1), v().set(s, 0, 0))));
+export const TURN = [-1, 1].map(s => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(v().set(0, s, 0), v().set(0, 0, 1), v().set(s, 0, 0))));
 /** how a gun hangs on them */
 const HIP = new THREE.Euler(-Math.PI / 2 + .12, 0, 0), [BACK_R, BACK_L] = [1, -1].map(s => new THREE.Euler(-Math.PI / 2 - .1, 0, s * .22, 'ZXY'));
 /** nobody thinks for them */

@@ -20,7 +20,7 @@ export class Seat {
   /** put somewhere outside, standing, looking at something */
   stand(p, look) { this.blink(() => { const e = this.game.headL.elements, y = Math.atan2(-(look.x - p.x), -(look.z - p.z)); this.put(p, y - Math.atan2(e[8], e[10])); this.game.body.yaw = y; }); }
   put(p, yaw) {
-    const { rig, headL } = this.game, was = this.in; this.in = false; rig.rotation.set(0, yaw, 0); rig.position.set(0, 0, 0); rig.updateMatrixWorld(true); V.setFromMatrixPosition(M.multiplyMatrices(rig.matrixWorld, headL)); rig.position.set(p.x - V.x, 0, p.z - V.z); rig.updateMatrixWorld(true);
+    const { rig, headL } = this.game, was = this.in; this.in = false; this.game.perch?.left(); rig.rotation.set(0, yaw, 0); rig.position.set(0, 0, 0); rig.updateMatrixWorld(true); V.setFromMatrixPosition(M.multiplyMatrices(rig.matrixWorld, headL)); rig.position.set(p.x - V.x, 0, p.z - V.z); rig.updateMatrixWorld(true);
     for (const h of Object.values(this.game.hands)) if (h.held?.car) h.drop(); this.calm(); if (was) { if (!this.side) this.car.sat(false); this.side = 0; }
   }
   /** before the hands are read: the seat carries you */

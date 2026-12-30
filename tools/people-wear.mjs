@@ -121,5 +121,5 @@ export function wear(x) {
   };
   // an open neck instead of a stand-up collar, with a knitted edge
   { const f = a => { const b = (1 - Math.cos(a)) / 2; return neckY - .062 + .036 * b; }; if (/^(ray|dre)$/.test(K.top)) { drop(x.SI, p => p[1] > f(ang(p))); const c = K.shirt ? mul(hex(K.shirt[1]), .86) : [.5, .5, .5]; cord(Array.from({ length: 37 }, (_, k) => { const a = k / 36 * 2 * PI; return on(f(a), a, -.001); }), .0085, (u) => mul(c, .9), { n: 7, w: chest }); } }
-  for (const [k, o] of K.wear ?? []) MAKE[k](o); return OUT;
+  for (const [k, o] of K.wear ?? []) { const a = nV(); MAKE[k](o); if (/^(bob|bun|tail|knot|cap|flatcap|beanie|peaked)$/.test(k)) for (let i = a; i < nV(); i++) (x.top ??= new Map()).set(i, 1); } return OUT;
 }

@@ -22,6 +22,7 @@ export const SHOPS = {
   wear: { name: 'Second Shift', room: [-45.75, -34.25, 114.4, 126.05], top: UP + 1, counter: [-37.02, -36.16, 116.25, 120.06], screen: [-36.66, UP + 1, 119.02, -Math.PI / 2], look: 18, sack: [-36.6, 117.0], brand: 'SECOND SHIFT', tint: '#27555c' },
   arms: { name: 'Park Hill Arms', room: [-57.75, -46.25, 114.4, 126.05], top: UP + 1, counter: [-49.95, -46.25, 119.5, 120.2], screen: [-49.15, UP + 1, 119.74, Math.PI], look: 20, sack: [-48.2, 119.75], hand: [0, .1], brand: 'PARK HILL ARMS', tint: '#6b2a22' },
   gas: { name: 'Basin Gas', room: [97.25, 107.75, 114.75, 128.25], top: UP + 1, counter: [99.35, 103, 117.95, 118.6], screen: [101.35, UP + 1, 118.46, 0], look: 14, sack: [100.3, 118.3, 0], hand: [0, -.25], side: 'W', brand: 'BASIN GAS', tint: '#1f6f70' },
+  salon: { name: 'Miss Jo’s Hair', room: [-7.75, .75, 254.25, 265.75], top: UP + 1, look: 14 },
   motors: { name: 'Mercer Motors', room: [44.25, 61.75, 217.25, 233.25], top: UP + 1, look: 21, side: 'N' },
 };
 export class Shops {

@@ -1,5 +1,7 @@
 // Playing together. Every headset says where its own player is, what they hold, shoot and drive; and decides for itself what a hit does to them.
 // Nothing hangs on whoever opened the room. The people of the city, its traffic and the police are each player's own.
+import { cut, good as cutOk, ready, here } from '../people/hair.js';
+import { dress } from '../people/dress.js';
 import * as THREE from 'three';
 import { Other } from './other.js';
 import { Voice } from './voice.js';
@@ -21,14 +23,16 @@ export class Online {
   constructor(game) {
     /* the city is shared from the first step: you only play alone if you ask for it (or in the test hall) */ this.alone = !!window.testing || new URLSearchParams(location.search).get('room') === 'hall'; this.next = 0; this.auto = false; this.early = 0;
     this.game = game; this.players = new Map(); this.pool = []; this.slot = 0; this.voice = new Voice(this); this.line = line({ state: (s, why) => this.changed(s, why), came: id => this.hello(id), left: id => this.gone(id), got: (id, m) => this.got(id, m) }); this.why = ''; this.t = 0; this.slow = 0; this.shots = []; this.hits = new Map(); this.safe = 0; this.cars = game.garage.list.slice(); this.drove = new Set(); this.loans = new Map(); this.toss = []; this.smokes = []; this.give = new Give(this);
-    let me = {}; try { me = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { /* a private window has no storage */ } this.name = me.name ? tidy(me.name) : `${FIRST[Math.random() * FIRST.length | 0]} ${10 + Math.random() * 90 | 0}`; this.look = LOOKS.includes(me.look) ? me.look : LOOKS[Math.random() * LOOKS.length | 0]; this.keep();
+    let me = {}; try { me = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { /* a private window has no storage */ } this.name = me.name ? tidy(me.name) : `${FIRST[Math.random() * FIRST.length | 0]} ${10 + Math.random() * 90 | 0}`; this.look = LOOKS.includes(me.look) ? me.look : LOOKS[Math.random() * LOOKS.length | 0]; this.cut = cutOk(me.cut) ? me.cut : null; if (this.cut) ready(); this.keep();
   }
   get on() { return this.line.state === 'on'; }
   get state() { return this.line.state; }
   get code() { return this.line.code; }
-  keep() { try { localStorage.setItem(KEY, JSON.stringify({ name: this.name, look: this.look })); } catch { /* same */ } }
+  keep() { try { localStorage.setItem(KEY, JSON.stringify({ name: this.name, look: this.look, cut: this.cut })); } catch { /* same */ } }
   rename(s) { this.name = tidy(s); this.keep(); this.hi(); }
   dress(d) { const i = LOOKS.indexOf(this.look); this.look = LOOKS[(i + d + LOOKS.length) % LOOKS.length]; this.keep(); this.hi(); }
+  /** back from the barber */
+  barber(c) { this.cut = c; this.keep(); this.hi(); this.redraw(); }
   join(kind, code) { this.why = ''; this.alone = this.auto = false; this.line.join(kind, code); }
   /** out of a private room you are back in the city; out of the city you play alone until you join again */
   leave() { const home = !!this.code; this.line.leave(); if (home) this.join('public'); else this.alone = true; this.redraw(); }
@@ -45,13 +49,14 @@ export class Online {
   }
   send(m, to) { this.line.send(m, to); }
   // ---------- who is here
-  hi(to, ask) { if (this.on) this.send(['hi', { n: this.name, l: this.look, ...ask && { q: 1 } }], to); }
+  hi(to, ask) { if (this.on) this.send(['hi', { n: this.name, l: this.look, ...this.cut && { c: this.cut }, ...ask && { q: 1 } }], to); }
   /** somebody came in: say who you are, and which cars you left where */
   hello(id) { this.hi(id); const L = [...this.drove].map(i => [i, this.byId(i)?.move]).filter(([i, m]) => m && !this.byId(i).net).map(([i, m]) => [i, r3(m.x), r3(m.z), r3(m.yaw)]); if (L.length) this.send(['c', L], id); this.give.hello(id); this.game.nest?.hello(id); this.game.fleet?.tell(id); }
   /** their body: one that is already there, if somebody with that face left before */
   body(look) { const i = this.pool.findIndex(o => o.tone === look); if (i >= 0) return this.pool.splice(i, 1)[0]; const P = this.game.people; return new Other(P, P.looks[look], P.list.length + this.slot++, look); }
   known(id, m) {
     const name = tidy(m?.n), look = LOOKS.includes(m?.l) ? m.l : 0, P = this.game.people; let p = this.players.get(id); if (!p && this.players.size >= MOST - 1) return; const fresh = !p; if (!p) this.players.set(id, p = { id, name, who: null, last: performance.now(), n: 0 }); const b = p.who?.buf ?? []; if (!p.who || p.who.tone !== look) { if (p.who) this.off(p); p.who = this.body(look); p.who.come(id, name); p.who.buf = b; P.others.push(p.who); }
+    p.cut = cutOk(m?.c) ? m.c : null; const hair = () => { if (p.who) dress(p.who, p.cut && here() ? cut(P.looks[look], ...p.cut) : P.looks[look]); }; hair(); if (p.cut && !here()) ready().then(() => { if (this.players.get(id) === p) hair(); });
     if (p.name !== name || fresh) { p.name = name; p.who.name = name; p.who.write(name); } if (p.hid) p.who.hid = true; P.count(); if (fresh) { this.game.hud.note(`${name} is here`); this.voice.meet(id); this.game.chat.hello(id); } this.redraw();
   }
   off(p) { const P = this.game.people, i = P.others.indexOf(p.who); if (i >= 0) P.others.splice(i, 1); p.who.go(); this.pool.push(p.who); p.who = null; }

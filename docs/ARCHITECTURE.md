@@ -156,3 +156,5 @@ Guns for sale and guns of your own: `src/city/arms.js` builds the store around t
 - `src/city/sky.js`: how strong the light is outside and in, the sky, fog, wet ground, rain, headlights, thunder. Rain stops at the first roof: a small picture of heights round the player is drawn again after every eight metres walked.
 - What is indoors (`M.in`) keeps its own light at any hour.
 - Test: `node tools/test/sky.mjs`.
+
+Hair: `tools/bake-people.mjs` (with `HAIR=<dir>`) and `tools/bake-hair.py` mark which points of each head are hair (`assets/people/hair.bin`); `src/people/hair.js` takes the old hair off a look and puts one of 16 styles on, as a new look with its own shapes. `src/shop/barber.js` is the chair, the screen and the mirror (a picture of the room taken when you sit down, with you drawn over it about twenty times a second); `src/xr/perch.js` is sitting on anything that is not a car. The cut travels with your name in the `hi` message as `c` and is checked with `good()`. Test: `tools/test/salon.mjs`.
