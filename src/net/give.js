@@ -69,7 +69,7 @@ export class Give {
   want(p, n) { const W = this.wants ??= new Map(), t = performance.now(); if (t - (W.get(p.id) ?? -1e9) < 60000) return false; W.set(p.id, t); this.send(p.id, 'want', cents(n)); return true; }
   wanted(p, n) {
     if (!num(n) || n <= 0 || n > 10000) return; const W = this.wanting ??= new Map(), t = performance.now(), id = p.id; n = cents(n); if (t - (W.get(id) ?? -1e9) < 15000) return; W.set(id, t); const here = () => this.who(id) === p, g = this.game;
-    g.phone.message(p.name, `Can you send me ${dollars(n)}?`, { open: here, acts: [[`Send ${dollars(n)}`, () => { if (!here()) return `${p.name} is not here any more`; if (!g.wallet.pay(n, `To ${p.name}`, true)) return 'You don’t have that much'; this.pay(p, n); this.send(id, 'wantno', 1); return `Sent ${dollars(n)}`; }], ['Not now', () => { if (here()) this.send(id, 'wantno', 0); return 'You said no'; }]] });
+    g.phone.message(p.name, `Can you send me ${dollars(n)}?`, { net: 1, open: here, acts: [[`Send ${dollars(n)}`, () => { if (!here()) return `${p.name} is not here any more`; if (!g.wallet.pay(n, `To ${p.name}`, true)) return 'You don’t have that much'; this.pay(p, n); this.send(id, 'wantno', 1); return `Sent ${dollars(n)}`; }], ['Not now', () => { if (here()) this.send(id, 'wantno', 0); return 'You said no'; }]] });
   }
   pay(p, n) { this.away(p.id, 'pay', n, () => { this.game.wallet.deposit(n, `Back from ${p.name}`); this.note(`${dollars(n)} came back: ${p.name} is gone`); }); }
   // ---------- a trade: each puts something in, both agree to exactly the same, and only then it changes hands

@@ -37,3 +37,5 @@ Changes made: the takes were trimmed, levelled, tuned to eleven different voices
 `car-lock`, `car-unlock`, `trunk-open`, `trunk-shut`, `car-keys`: made for this game by `tools/bake-key-sounds.py`.
 
 `atm-key`, `atm-count`: made for this game by `tools/bake-atm-sounds.py`.
+
+`camera-click`: made for this game by `tools/bake-camera-sounds.py`.

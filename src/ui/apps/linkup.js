@@ -61,8 +61,9 @@ function letters(ph, q, L) {
 function one(ph, q, L, p) {
   const g = ph.game, o = g.online, x = q.x, d = p.who.fig.at.distanceTo(g.body.head), near = d < 12; sky(q, 262); back(q, '#fff', () => { L.page = 'main'; }); sticker(q, g, p.who.tone, W / 2, 142, 62); q.text(p.name, W / 2, 292, 31, INK, 'center', 900, ROUND, 300); q.text(p.hid ? 'Hidden' : d > 900 ? 'On the way' : `${Math.round(d)} m away`, W / 2, 324, 19, DIM, 'center', 600, ROUND);
   pill(q, 'trade', 24, 356, W - 48, 70, 'Trade', near && !p.hid ? HOT : '#e3d8ea', near && !p.hid ? () => o.give.begin(p) : null, '#fff', 27); pill(q, 'cash', 24, 438, W - 48, 60, 'Send money', '#efe5fd', () => { ph.go('money'); ph.bank.to = p.who; ph.bank.go('give'); }, LILA, 23);
-  [['mute', p.mute ? 'Unmute' : 'Mute', () => o.mute(p.id), 24], ['hide', p.hid ? 'Show' : 'Hide', () => o.hide(p.id), 184]].forEach(([id, s, f, X]) => pill(q, id, X, 510, 152, 52, s, '#f4ecfd', f, INK, 20));
-  wrap(q, near ? 'You can also just hold something out. They take hold of it, and you let go.' : 'Walk up to them to trade.', 17, 290, 600).forEach((l, i) => q.text(l, W / 2, 598 + i * 23, 17, DIM, 'center', 600, ROUND));
+  pill(q, 'msg', 24, 510, 152, 54, 'Message', '#efe5fd', () => { ph.open = { from: p.name, net: 1 }; ph.go('letter'); }, LILA, 20); pill(q, 'ring', 184, 510, 152, 54, 'Call', '#efe5fd', () => g.chat.dial(p.name), LILA, 20);
+  [['mute', p.mute ? 'Unmute' : 'Mute', () => o.mute(p.id), 24], ['hide', p.hid ? 'Show' : 'Hide', () => o.hide(p.id), 184]].forEach(([id, s, f, X]) => pill(q, id, X, 574, 152, 52, s, '#f4ecfd', f, INK, 20));
+  wrap(q, near ? 'You can also just hold something out. They take hold of it, and you let go.' : 'Walk up to them to trade.', 17, 290, 600).forEach((l, i) => q.text(l, W / 2, 656 + i * 23, 17, DIM, 'center', 600, ROUND));
 }
 const money = n => '$' + n.toLocaleString('en-US');
 /** two sides of a table. Whatever changes, both have to say yes again */

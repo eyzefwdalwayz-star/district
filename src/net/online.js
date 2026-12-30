@@ -12,7 +12,7 @@ const v = () => new THREE.Vector3(), [V, W, D] = [v(), v(), v()], Q = new THREE.
 /** the ones you can look like: nobody in working clothes */
 export const LOOKS = [0, 1, 3, 4, 7, 8, 9, 11, 13, 14];
 const FIRST = ['Dex', 'Marlow', 'Juno', 'Remy', 'Tate', 'Indy', 'Kobi', 'Sable', 'Niko', 'Wren', 'Ozzie', 'Blue', 'Cruz', 'Vic', 'Ash', 'Moss'];
-const ROUGH = /n[i1]+gg|f[a4]gg?[o0i]|k[i1]ke|sp[i1]c$|ch[i1]nk|c[u]nt|f+u+c+k|sh[i1]t|b[i1]tch|r[a4]pe|n[a4]z[i1]|h[i1]tl|tr[a4]nn|c[o0]ck|p[u]ssy|p[e3]n[i1]s|r[e3]t[a4]rd|wh[o0]re|sl[u]t/i;
+export const ROUGH = /n[i1]+gg|f[a4]gg?[o0i]|k[i1]ke|sp[i1]c$|ch[i1]nk|c[u]nt|f+u+c+k|sh[i1]t|b[i1]tch|r[a4]pe|n[a4]z[i1]|h[i1]tl|tr[a4]nn|c[o0]ck|p[u]ssy|p[e3]n[i1]s|r[e3]t[a4]rd|wh[o0]re|sl[u]t/i;
 export const tidy = s => { s = String(s ?? '').replace(/[^A-Za-z0-9 ]/g, '').trim().slice(0, 12); return s && !ROUGH.test(s.replace(/ /g, '')) ? s : 'Player'; };
 /** what a hit takes, out of a hundred */
 const HARM = { shot: { head: 108, chest: 39, belly: 36, pelvis: 34, arm: 17, hand: 11, thigh: 22, shin: 17, foot: 11 }, punch: { head: 17, chest: 9, belly: 11, x: 5 }, blow: { head: 48, chest: 26, belly: 26, x: 13 }, cut: { head: 40, chest: 48, belly: 44, x: 20 } }, FAR = { shot: 140, punch: 3.5, blow: 4.5, cut: 9 };
@@ -52,10 +52,10 @@ export class Online {
   body(look) { const i = this.pool.findIndex(o => o.tone === look); if (i >= 0) return this.pool.splice(i, 1)[0]; const P = this.game.people; return new Other(P, P.looks[look], P.list.length + this.slot++, look); }
   known(id, m) {
     const name = tidy(m?.n), look = LOOKS.includes(m?.l) ? m.l : 0, P = this.game.people; let p = this.players.get(id); if (!p && this.players.size >= MOST - 1) return; const fresh = !p; if (!p) this.players.set(id, p = { id, name, who: null, last: performance.now(), n: 0 }); const b = p.who?.buf ?? []; if (!p.who || p.who.tone !== look) { if (p.who) this.off(p); p.who = this.body(look); p.who.come(id, name); p.who.buf = b; P.others.push(p.who); }
-    if (p.name !== name || fresh) { p.name = name; p.who.name = name; p.who.write(name); } if (p.hid) p.who.hid = true; P.count(); if (fresh) { this.game.hud.note(`${name} is here`); this.voice.meet(id); } this.redraw();
+    if (p.name !== name || fresh) { p.name = name; p.who.name = name; p.who.write(name); } if (p.hid) p.who.hid = true; P.count(); if (fresh) { this.game.hud.note(`${name} is here`); this.voice.meet(id); this.game.chat.hello(id); } this.redraw();
   }
   off(p) { const P = this.game.people, i = P.others.indexOf(p.who); if (i >= 0) P.others.splice(i, 1); p.who.go(); this.pool.push(p.who); p.who = null; }
-  gone(id, quiet) { const p = this.players.get(id); this.voice.drop(id); if (!p) return; this.players.delete(id); this.give.gone(id); this.game.nest?.gone(id); this.game.fleet?.gone(id); if (p.who) this.off(p); this.game.people.count(); if (!quiet) this.game.hud.note(`${p.name} left`); this.redraw(); }
+  gone(id, quiet) { const p = this.players.get(id); this.voice.drop(id); if (!p) return; this.players.delete(id); this.give.gone(id); this.game.chat.gone(id); this.game.nest?.gone(id); this.game.fleet?.gone(id); if (p.who) this.off(p); this.game.people.count(); if (!quiet) this.game.hud.note(`${p.name} left`); this.redraw(); }
   /** out of your sight and hearing, and they can't touch you */
   hide(id) { const p = this.players.get(id); if (!p) return; p.hid = !p.hid; p.who.hid = p.hid; p.who.mute = p.hid || p.mute; this.game.people.count(); this.redraw(); }
   mute(id) { const p = this.players.get(id); if (!p) return; p.mute = !p.mute; p.who.mute = p.mute || p.hid; this.redraw(); }
@@ -63,7 +63,7 @@ export class Online {
   got(id, m, direct) {
     const k = m[0]; if (k === 'hi') { this.known(id, m[1]); if (m[1]?.q) this.hi(id); return; } const p = this.players.get(id); if (!p && k === 's') { /* somebody who was away, with the headset off: ask who it is */ const t = performance.now(), A = this.asked ??= new Map(); if (t - (A.get(id) ?? -9e9) > 2000) { A.set(id, t); this.hi(id, true); } return; } if (k === 'r') return void this.voice.signal(id, m[1]); if (!p?.who) return; const now = performance.now(); p.last = now;
     if (k === 's') { const [, t, s] = m; if (!num(t) || !good(s)) return; p.who.heard(t, s, now); return; } if (direct || p.hid && !(k === 'g' && /^(got|back|no|off|up)$/.test(m[1]))) return; if (now - (p.sec ?? 0) > 1000) { p.sec = now; p.n = 0; } if (++p.n > 60) return; /* nobody can flood you */
-    if (k === 'x') this.fired(p, m[1]); else if (k === 'h') this.struck(p, m[1]); else if (k === 'b') this.burst(p, m); else if (k === 'c') this.parked(m[1]); else if (k === 't') this.thrown(m); else if (k === 'g') this.give.got(p, m); else if (k === 'n') this.game.nest?.got(p, m); else if (k === 'o') this.game.fleet?.got(p, m[1]); else if (k === 'k') { this.game.hud.note(`You knocked out ${p.name}`); }
+    if (k === 'x') this.fired(p, m[1]); else if (k === 'h') this.struck(p, m[1]); else if (k === 'b') this.burst(p, m); else if (k === 'c') this.parked(m[1]); else if (k === 't') this.thrown(m); else if (k === 'g') this.give.got(p, m); else if (k === 'n') this.game.nest?.got(p, m); else if (k === 'o') this.game.fleet?.got(p, m[1]); else if (k === 'p') this.game.chat.got(p, m); else if (k === 'k') { this.game.hud.note(`You knocked out ${p.name}`); }
   }
   /** they fired: the flash, the bang, and what the bullets hit. Bodies are left out: whoever is hit hears about it from them */
   fired(p, L) {
