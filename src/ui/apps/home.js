@@ -1,0 +1,33 @@
+// The first page: the lake at night behind it, the time, two live little windows (the map round you, your bank) and the four apps along the bottom.
+import { W, clock, dollars, wrap, circle, lift, lines, face, pic, handset } from './kit.js';
+import { SANS } from '../touch.js';
+import { sheet } from './map.js';
+
+export const ink = '#fff';
+/** the skyline over the water, drawn once */
+let wall = null;
+function paper(H) {
+  if (wall) return wall; const c = wall = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), base = H * .6; let g = x.createLinearGradient(0, 0, 0, base); g.addColorStop(0, '#141b33'); g.addColorStop(.45, '#46406a'); g.addColorStop(.78, '#b8647a'); g.addColorStop(1, '#f2a56b'); x.fillStyle = g; x.fillRect(0, 0, W, base); g = x.createLinearGradient(0, base, 0, H); g.addColorStop(0, '#7a5468'); g.addColorStop(.3, '#2f3450'); g.addColorStop(1, '#0e1326'); x.fillStyle = g; x.fillRect(0, base, W, H - base);
+  let r = 7; const R = () => (r = r * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(255,255,255,${.15 + R() * .5})`; x.fillRect(R() * W, R() * base * .4, 1.6, 1.6); }
+  for (const [col, k, lit] of [['#4a3f5f', 1.25, 0], ['#1c2036', 1, 1]]) for (let i = 0, X = -8; X < W; i++) { const w = 14 + R() * 24, h = (30 + R() * 84 + (i === 4 || i === 9 ? 54 : 0)) * k; x.fillStyle = col; x.fillRect(X, base - h, w, h); if (i === 4 || i === 9) x.fillRect(X + w / 2 - 1.2, base - h - 30, 2.4, 30); if (lit) for (let a = 0; a < h / 8 - 1; a++) for (let b = 4; b < w - 3; b += 5.4) if (R() < .36) { x.fillStyle = R() < .8 ? 'rgba(255,214,140,.85)' : 'rgba(190,220,255,.7)'; x.fillRect(X + b, base - h + 5 + a * 8, 2.4, 3.4); } X += w + 1; }
+  for (let i = 0; i < 60; i++) { x.fillStyle = `rgba(255,190,130,${.05 + R() * .14})`; x.fillRect(R() * W, base + 3 + R() * R() * 190, 14 + R() * 50, 1.5); } return c;
+}
+/** the four pictures you tap */
+const ICON = {
+  map(q) { const x = q.x; q.rect(0, 0, 76, 76, 0, '#eef0e6'); x.fillStyle = '#b9dfae'; x.beginPath(); x.moveTo(0, 0); x.lineTo(34, 0); x.lineTo(0, 40); x.fill(); x.fillStyle = '#a5d2ee'; x.beginPath(); x.moveTo(76, 46); x.lineTo(76, 76); x.lineTo(40, 76); x.fill(); lines(q, [[-6, 56], [30, 44], [82, 16]], '#fff', 13); lines(q, [[22, -6], [46, 82]], '#fff', 9); lines(q, [[-6, 56], [30, 44], [42, 38]], '#2f74e8', 6); x.fillStyle = '#e2443a'; x.beginPath(); x.moveTo(46, 50); x.bezierCurveTo(43, 40, 31, 36, 31, 25); x.arc(46, 25, 15, Math.PI, 0); x.bezierCurveTo(61, 36, 49, 40, 46, 50); x.fill(); circle(q, 46, 25, 5.6, '#fff'); },
+  messages(q) { const x = q.x, g = x.createLinearGradient(0, 0, 0, 76); g.addColorStop(0, '#57a8ff'); g.addColorStop(1, '#1f62ea'); q.rect(0, 0, 76, 76, 0, g); x.fillStyle = '#fff'; x.beginPath(); x.ellipse(38, 35, 25, 20, 0, 0, 7); x.fill(); x.beginPath(); x.moveTo(20, 44); x.quadraticCurveTo(21, 56, 13, 60); x.quadraticCurveTo(28, 60, 34, 51); x.fill(); },
+  calls(q) { const x = q.x, g = x.createLinearGradient(0, 0, 0, 76); g.addColorStop(0, '#2c2f34'); g.addColorStop(1, '#0c0d0f'); q.rect(0, 0, 76, 76, 0, g); handset(q, 38, 39, 1.2, '#3ddc6d'); lines(q, [[45, 17], [53, 20], [58, 28]], '#3ddc6d', 3.4); },
+  money(q) { const x = q.x, g = x.createLinearGradient(0, 0, 76, 76); g.addColorStop(0, '#13b57a'); g.addColorStop(1, '#04724e'); q.rect(0, 0, 76, 76, 0, g); x.strokeStyle = 'rgba(255,255,255,.28)'; x.lineWidth = 5; x.beginPath(); x.arc(76, 76, 30, 0, 7); x.stroke(); x.beginPath(); x.arc(76, 76, 46, 0, 7); x.stroke(); q.text('$', 37, 40, 54, '#fff', 'center', 800); },
+};
+const card = (q, x, y, w, h, f, id, act) => { const hot = q.btn(id, x, y, w, h, act), z = q.x; z.save(); z.beginPath(); z.roundRect(x, y, w, h, 28); z.save(); z.shadowColor = 'rgba(0,0,0,.4)'; z.shadowBlur = 16; z.shadowOffsetY = 5; z.fillStyle = '#222'; z.fill(); z.restore(); z.clip(); z.translate(x, y); f(); if (hot) { z.fillStyle = 'rgba(255,255,255,.18)'; z.fillRect(0, 0, w, h); } z.restore(); };
+export function draw(ph, q) {
+  const g = ph.game, x = q.x, H = ph.H, E = g.events, w = g.wallet; x.drawImage(paper(H), 0, 0); q.text(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), W / 2, 76, 24, 'rgba(255,255,255,.92)', 'center', 600); q.text(clock(), W / 2, 136, 92, '#fff', 'center', 700, SANS, 300);
+  card(q, 14, 202, 160, 160, () => sheet(ph, q, 160, 160, 80, 84, 1.5, true), 'w-map', () => ph.go('map'));
+  card(q, 186, 202, 160, 160, () => { const G = x.createLinearGradient(0, 0, 160, 160); G.addColorStop(0, '#10a871'); G.addColorStop(1, '#035c41'); x.fillStyle = G; x.fillRect(0, 0, 160, 160); q.text('Lake City Bank', 16, 28, 18, 'rgba(255,255,255,.85)', 'left', 700); q.text(dollars(w.bank), 16, 74, 33, '#fff', 'left', 800, SANS, 128); q.text('Cash', 16, 112, 17, 'rgba(255,255,255,.75)', 'left', 600); q.text(dollars(w.cash), 16, 136, 22, '#fff', 'left', 700, SANS, 128); }, 'w-money', () => ph.go('money'));
+  // the newest message, or the job you are on
+  const m = ph.freshT > 0 && ph.fresh && !ph.fresh.read ? ph.fresh : null, job = E?.job, note = (id, n, a, b, act) => { const hot = q.btn(id, 14, 380, W - 28, 104, act); lift(q, 14, 380, W - 28, 104, 26, hot ? '#ffffff' : 'rgba(246,246,250,.94)', 18, .4); if (id === 'job') pic(q, ph, 13, 54, 432, 27); else face(q, ph, n, 54, 432, 26); q.text(a, 92, 406, 22, '#15171c', 'left', 700, SANS, 244); wrap(q, b, 19, 236).slice(0, 2).forEach((l, i, L) => q.text(i === 1 && wrap(q, b, 19, 236).length > 2 ? l + '…' : l, 92, 434 + i * 24, 19, '#4a4d57', 'left', 500, SANS, 244)); };
+  if (m) note('news', m.from, m.from, m.text, () => ph.read(m)); else if (job) note('job', job.name, job.got ? `To ${job.to.n}` : `Pick up at ${job.name}`, `${E.left()} left. Pays ${dollars(job.pay)}`, () => ph.go('map'));
+  // the four apps
+  x.save(); x.fillStyle = 'rgba(235,236,250,.26)'; x.beginPath(); x.roundRect(8, H - 134, W - 16, 106, 36); x.fill(); x.strokeStyle = 'rgba(255,255,255,.2)'; x.lineWidth = 1.5; x.stroke(); x.restore();
+  Object.keys(ICON).forEach((id, i) => { const X = 19 + i * 82, Y = H - 119, hot = q.btn(id, X - 3, Y - 8, 82, 96, () => ph.go(id)); x.save(); x.translate(X, Y); if (hot) { x.translate(38, 38); x.scale(1.08, 1.08); x.translate(-38, -38); } x.beginPath(); x.roundRect(0, 0, 76, 76, 19); x.save(); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 10; x.shadowOffsetY = 3; x.fillStyle = '#333'; x.fill(); x.restore(); x.clip(); ICON[id](q); x.restore(); if (id === 'messages' && ph.unread) { circle(q, X + 72, Y + 4, 17, '#f0372d'); q.text(String(ph.unread), X + 72, Y + 5, 21, '#fff', 'center', 800); } });
+}

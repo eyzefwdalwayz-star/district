@@ -12,7 +12,7 @@ export class Found extends Good {
 export class Carry {
   constructor(game) { this.game = game; this.list = []; }
   /** person p has this thing in hand from now on. sec: for how long before it is put away */
-  give(p, it, sec = 1e9) { this.list = this.list.filter(c => c.it !== it); this.free(p); for (const s of ['left', 'right']) if (it.holds[s]) this.game.hands[s].drop(true); it.unpark(); if (it.body) this.game.physics.take(it.body); it.taken = p; for (const id in it.handles) { it.handles[id].was ??= it.handles[id].ok; it.handles[id].ok = () => false; } it.shadow(false); this.list.push({ p, it, t: sec, low: LOW.test(it.good.form) }); return it; }
+  give(p, it, sec = 1e9) { this.list = this.list.filter(c => c.it !== it); this.free(p); for (const s of ['left', 'right']) if (it.holds[s]) { this.game.hands[s].drop(true); this.game.people.touch.sides[s].ghost = .7; /* the hand that just gave is still closed: that is no fist */ } it.unpark(); if (it.body) this.game.physics.take(it.body); it.taken = p; for (const id in it.handles) { it.handles[id].was ??= it.handles[id].ok; it.handles[id].ok = () => false; } it.shadow(false); this.list.push({ p, it, t: sec, low: LOW.test(it.good.form) }); return it; }
   of(p) { return this.list.find(c => c.p === p)?.it ?? null; }
   /** they let go of it: it falls, and anybody can pick it up */
   drop(p) { const c = this.list.find(c => c.p === p); if (!c) return null; this.list.splice(this.list.indexOf(c), 1); const it = c.it; this.arm(p, false); if (it.gone) return null; it.taken = null; it.shadow(true); for (const id in it.handles) it.handles[id].ok = it.handles[id].was; this.game.physics.put(it.body, V.copy(p.lastV ?? V.set(0, 0, 0)).multiplyScalar(.5).setY(.6).clone()); return it; }
