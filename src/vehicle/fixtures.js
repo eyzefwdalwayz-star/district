@@ -14,7 +14,7 @@ export class Fixture extends Item {
 const SPOKES = [0, PI, -PI / 2], KEEP = .315;                            // a hand sits beside a spoke, not on it
 export class Wheel extends Fixture {
   constructor(car, at) {
-    super(car.game, 'wheel', 'wheel', car.root, .13); this.car = car; this.helm = true; this.root.position.copy(at); this.root.rotation.x = -.36; this.turn = 0; this.phi = {}; this.off = {}; this.tick = 0; const g = car.game.assets.grips.wheel.main; this.handle('left', g, { ok: s => s === 'left' && car.seated }); this.handle('right', g, { ok: s => s === 'right' && car.seated }); this.spin = Object.values(this.parts);
+    super(car.game, 'wheel', 'wheel', car.root, .13); this.car = car; this.helm = true; this.root.position.copy(at); this.root.rotation.x = -.36; this.turn = 0; this.phi = {}; this.off = {}; this.tick = 0; const g = car.game.assets.grips.wheel.main; this.handle('left', g, { ok: s => s === 'left' && car.steers }); this.handle('right', g, { ok: s => s === 'right' && car.steers }); this.spin = Object.values(this.parts);
   }
   /** a hand's palm in the wheel's own frame */
   local(hand, out) { return out.copy(hand.palmOf()).applyMatrix4(M.copy(this.root.matrixWorld).invert()); }
@@ -30,7 +30,7 @@ export class Wheel extends Fixture {
     const t = Math.round(this.turn / .24); if (n && t !== this.tick) for (const s in this.holds) this.game.hands[s].input.buzz(.07, 7); this.tick = t; for (const p of this.spin) p.rotation.z = this.turn; this.horn(dt);
   }
   horn() {
-    let on = false; for (const h of Object.values(this.game.hands)) { if (h.held || !h.input.on || !this.car.seated) continue; const p = this.local(h, V), palm = Math.hypot(p.x, p.y) < .062 && p.z < .062 && p.z > -.03, t = W.copy(h.model.jointWorld('index-finger-tip', W)).applyMatrix4(M.copy(this.root.matrixWorld).invert()), tip = Math.hypot(t.x, t.y) < .054 && t.z < .026 && t.z > -.06; if (tip || palm) { on = true; if (!this.honk) h.input.buzz(.4, 25); } if (Math.hypot(t.x, t.y) < .07 && t.z < .12 && t.z > -.06) h.busy = true; }
+    let on = false; for (const h of Object.values(this.game.hands)) { if (h.held || !h.input.on || !this.car.steers) continue; const p = this.local(h, V), palm = Math.hypot(p.x, p.y) < .062 && p.z < .062 && p.z > -.03, t = W.copy(h.model.jointWorld('index-finger-tip', W)).applyMatrix4(M.copy(this.root.matrixWorld).invert()), tip = Math.hypot(t.x, t.y) < .054 && t.z < .026 && t.z > -.06; if (tip || palm) { on = true; if (!this.honk) h.input.buzz(.4, 25); } if (Math.hypot(t.x, t.y) < .07 && t.z < .12 && t.z > -.06) h.busy = true; }
     this.honk = on; this.parts.horn.position.z = on ? -.004 : 0;
   }
 }

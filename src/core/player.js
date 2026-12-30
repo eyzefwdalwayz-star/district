@@ -21,6 +21,8 @@ export class Wallet {
   can(n) { return this.cash + 1e-6 >= n || !this.locked && this.bank + 1e-6 >= n; }
   /** pay it: cash if you have enough, otherwise the card (card first with `first`). Says which, or null if you can't */
   pay(n, what, first) { if (!this.can(n)) return null; const card = !this.locked && this.bank + 1e-6 >= n && (first || this.cash + 1e-6 < n); if (!card) { this.add(-n, false, what); return 'cash'; } this.bank = Math.max(0, cents(this.bank - n)); this.note(what, -n, 'card'); this.save(); return 'card'; }
+  /** straight into the bank, from somebody else */
+  deposit(n, what) { n = cents(n); if (!(n > 0)) return; this.bank = cents(this.bank + n); this.note(what, n, 'card'); this.save(); }
   /** taken from you, wherever you keep it */
   seize(n, what) { const c = Math.min(this.cash, n), b = Math.min(this.bank, cents(n - c)); if (c > 0) this.add(-c, true, what); if (b > 0) { this.bank = cents(this.bank - b); this.note(what, -b, 'card'); this.save(); } }
   /** from your pocket into the bank (n > 0) or back */

@@ -21,7 +21,7 @@ export class Item {
   handMatrix(h, side, out) { return out.copy(this.root.matrixWorld).multiply(this.partShift(h, HM)).multiply(h.m[side]); }
   grab(hand, h) { this.unpark(); if (!this.held && this.body) this.game.physics.take(this.body); this.holds[hand.side] = h; this.idle = 0; this.shadow(true); this.onGrab?.(hand, h); }
   letGo(hand) {
-    const h = this.holds[hand.side]; delete this.holds[hand.side]; this.onLetGo?.(hand, h); if (!this.held && !this.parked && !this.gone) { this.game.online?.threw(this, hand.input.velocity(V), hand.input.spin(W)); this.drop(hand.input.velocity(V), hand.input.spin(W)); }
+    const h = this.holds[hand.side]; delete this.holds[hand.side]; this.onLetGo?.(hand, h); if (!this.held && !this.parked && !this.gone) { this.mine = true; /* the others may see where it ends up */ if (this.game.online?.give.letGo(this, hand.side)) return; this.game.online?.threw(this, hand.input.velocity(V), hand.input.spin(W)); this.drop(hand.input.velocity(V), hand.input.spin(W)); }
   }
   drop(v, w) { if (this.game.car?.keep(this) || this.game.locker?.keep(this)) return; this.loosen(); if (!this.body) return; this.game.physics.put(this.body, v, w); this.shadow(true); }
   loosen() { if (this.root.parent !== this.game.scene) this.game.scene.attach(this.root); }

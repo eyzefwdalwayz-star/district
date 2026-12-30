@@ -12,7 +12,7 @@ export async function rig({ W = 900, H = 900, stub = true, fast = false, query =
   await p.addInitScript('window.testing=true'); /* tests stay out of the real city */ if (fast || process.env.FAST) await p.addInitScript({ content: FAST });
   p.setDefaultTimeout(8000); await p.goto(u + '/index.html' + query); await p.waitForFunction(() => window.game?.ready || !document.getElementById('error').hidden, null, { timeout: 60000, polling: 100 }).catch(() => {}); if (errs.length) console.log(errs.splice(0).join('\n'));
   await p.addScriptTag({ type: 'module', content: LIB }); await p.waitForFunction(() => window.T, null, { polling: 50 }); if (stub) await p.evaluate(() => T.manual()); await p.evaluate(() => document.getElementById('enter').click()); await p.waitForTimeout(400);
-  if (process.env.FAST) await p.evaluate(() => { game.renderer.render = () => {}; }); // FAST=1: nothing is drawn, for tests without pictures
+  if (process.env.FAST) await p.evaluate(() => { game.draw_ ??= game.renderer.render; game.renderer.render = () => {}; }); // FAST=1: nothing is drawn, for tests without pictures
   return { p, errs, run: (f, a) => p.evaluate(f, a), shot: f => p.screenshot({ path: f, type: 'jpeg', quality: 88 }), close: async () => { if (errs.length) console.log('errors:\n' + errs.join('\n')); await b.close(); s.close(); } };
 }
 // In the page. T.step(seconds) advances the game by exact frames, so tests don't depend on how fast this computer draws.

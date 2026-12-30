@@ -2,7 +2,7 @@
 // In a room everybody is equal: whoever opened it can leave, and the rest play on.
 import { fresh } from '../core/fresh.js';
 
-const APP = 'c6308e8a-2f29-469f-a2f2-711522db3c84', VERSION = 'district-1', PUBLIC = 'lake-city-', PRIVATE = 'district-', EV = 7;
+const APP = 'c6308e8a-2f29-469f-a2f2-711522db3c84', VERSION = 'district-2', PUBLIC = 'lake-city-', PRIVATE = 'district-', EV = 7;
 export const MOST = 8;
 /** three meeting points, so that people who search at the same time find each other. The first figure of a code says which one its room is on */
 const REGIONS = ['us', 'eu', 'asia'];

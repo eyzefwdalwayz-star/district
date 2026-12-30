@@ -4,10 +4,12 @@ import { Figure } from '../../people/figure.js';
 import { W, circle, cut, lines, back, wrap } from './kit.js';
 import { MOST } from '../../net/link.js';
 import { LOOKS } from '../../net/online.js';
+import { GOODS } from '../../shop/goods.js';
+import { LOT, TOP } from '../../net/give.js';
 export { LOOKS };
 
 const ROUND = '"Nunito", "Quicksand", ui-rounded, system-ui, "Segoe UI", sans-serif', INK = '#2a1746', HOT = '#ff5470', LILA = '#7a3cf0', MINT = '#12b886', PAPER = '#fff7f2', DIM = '#8d7ba6';
-export const ink = ph => ph.link?.page === 'main' || !ph.link ? '#fff' : INK;
+export const ink = ph => ph.game.online.give.trade ? INK : !ph.link || /main|one/.test(ph.link.page) ? '#fff' : INK;
 /** a picture of a face, made once: the real figure, from the front */
 const faces = {};
 export function portrait(g, look) {
@@ -24,7 +26,7 @@ function sky(q, h) { const x = q.x, g = x.createLinearGradient(0, 0, W, h); g.ad
 export function icon(q) { const x = q.x, g = x.createLinearGradient(0, 0, 76, 76); g.addColorStop(0, '#ff7a5c'); g.addColorStop(1, LILA); q.rect(0, 0, 76, 76, 0, g); for (const [X, c] of [[25, '#fff'], [51, '#ffd9ec']]) { circle(q, X, 28, 9.5, c); x.beginPath(); x.moveTo(X - 14, 58); x.quadraticCurveTo(X - 14, 41, X, 41); x.quadraticCurveTo(X + 14, 41, X + 14, 58); x.fillStyle = c; x.fill(); } }
 
 export function draw(ph, q) {
-  const g = ph.game, o = g.online, H = q.H, L = ph.link ??= { page: 'main', code: '', name: '', off: 0 }; if (L.page === 'code') return digits(ph, q, L); if (L.page === 'name') return letters(ph, q, L); const x = q.x, on = o.state === 'on', wait = o.state === 'joining'; sky(q, on ? 214 : 276);
+  const g = ph.game, o = g.online, H = q.H, L = ph.link ??= { page: 'main', code: '', name: '', off: 0 }; if (L.page === 'code') return digits(ph, q, L); if (L.page === 'name') return letters(ph, q, L); if (o.give.trade) return trade(ph, q, L, o.give); if (L.page === 'one') { const p = o.players.get(L.who); if (p?.who) return one(ph, q, L, p); L.page = 'main'; } const x = q.x, on = o.state === 'on', wait = o.state === 'joining'; sky(q, on ? 214 : 276);
   q.text('linkup', 20, 72, 40, '#fff', 'left', 900, ROUND); if (!on) {
     // you, on a sticker
     sticker(q, g, o.look, W / 2, 166, 62); for (const s of [-1, 1]) { const X = W / 2 + s * 104, hot = q.btn('look' + s, X - 34, 130, 68, 72, () => o.dress(s)); circle(q, X, 166, 25, hot ? '#fff' : 'rgba(255,255,255,.28)'); lines(q, [[X - s * 5, 155], [X + s * 6, 166], [X - s * 5, 177]], hot ? HOT : '#fff', 5); }
@@ -38,7 +40,7 @@ export function draw(ph, q) {
   const P = [...o.players.values()].filter(p => p.who); q.text(o.code ? 'Private room' : 'Lake City', 22, 112, 19, 'rgba(255,255,255,.85)', 'left', 700, ROUND); q.text(o.code || `${P.length + 1} ${P.length ? 'people' : 'person'} here`, 20, 146, o.code ? 46 : 31, '#fff', 'left', 900, ROUND, 210); sticker(q, g, o.look, 296, 128, 42);
   const m = o.voice.on, busy = L.asking, hot = q.btn('mic', 18, 196, W - 36, 62, async () => { if (L.asking) return; L.asking = true; L.say = ''; L.say = await o.voice.toggle(); L.asking = false; ph.screen.dirty = true; }); x.save(); x.shadowColor = 'rgba(42,23,70,.3)'; x.shadowBlur = 12; x.shadowOffsetY = 4; q.rect(18, 196, W - 36, 62, 31, m ? MINT : hot ? '#fff' : '#fffdfb'); x.restore(); mic(q, 52, 228, .95, m ? '#fff' : HOT, !m); q.text(busy ? 'Asking the browser' : m ? 'People near you hear you' : 'Turn on your microphone', 80, 228, 19, m ? '#fff' : INK, 'left', 800, ROUND, 240);
   if (L.say) q.text(L.say, W / 2, 276, 16, '#d32f4b', 'center', 700, ROUND, 320); const top = 292, row = 70; if (!P.length) { q.text('Nobody else yet', W / 2, 372, 26, INK, 'center', 800, ROUND); wrap(q, o.code ? 'Tell a friend the code. They type it in under “I have a code”.' : 'Everybody who starts the game comes into this city, so somebody can turn up any time.', 18, 280, 600).forEach((l, i) => q.text(l, W / 2, 406 + i * 24, 18, DIM, 'center', 600, ROUND)); }
-  const most = 4, pages = Math.ceil(P.length / most); if (L.off >= pages) L.off = 0; P.slice(L.off * most, L.off * most + most).forEach((p, i) => { const y = top + i * row, d = Math.round(p.who.fig.at.distanceTo(g.body.head)); q.rect(14, y, W - 28, row - 8, 22, '#fff'); x.globalAlpha = p.hid ? .4 : 1; sticker(q, g, p.who.tone, 46, y + 31, 25, p.who.loud > .02 ? MINT : '#f0e4fb'); q.text(cut(q, p.name, 21, 150, 800), 80, y + 22, 21, INK, 'left', 800, ROUND, 150); q.text(p.hid ? 'Hidden' : d > 900 ? 'On the way' : `${d} m away`, 80, y + 45, 16, DIM, 'left', 600, ROUND); x.globalAlpha = 1;
+  const most = 4, pages = Math.ceil(P.length / most); if (L.off >= pages) L.off = 0; P.slice(L.off * most, L.off * most + most).forEach((p, i) => { const y = top + i * row, d = Math.round(p.who.fig.at.distanceTo(g.body.head)); const pick = q.btn('p' + p.id, 14, y, 212, row - 8, () => { L.page = 'one'; L.who = p.id; }); q.rect(14, y, W - 28, row - 8, 22, pick ? '#f4ecfd' : '#fff'); x.globalAlpha = p.hid ? .4 : 1; sticker(q, g, p.who.tone, 46, y + 31, 25, p.who.loud > .02 ? MINT : '#f0e4fb'); q.text(cut(q, p.name, 21, 150, 800), 80, y + 22, 21, INK, 'left', 800, ROUND, 150); q.text(p.hid ? 'Hidden' : d > 900 ? 'On the way' : `${d} m away`, 80, y + 45, 16, DIM, 'left', 600, ROUND); x.globalAlpha = 1;
     const h1 = q.btn('m' + p.id, 230, y + 4, 52, 54, () => o.mute(p.id)), h2 = q.btn('h' + p.id, 286, y + 4, 52, 54, () => o.hide(p.id)); circle(q, 256, y + 31, 22, h1 ? '#e6d6fb' : '#f4ecfd'); mic(q, 256, y + 31, .72, p.mute ? HOT : LILA, p.mute); circle(q, 312, y + 31, 22, h2 ? '#e6d6fb' : '#f4ecfd'); eye(q, 312, y + 31, .8, p.hid ? HOT : LILA, p.hid); });
   if (pages > 1) pill(q, 'more', 120, top + most * row + 2, 120, 36, `${L.off + 1} of ${pages}`, '#e9dcf5', () => { L.off = (L.off + 1) % pages; }, INK, 17); if (o.code) return pill(q, 'leave', 24, H - 118, W - 48, 56, 'Back to the city', INK, () => o.leave());
   pill(q, 'new', 18, H - 128, 158, 46, 'Private room', LILA, () => o.join('new'), '#fff', 19); pill(q, 'code', 184, H - 128, 158, 46, 'I have a code', '#efe5fd', () => { L.page = 'code'; L.code = ''; }, LILA, 19); pill(q, 'leave', 90, H - 74, 180, 40, 'Play alone', '#e9dcf5', () => o.leave(), INK, 17);
@@ -54,3 +56,30 @@ function letters(ph, q, L) {
   [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890'].forEach((c, i) => { const X = 14 + i % 6 * 56, Y = 204 + (i / 6 | 0) * 56, hot = q.btn('k' + c, X, Y, 52, 52, add(c)); q.rect(X, Y, 52, 52, 15, hot ? '#e6d6fb' : '#fff'); q.text(c, X + 26, Y + 28, 25, INK, 'center', 800, ROUND); });
   pill(q, 'space', 14, 546, 204, 48, 'space', '#efe5fd', () => { if (L.name && L.name.length < 12) L.name += ' '; }, LILA, 20); pill(q, 'del', 228, 546, 116, 48, '⌫', '#ffe3e6', () => { L.name = L.name.slice(0, -1); }, HOT, 25); const ok = L.name.trim().length > 1; pill(q, 'done', 26, 608, W - 52, 60, 'Done', ok ? HOT : '#e3d8ea', ok ? () => { ph.game.online.rename(L.name); L.page = 'main'; } : null, '#fff', 26);
 }
+
+/** one of them: what you can do together */
+function one(ph, q, L, p) {
+  const g = ph.game, o = g.online, x = q.x, d = p.who.fig.at.distanceTo(g.body.head), near = d < 12; sky(q, 262); back(q, '#fff', () => { L.page = 'main'; }); sticker(q, g, p.who.tone, W / 2, 142, 62); q.text(p.name, W / 2, 292, 31, INK, 'center', 900, ROUND, 300); q.text(p.hid ? 'Hidden' : d > 900 ? 'On the way' : `${Math.round(d)} m away`, W / 2, 324, 19, DIM, 'center', 600, ROUND);
+  pill(q, 'trade', 24, 356, W - 48, 70, 'Trade', near && !p.hid ? HOT : '#e3d8ea', near && !p.hid ? () => o.give.begin(p) : null, '#fff', 27); pill(q, 'cash', 24, 438, W - 48, 60, 'Send money', '#efe5fd', () => { ph.go('money'); ph.bank.to = p.who; ph.bank.go('give'); }, LILA, 23);
+  [['mute', p.mute ? 'Unmute' : 'Mute', () => o.mute(p.id), 24], ['hide', p.hid ? 'Show' : 'Hide', () => o.hide(p.id), 184]].forEach(([id, s, f, X]) => pill(q, id, X, 510, 152, 52, s, '#f4ecfd', f, INK, 20));
+  wrap(q, near ? 'You can also just hold something out. They take hold of it, and you let go.' : 'Walk up to them to trade.', 17, 290, 600).forEach((l, i) => q.text(l, W / 2, 598 + i * 23, 17, DIM, 'center', 600, ROUND));
+}
+const money = n => '$' + n.toLocaleString('en-US');
+/** two sides of a table. Whatever changes, both have to say yes again */
+function trade(ph, q, L, G) {
+  const g = ph.game, t = G.trade, x = q.x, bag = g.shops.bag; x.fillStyle = PAPER; x.fillRect(0, 0, W, q.H); if (t.end || !t.live) {
+    sticker(q, g, t.look, W / 2, 210, 66); q.text(t.name, W / 2, 316, 28, INK, 'center', 900, ROUND, 300); wrap(q, t.end || 'Waiting for an answer', 23, 290, 700).forEach((l, i) => q.text(l, W / 2, 372 + i * 30, 23, t.end === 'Done' ? MINT : DIM, 'center', 800, ROUND)); pill(q, 'close', 60, 560, 240, 60, t.end ? 'OK' : 'Cancel', t.end ? HOT : '#e9dcf5', () => { L.page = 'main'; G.close('', !!t.end); }, t.end ? '#fff' : INK, 24); return;
+  }
+  const most = Math.min(TOP, Math.floor(g.wallet.cash)), busy = t.gave; back(q, HOT, () => { G.close(); L.page = 'main'; }); q.text('Trade', 58, 74, 28, INK, 'left', 900, ROUND); sticker(q, g, t.look, W - 40, 74, 22, t.hok ? MINT : '#f0e4fb');
+  // theirs
+  q.rect(14, 108, W - 28, 142, 22, t.hok ? '#e2f7ee' : '#fff'); q.text(`${t.name} gives`, 30, 130, 18, DIM, 'left', 800, ROUND, 190); q.text(money(t.his.c), W - 30, 131, 25, t.his.c ? INK : '#c9bbd8', 'right', 900, ROUND, 120); list(q, t.his.i, 152, 'Nothing else yet');
+  // yours
+  q.rect(14, 258, W - 28, 176, 22, t.ok ? '#e2f7ee' : '#fff'); q.text('You give', 30, 280, 18, DIM, 'left', 800, ROUND); q.text(money(t.mine.c), W - 30, 281, 25, t.mine.c ? INK : '#c9bbd8', 'right', 900, ROUND, 120); [['0', 0], ['+10', 10], ['+50', 50], ['+500', 500]].forEach(([s, n], i) => { const X = 26 + i * 78, hot = q.btn('c' + i, X, 294, 74, 42, () => G.change(m => { m.c = n ? Math.min(most, m.c + n) : 0; })); q.rect(X + 2, 298, 70, 34, 17, hot ? '#dccbf8' : '#efe5fd'); q.text(s, X + 37, 316, 18, LILA, 'center', 800, ROUND); });
+  list(q, t.mine.i, 340, 'Tap things from your bag', i => G.change(m => m.i.splice(i, 1)));
+  // the bag
+  const S = bag.list.filter(s => !s.hot).map(s => [s, s.n - t.mine.i.filter(i => i === s.id).length]).filter((e, i, a) => e[1] > 0 && a.findIndex(o => o[0].id === e[0].id) === i), per = 6, pages = Math.max(1, Math.ceil(S.length / per)); L.bagP = (L.bagP ?? 0) % pages; q.text('Your bag', 24, 454, 17, DIM, 'left', 800, ROUND); if (pages > 1) { const hot = q.btn('bagp', 226, 436, 120, 40, () => { L.bagP = (L.bagP + 1) % pages; }); q.text(`${L.bagP + 1} of ${pages}  ›`, W - 26, 455, 18, hot ? HOT : LILA, 'right', 800, ROUND); } if (!S.length) q.text('Your bag is empty', W / 2, 520, 19, DIM, 'center', 600, ROUND);
+  S.slice(L.bagP * per, L.bagP * per + per).forEach(([s, n], i) => { const X = 14 + i % 2 * 168, Y = 472 + (i >> 1) * 44, hot = q.btn('b' + i, X, Y, 164, 42, () => G.change(m => { if (m.i.length < LOT) m.i.push(s.id); })); q.rect(X, Y + 1, 164, 38, 13, hot ? '#e6d6fb' : '#fff'); q.text(cut(q, GOODS[s.id].name, 16, 116, 700), X + 12, Y + 21, 16, INK, 'left', 700, ROUND, 118); q.text('×' + n, X + 153, Y + 21, 15, DIM, 'right', 700, ROUND); });
+  const any = t.mine.c || t.mine.i.length || t.his.c || t.his.i.length; pill(q, 'agree', 14, 614, W - 28, 56, busy ? 'One moment' : t.ok ? `Waiting for ${t.name}` : t.hok ? 'Agree and trade' : 'Agree', t.ok || !any ? '#e3d8ea' : MINT, any && !t.ok ? () => G.agree() : null, t.ok || !any ? DIM : '#fff', 22);
+}
+/** up to six things, two in a row */
+function list(q, L, y, none, f) { if (!L.length) return q.text(none, W / 2, y + 44, 17, '#b7a8cb', 'center', 600, ROUND); L.forEach((id, i) => { const X = 26 + i % 2 * 156, Y = y + (i >> 1) * 31, hot = f && q.btn('l' + i, X, Y, 152, 31, () => f(i)); q.rect(X, Y + 1, 150, 28, 10, hot ? '#ffd9df' : '#f4ecfd'); q.text(cut(q, GOODS[id].name, 15, 112, 700), X + 10, Y + 16, 15, INK, 'left', 700, ROUND, f ? 116 : 132); if (f) q.text('×', X + 140, Y + 15, 18, HOT, 'center', 800, ROUND); }); }

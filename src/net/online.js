@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Other } from './other.js';
 import { Voice } from './voice.js';
+import { Give } from './give.js';
 import { line, MOST } from './link.js';
 import { WEAPONS } from '../weapons/defs.js';
 import { clamp } from '../core/spring.js';
@@ -19,7 +20,7 @@ const HARM = { shot: { head: 108, chest: 39, belly: 36, pelvis: 34, arm: 17, han
 export class Online {
   constructor(game) {
     /* the city is shared from the first step: you only play alone if you ask for it (or in the test hall) */ this.alone = !!window.testing || new URLSearchParams(location.search).get('room') === 'hall'; this.next = 0; this.auto = false; this.early = 0;
-    this.game = game; this.players = new Map(); this.pool = []; this.slot = 0; this.voice = new Voice(this); this.line = line({ state: (s, why) => this.changed(s, why), came: id => this.hello(id), left: id => this.gone(id), got: (id, m) => this.got(id, m) }); this.why = ''; this.t = 0; this.slow = 0; this.shots = []; this.hits = new Map(); this.safe = 0; this.cars = game.garage.list.slice(); this.drove = new Set(); this.loans = new Map(); this.toss = []; this.smokes = [];
+    this.game = game; this.players = new Map(); this.pool = []; this.slot = 0; this.voice = new Voice(this); this.line = line({ state: (s, why) => this.changed(s, why), came: id => this.hello(id), left: id => this.gone(id), got: (id, m) => this.got(id, m) }); this.why = ''; this.t = 0; this.slow = 0; this.shots = []; this.hits = new Map(); this.safe = 0; this.cars = game.garage.list.slice(); this.drove = new Set(); this.loans = new Map(); this.toss = []; this.smokes = []; this.give = new Give(this);
     let me = {}; try { me = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { /* a private window has no storage */ } this.name = me.name ? tidy(me.name) : `${FIRST[Math.random() * FIRST.length | 0]} ${10 + Math.random() * 90 | 0}`; this.look = LOOKS.includes(me.look) ? me.look : LOOKS[Math.random() * LOOKS.length | 0]; this.keep();
   }
   get on() { return this.line.state === 'on'; }
@@ -40,29 +41,29 @@ export class Online {
   }
   redraw() { const p = this.game.phone; if (p) p.screen.dirty = true; }
   changed(s, why) {
-    this.why = why; const g = this.game; if (s === 'on') { this.auto = false; this.early = 12; this.safe = g.time + 8; g.hud.note(this.code ? `Online. Room code ${this.code}` : 'You are online'); g.sound.play('phone-in', g.body.head, .5, 1.2); } else { for (const id of [...this.players.keys()]) this.gone(id, true); if (s === 'off') { this.voice.clear(); if (why && !this.auto) g.hud.note(why); this.next = why ? 30 : 0; } else for (const id of [...this.voice.peers.keys()]) this.voice.drop(id); } this.redraw();
+    this.why = why; const g = this.game; if (s === 'on') { this.auto = false; this.early = 12; this.safe = g.time + 8; g.hud.note(this.code ? `Online. Room code ${this.code}` : 'You are online'); g.sound.play('phone-in', g.body.head, .5, 1.2); } else { for (const id of [...this.players.keys()]) this.gone(id, true); if (s === 'off') { this.voice.clear(); if (why && !this.auto) g.hud.note(why); this.next = why ? 30 : 0; } else for (const id of [...this.voice.peers.keys()]) this.voice.drop(id); this.give.end(); } this.redraw();
   }
   send(m, to) { this.line.send(m, to); }
   // ---------- who is here
   hi(to) { if (this.on) this.send(['hi', { n: this.name, l: this.look }], to); }
   /** somebody came in: say who you are, and which cars you left where */
-  hello(id) { this.hi(id); const L = [...this.drove].map(i => [i, this.byId(i)?.move]).filter(([i, m]) => m && !this.byId(i).net).map(([i, m]) => [i, r3(m.x), r3(m.z), r3(m.yaw)]); if (L.length) this.send(['c', L], id); }
+  hello(id) { this.hi(id); const L = [...this.drove].map(i => [i, this.byId(i)?.move]).filter(([i, m]) => m && !this.byId(i).net).map(([i, m]) => [i, r3(m.x), r3(m.z), r3(m.yaw)]); if (L.length) this.send(['c', L], id); this.give.hello(id); }
   /** their body: one that is already there, if somebody with that face left before */
   body(look) { const i = this.pool.findIndex(o => o.tone === look); if (i >= 0) return this.pool.splice(i, 1)[0]; const P = this.game.people; return new Other(P, P.looks[look], P.list.length + this.slot++, look); }
   known(id, m) {
-    const name = tidy(m?.n), look = LOOKS.includes(m?.l) ? m.l : 0, P = this.game.people; let p = this.players.get(id); if (!p && this.players.size >= MOST - 1) return; const fresh = !p; if (!p) this.players.set(id, p = { id, name, who: null, last: performance.now(), n: 0 }); const b = p.who?.buf ?? []; if (!p.who || p.who.tone !== look) { if (p.who) this.off(p); p.who = this.body(look); p.who.come(id, name); p.who.buf = b; p.who.skew = p.skew ?? null; P.others.push(p.who); }
+    const name = tidy(m?.n), look = LOOKS.includes(m?.l) ? m.l : 0, P = this.game.people; let p = this.players.get(id); if (!p && this.players.size >= MOST - 1) return; const fresh = !p; if (!p) this.players.set(id, p = { id, name, who: null, last: performance.now(), n: 0 }); const b = p.who?.buf ?? []; if (!p.who || p.who.tone !== look) { if (p.who) this.off(p); p.who = this.body(look); p.who.come(id, name); p.who.buf = b; P.others.push(p.who); }
     if (p.name !== name || fresh) { p.name = name; p.who.name = name; p.who.write(name); } if (p.hid) p.who.hid = true; P.count(); if (fresh) { this.game.hud.note(`${name} is here`); this.voice.meet(id); } this.redraw();
   }
   off(p) { const P = this.game.people, i = P.others.indexOf(p.who); if (i >= 0) P.others.splice(i, 1); p.who.go(); this.pool.push(p.who); p.who = null; }
-  gone(id, quiet) { const p = this.players.get(id); this.voice.drop(id); if (!p) return; this.players.delete(id); if (p.who) this.off(p); this.game.people.count(); if (!quiet) this.game.hud.note(`${p.name} left`); this.redraw(); }
+  gone(id, quiet) { const p = this.players.get(id); this.voice.drop(id); if (!p) return; this.players.delete(id); this.give.gone(id); if (p.who) this.off(p); this.game.people.count(); if (!quiet) this.game.hud.note(`${p.name} left`); this.redraw(); }
   /** out of your sight and hearing, and they can't touch you */
   hide(id) { const p = this.players.get(id); if (!p) return; p.hid = !p.hid; p.who.hid = p.hid; p.who.mute = p.hid || p.mute; this.game.people.count(); this.redraw(); }
   mute(id) { const p = this.players.get(id); if (!p) return; p.mute = !p.mute; p.who.mute = p.mute || p.hid; this.redraw(); }
   // ---------- what comes in
   got(id, m, direct) {
     const k = m[0]; if (k === 'hi') return this.known(id, m[1]); const p = this.players.get(id); if (k === 'r') return void this.voice.signal(id, m[1]); if (!p?.who) return; const now = performance.now(); p.last = now;
-    if (k === 's') { const [, t, s] = m; if (!num(t) || !good(s)) return; p.who.heard(t, s, now); p.skew = p.who.skew; return; } if (p.hid || direct) return; if (now - (p.sec ?? 0) > 1000) { p.sec = now; p.n = 0; } if (++p.n > 60) return; /* nobody can flood you */
-    if (k === 'x') this.fired(p, m[1]); else if (k === 'h') this.struck(p, m[1]); else if (k === 'b') this.burst(p, m); else if (k === 'c') this.parked(m[1]); else if (k === 't') this.thrown(m); else if (k === 'k') { this.game.hud.note(`You knocked out ${p.name}`); }
+    if (k === 's') { const [, t, s] = m; if (!num(t) || !good(s)) return; p.who.heard(t, s, now); return; } if (direct || p.hid && !(k === 'g' && /^(got|back|no|off|up)$/.test(m[1]))) return; if (now - (p.sec ?? 0) > 1000) { p.sec = now; p.n = 0; } if (++p.n > 60) return; /* nobody can flood you */
+    if (k === 'x') this.fired(p, m[1]); else if (k === 'h') this.struck(p, m[1]); else if (k === 'b') this.burst(p, m); else if (k === 'c') this.parked(m[1]); else if (k === 't') this.thrown(m); else if (k === 'g') this.give.got(p, m); else if (k === 'k') { this.game.hud.note(`You knocked out ${p.name}`); }
   }
   /** they fired: the flash, the bang, and what the bullets hit. Bodies are left out: whoever is hit hears about it from them */
   fired(p, L) {
@@ -76,7 +77,7 @@ export class Online {
     const g = this.game, H = g.health; if (!Array.isArray(L) || H.down || g.time < this.safe) return; const at = p.who.fig.wp[2], d = at.distanceTo(g.body.head); let n = 0, kind = ''; for (const x of L.slice(0, 40)) { const [k, z, pow, dir] = x ?? [], T = HARM[k]; if (!T || !num(pow) || !all(dir, 3) || d > FAR[k]) continue; n += (T[z] ?? T.x ?? 10) * clamp(pow, 0, k === 'shot' ? 1.6 : 1.25); kind = k; D.fromArray(dir); } if (!n) return;
     p.hurt = Math.max(0, (p.hurt ?? 0) - (g.time - (p.hurtT ?? 0)) * 240); p.hurtT = g.time; n = Math.min(n, 150); if ((p.hurt += n) > 520) return; const was = H.hp; H.hurt(n, V.copy(at).clone(), kind === 'shot' ? 'shot' : 'punch', true); if (kind !== 'shot') g.sound.play(kind === 'cut' ? 'stab' : n > 14 ? 'smack-body' : 'punch-body', W.copy(g.body.head).addScaledVector(D, -.1), .9, 1, 1.4); if (was > 0 && H.down) { this.send(['k'], p.id); this.told = `${p.name} knocked you out`; }
   }
-  hurt(who, kind, z, k, dir) { if (this.game.time < this.safe) this.safe = 0; const id = who.id; if (!this.hits.has(id)) this.hits.set(id, []); const L = this.hits.get(id); if (L.length < 40) L.push([kind, z, r3(k), [r3(dir.x), r3(dir.y), r3(dir.z)]]); }
+  hurt(who, kind, z, k, dir) { if (kind === 'punch' && z === 'hand') return; /* fist on fist hurts nobody */ if (this.game.time < this.safe) this.safe = 0; const id = who.id; if (!this.hits.has(id)) this.hits.set(id, []); const L = this.hits.get(id); if (L.length < 40) L.push([kind, z, r3(k), [r3(dir.x), r3(dir.y), r3(dir.z)]]); }
   /** one of your weapons went off. Called by the weapon, after its bullets */
   shot(w, mz, quat, quiet, burst, dirs) { if (!this.on || !this.players.size) return; this.shots.push([w.id, quiet ? 1 : 0, burst ? 1 : 0, mz.toArray().map(r3), quat.toArray().map(r3), dirs.map(d => d.toArray().map(r3))]); }
   /** something went up: a grenade, a bottle of fuel, a smoke can */
@@ -96,8 +97,8 @@ export class Online {
   byId(i) { return i < 100 ? this.cars[i] : (i < 200 ? this.game.traffic.cars[i - 100] : this.game.law.cars[i - 200])?.car; }
   /** the car somebody says they drive, made ready for them; nothing if you are in it yourself */
   car(i, who) {
-    const c = this.byId(i); if (!c) return null; if (c.net === who) return c; if (c.net) return null; if (c.yours || c.seat.job) { if (who.id < this.line.me && c.seated) c.seat.leave(-1); return null; }
-    if (i >= 100) { const o = c.pilot; if (o.duty) o.hide(); o.loan = true; this.loans.set(c, 0); if (!this.game.garage.list.includes(c)) this.game.garage.list.push(c); c.root.visible = c.blob.visible = true; } for (const p of [...c.crew]) if (p && p !== who) { p.aboard.reset(); p.state = 'up'; p.vanish(); } if (c.pilot?.dead) c.pilot.dead = 0; c.net = who; this.drove.delete(i); return c;
+    const c = this.byId(i); if (!c) return null; if (c.net === who) return c; if (c.net) return null; if (c.yours && !c.seat.side || c.seat.job && !c.seat.side) { if (who.id < this.line.me && c.seated) c.seat.leave(-1); return null; }
+    if (i >= 100) { const o = c.pilot; if (o.duty) o.hide(); o.loan = true; this.loans.set(c, 0); if (!this.game.garage.list.includes(c)) this.game.garage.list.push(c); c.root.visible = c.blob.visible = true; } for (const p of [...c.crew]) if (p && p !== who && !p.net) { p.aboard.reset(); p.state = 'up'; p.vanish(); } if (c.pilot?.dead) c.pilot.dead = 0; c.net = who; this.drove.delete(i); return c;
   }
   freed(c, who) { if (c.net === who) { c.net = null; c.move.u = 0; c.settle = .5; if (this.loans.has(c)) this.loans.set(c, .01); } }
   /** a car somebody else drives goes where they are with it */
@@ -109,18 +110,18 @@ export class Online {
   // ---------- a frame
   update(dt, real) {
     if (this.told && !this.game.health.down) { this.game.hud.note(this.told); this.told = ''; } /* you read it when you are awake again */
-    if (this.toss.length || this.smokes.length) this.fly(dt); if (this.loans.size) this.garage(dt); this.drift(real); if (!this.on) return; this.aside(real); if (this.game.health.down) { this.early = 12; this.safe = this.game.time + 5; } const g = this.game, now = performance.now(); this.voice.update();
+    if (this.toss.length || this.smokes.length) this.fly(dt); if (this.loans.size) this.garage(dt); this.drift(real); if (!this.on) return; this.aside(real); if (this.game.health.down) { this.early = 12; this.safe = this.game.time + 5; } const g = this.game, now = performance.now(); this.voice.update(); this.give.update(real);
     for (const [id, L] of this.hits) this.send(['h', L], id); this.hits.clear(); if (this.shots.length) { this.send(['x', this.shots]); this.shots = []; }
-    const me = g.garage.list.find(c => c.seated); if (me) { const i = this.number(me); if (i >= 0 && i < 100) this.drove.add(i); if (me !== this.sat) this.sat = me; } else if (this.sat) { const i = this.number(this.sat), m = this.sat.move; if (Math.abs(m.u) < .1) { this.sat = null; if (i >= 0 && i < 100) this.send(['c', [[i, r3(m.x), r3(m.z), r3(m.yaw)]]]); } }
+    const at = g.garage.list.find(c => c.seated), me = at?.steers ? at : null; if (me) { const i = this.number(me); if (i >= 0 && i < 100) this.drove.add(i); if (me !== this.sat) this.sat = me; } else if (this.sat) { const i = this.number(this.sat), m = this.sat.move; if (Math.abs(m.u) < .1) { this.sat = null; if (i >= 0 && i < 100) this.send(['c', [[i, r3(m.x), r3(m.z), r3(m.yaw)]]]); } }
     // nobody hears twenty times a second what a slower line can't carry
-    const n = this.players.size; if (!n) return; this.t -= real; this.slow -= real; if (this.t > 0) return; this.t = .05; const s = JSON.stringify(['s', Math.round(now), this.mine(me)]); const left = this.voice.fast(s, [...this.players.keys()]); if (left.length && this.slow <= 0) { this.slow = n < 4 ? .066 : n < 6 ? .1 : .15; const m = JSON.parse(s); if (left.length === n) this.send(m); else for (const id of left) this.send(m, id); }
+    const n = this.players.size; if (!n) return; this.t -= real; this.slow -= real; if (this.t > 0) return; this.t = .05; const s = JSON.stringify(['s', Math.round(now), this.mine(at)]); const left = this.voice.fast(s, [...this.players.keys()]); if (left.length && this.slow <= 0) { this.slow = n < 4 ? .066 : n < 6 ? .1 : .15; const m = JSON.parse(s); if (left.length === n) this.send(m); else for (const id of left) this.send(m, id); }
     for (const p of [...this.players.values()]) { if (now - p.last > 25000) this.gone(p.id); }
   }
   /** everything about you, in one short list */
   mine(car) {
     const g = this.game, b = g.body, H = b.head; g.headM.decompose(V, Q, S); const out = [r3(H.x), r3(H.y), r3(H.z), r3(Q.x), r3(Q.y), r3(Q.z), r3(Q.w), r3(g.rig.position.y), r3(b.yaw)];
     for (const s of ['left', 'right']) { const h = g.hands[s]; if (!h.input.on) { out.push(0); continue; } h.model.root.matrixWorld.decompose(W, Q2, S); W.sub(H); const i = h.held, two = i && !i.car && i.hand?.('main') !== h && i.hand?.('main'); let id = 0, on = 0; if (i) { id = i.car || two || typeof i.id !== 'string' ? 1 : i.id; if (i.kind === 'weapon' && id !== 1) for (const k in i.on) { on ||= {}; on[k] = i.on[k].kind; } } out.push([r3(W.x), r3(W.y), r3(W.z), r3(Q2.x), r3(Q2.y), r3(Q2.z), r3(Q2.w), i ? 0 : Math.round(h.input.grip.v * 10) / 10, id, on]); }
-    out.push(g.health.down ? 1 : 0, r3(g.avatar.tall ?? 1.65)); const m = car?.move, i = car ? this.number(car) : -1; out.push(i >= 0 ? [i, r3(m.x), r3(m.y), r3(m.z), r3(m.yaw), r3(m.pitch), r3(m.roll), r3(m.u), r3(m.turn ?? 0), Math.round(m.rpm ?? 0), m.gear ?? 0, r3(car.steer ?? 0)] : 0); return out;
+    out.push(g.health.down ? 1 : 0, r3(g.avatar.tall ?? 1.65)); const m = car?.move, i = car ? this.number(car) : -1; out.push(i >= 0 ? [i, r3(m.x), r3(m.y), r3(m.z), r3(m.yaw), r3(m.pitch), r3(m.roll), r3(m.u), r3(m.turn ?? 0), Math.round(m.rpm ?? 0), m.gear ?? 0, r3(car.steer ?? 0), car.seat.side] : 0); return out;
   }
 }
 const all = (a, n) => Array.isArray(a) && a.length >= n && a.slice(0, n).every(num);

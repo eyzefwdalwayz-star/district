@@ -4,10 +4,10 @@ import { ease } from '../core/spring.js';
 
 const V = new THREE.Vector3(), W = new THREE.Vector3(), M = new THREE.Matrix4(), N = new THREE.Matrix4(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
 export class Seat {
-  constructor(car) { this.car = car; this.game = car.game; this.in = false; this.rel = new THREE.Matrix4(); this.job = null; this.off = 0; const m = this.lid = new THREE.Mesh(new THREE.SphereGeometry(.4, 12, 8), new THREE.MeshBasicMaterial({ color: '#000', side: THREE.BackSide, transparent: true, opacity: 0, depthTest: false, depthWrite: false })); m.renderOrder = 99; m.frustumCulled = false; m.visible = false; this.game.scene.add(m); }
-  get eye() { return this.car.spec.eye; }
+  constructor(car) { this.car = car; this.game = car.game; this.in = false; this.side = 0; /* 1: beside the driver */ this.rel = new THREE.Matrix4(); this.job = null; this.off = 0; const m = this.lid = new THREE.Mesh(new THREE.SphereGeometry(.4, 12, 8), new THREE.MeshBasicMaterial({ color: '#000', side: THREE.BackSide, transparent: true, opacity: 0, depthTest: false, depthWrite: false })); m.renderOrder = 99; m.frustumCulled = false; m.visible = false; this.game.scene.add(m); }
+  get eye() { const e = this.car.spec.eye; return this.side ? (this.eye_ ??= new THREE.Vector3()).copy(e).setX(-e.x) : e; }
   blink(f) { if (!this.job) this.job = { t: 0, f }; }
-  sit() { if (!this.in) this.blink(() => { this.in = true; this.align(); this.car.sat(true); }); }
+  sit(side = 0) { if (!this.in) this.blink(() => { this.side = side; this.in = true; this.align(); if (!side) this.car.sat(true); }); if (this.job?.f) this.side = side; }
   /** your head, wherever it is, comes to the driver's place, looking ahead */
   align() { const e = this.game.headL.elements; this.rel.makeRotationAxis(Y, -Math.atan2(e[8], e[10])); V.set(e[12], e[13], e[14]).applyMatrix4(N.extractRotation(this.rel)); this.rel.setPosition(W.copy(this.eye).sub(V)); this.calm(); this.off = 0; }
   calm() { for (const h of Object.values(this.game.hands)) h.input.forgetMotion(); }
@@ -21,7 +21,7 @@ export class Seat {
   stand(p, look) { this.blink(() => { const e = this.game.headL.elements, y = Math.atan2(-(look.x - p.x), -(look.z - p.z)); this.put(p, y - Math.atan2(e[8], e[10])); this.game.body.yaw = y; }); }
   put(p, yaw) {
     const { rig, headL } = this.game, was = this.in; this.in = false; rig.rotation.set(0, yaw, 0); rig.position.set(0, 0, 0); rig.updateMatrixWorld(true); V.setFromMatrixPosition(M.multiplyMatrices(rig.matrixWorld, headL)); rig.position.set(p.x - V.x, 0, p.z - V.z); rig.updateMatrixWorld(true);
-    for (const h of Object.values(this.game.hands)) if (h.held?.car) h.drop(); this.calm(); if (was) this.car.sat(false);
+    for (const h of Object.values(this.game.hands)) if (h.held?.car) h.drop(); this.calm(); if (was) { if (!this.side) this.car.sat(false); this.side = 0; }
   }
   /** before the hands are read: the seat carries you */
   carry(dt) {

@@ -21,6 +21,8 @@ export class Vehicle {
   /** a wheel out of the one there is: the full one, and a plain one for when it is far away */
   roll(name, at) { const g = new THREE.Group(), lo = this.parts[name + 'Lo'], w = this.parts[name].clone(), f = lo.clone(); g.position.copy(at); g.userData.y = at.y; g.userData.right = at.x > 0; w.visible = true; f.visible = false; g.add(w, f); return g; }
   get seated() { return this.seat.in; }
+  /** you are at the wheel, not beside somebody who is */
+  get steers() { return this.seat.in && !this.seat.side; }
   get speed() { return Math.abs(this.move.u); }
   /** you are in it, or on it */
   get yours() { return this.seated || !!this.bed?.you; }
@@ -28,7 +30,7 @@ export class Vehicle {
   /** is this place on the ground under it, or right against it? */
   over(p) { V.copy(p).setY(.5).applyMatrix4(this.place_); return Math.abs(V.x) < this.spec.half[0] + .25 && Math.abs(V.z) < this.spec.half[1] + .25; }
   /** somebody of the game's own at the wheel */
-  get driven() { return !!this.pilot?.on && !this.seated && !this.net; }
+  get driven() { return !!this.pilot?.on && !this.steers && !this.net; }
   /** the middle of a wheel, in the vehicle's own space */
   hub(i) { return this.wheels[i].position; }
   /** how much of the wind gets to you */
@@ -49,10 +51,14 @@ export class Vehicle {
   // ---------- a frame
   /** before the hands are read: the car moves, and takes you with it */
   drive(dt, real) {
-    if (this.net) return this.game.online.tow(this, dt); /* another player has the wheel */
-    const s = this.move; this.fireT = Math.max(0, (this.fireT ?? 0) - dt); if (this.seated) this.pedals(real); else if (this.driven) { this.on = true; this.offT = 0; this.pilot.drive(dt); } else { if (this.on && !this.offT) this.offT = .01; this.gas = 0; this.brake = Math.min(1, this.brake + dt * 2); if (this.offT && this.speed < .5 && (this.offT += dt) > 1.2) { this.on = false; this.offT = 0; } } if (this.fireT > .15) this.gas = 0;
-    const n = Math.min(6, Math.max(1, Math.ceil(dt / .009))); if (dt > 0 && (this.seated || this.driven || this.speed > .01 || Math.abs(s.px) + Math.abs(s.pz) > .02 || (this.settle -= dt) > 0 || s.on < s.n || Math.abs(s.vy) > .01)) for (let i = 0; i < n; i++) { s.step(dt / n, this.gas, this.seated || this.driven || this.speed > .2 ? this.brake : 0, this.steer); this.walls(); } if (!this.seated && !this.driven && this.speed <= .01) s.u = 0; this.tyres(dt);
-    if (s.shifted) { s.shifted = false; if (this.seated) this.sound('car-shift', .35); } if (s.landed) { this.sound('car-knock', .35 + s.landed * .6, .8); this.shake(.3 + s.landed * .7, 60); this.crewJolt(s.landed * 6); s.landed = 0; } this.place(dt); if (this.seated) { this.seat.carry(real); this.game.body.yaw = Math.atan2(this.root.matrixWorld.elements[8], this.root.matrixWorld.elements[10]); this.getOut(); }
+    if (this.net) { /* another player has the wheel */ this.game.online.tow(this, dt); return this.takes(real); }
+    const s = this.move; this.fireT = Math.max(0, (this.fireT ?? 0) - dt); if (this.steers) this.pedals(real); else if (this.driven) { this.on = true; this.offT = 0; this.pilot.drive(dt); } else { if (this.on && !this.offT) this.offT = .01; this.gas = 0; this.brake = Math.min(1, this.brake + dt * 2); if (this.offT && this.speed < .5 && (this.offT += dt) > 1.2) { this.on = false; this.offT = 0; } } if (this.fireT > .15) this.gas = 0;
+    const n = Math.min(6, Math.max(1, Math.ceil(dt / .009))); if (dt > 0 && (this.steers || this.driven || this.speed > .01 || Math.abs(s.px) + Math.abs(s.pz) > .02 || (this.settle -= dt) > 0 || s.on < s.n || Math.abs(s.vy) > .01)) for (let i = 0; i < n; i++) { s.step(dt / n, this.gas, this.steers || this.driven || this.speed > .2 ? this.brake : 0, this.steer); this.walls(); } if (!this.steers && !this.driven && this.speed <= .01) s.u = 0; this.tyres(dt);
+    if (s.shifted) { s.shifted = false; if (this.steers) this.sound('car-shift', .35); } if (s.landed) { this.sound('car-knock', .35 + s.landed * .6, .8); this.shake(.3 + s.landed * .7, 60); this.crewJolt(s.landed * 6); s.landed = 0; } this.place(dt); this.takes(real);
+  }
+  /** you go where the car goes */
+  takes(real) {
+    if (this.seated) { this.seat.carry(real); this.game.body.yaw = Math.atan2(this.root.matrixWorld.elements[8], this.root.matrixWorld.elements[10]); this.getOut(); }
   }
   shake(p, ms) { if (this.seated) for (const h of Object.values(this.game.hands)) h.input.buzz(p * (h.held?.helm ? 1 : .5), ms); }
   /** triggers are the pedals, and either stick does the same with one hand */
@@ -106,7 +112,7 @@ export class Vehicle {
   }
   /** hit by a moving car */
   mow(p, sp) {
-    const P = this.game.people, dir = D.copy(this.vel).normalize(); if (this.seated) P.witness.report('car', p); P.voice.say(p, sp > 5 ? 'hurt' : 'oof', 1); p.shove.copy(this.vel).multiplyScalar(.8).setY(0); if (sp > 7.5) knockOut(p); else p.fall('trip'); for (const q of p.rag.parts) { const low = clamp((1.1 - p.fig.wp[q.bone].y) / 1.1), k = sp * (.72 + .42 * low); q.b.setLinvel({ x: dir.x * k + (Math.random() - .5), y: sp * .15 * (1 - low) + .5, z: dir.z * k + (Math.random() - .5) }, true); } if (p.hp !== undefined && sp > 13) p.hp -= .5;
+    const P = this.game.people, dir = D.copy(this.vel).normalize(); if (this.steers) P.witness.report('car', p); P.voice.say(p, sp > 5 ? 'hurt' : 'oof', 1); p.shove.copy(this.vel).multiplyScalar(.8).setY(0); if (sp > 7.5) knockOut(p); else p.fall('trip'); for (const q of p.rag.parts) { const low = clamp((1.1 - p.fig.wp[q.bone].y) / 1.1), k = sp * (.72 + .42 * low); q.b.setLinvel({ x: dir.x * k + (Math.random() - .5), y: sp * .15 * (1 - low) + .5, z: dir.z * k + (Math.random() - .5) }, true); } if (p.hp !== undefined && sp > 13) p.hp -= .5;
     this.game.sound.play('car-knock', p.fig.wp[0], clamp(.35 + sp * .06), 1, 2.4); this.shake(clamp(sp * .1, .2, .9), 70); this.move.u *= .965;
   }
   // ---------- what you hear

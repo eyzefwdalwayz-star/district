@@ -35,18 +35,22 @@ const gold = () => gild ??= (() => { const c = document.createElement('canvas');
 export const bundle = k => made[k] ??= k === 'gold' ? ingot() : pile(KINDS[k][0], KINDS[k][1], KINDS[k][2], 77 + KINDS[k][0] * 31 + (k === 'strap' ? 9 : 0));
 /** notes that fell: spread about, curled, one or two face down */
 export function scatter() { const S = new Sheet(), r = dice(4711); for (let i = 0; i < 9; i++) { const a = i * 2.4, q = i ? .03 + r() * .085 : 0, cx = Math.cos(a) * q, cz = Math.sin(a) * q, y = .0025 + i * .0021, w = r() * 6.28, c = Math.cos(w), s = Math.sin(w), curl = .004 + r() * .011, ph = r() * 3, dn = r() < .3, tw = (r() - .5) * .012; S.add((u, v) => { const x = (u - .5) * L * (dn ? -1 : 1), z = (.5 - v) * D, h = y + curl * (1 - Math.cos((u - .5) * 3 + ph * .3)) + tw * (u - .5) * (v - .5) * 2 + .012 * Math.max(0, u - .8); return [cx + x * c - z * s, h, cz + x * s + z * c]; }, dn ? BACK : front([20, 5, 20, 10, 20, 5, 10, 20, 100][i]), 7, 2); } return S.done(); }
+/** its model, made once. Another player may hold one before you ever did */
+export function noted(game, kind) { const n = 'cash-' + kind, A = game.assets; if (!A.models[n]) { const g = new THREE.Group(), m = new THREE.Mesh(bundle(kind), kind === 'gold' ? gold() : money()); m.name = 'body'; m.castShadow = m.receiveShadow = true; g.add(m); A.models[n] = g; } return n; }
 /** a stack in your hand: into your pocket with A or the trigger, or by letting go of it close to yourself */
 export class Notes extends Item {
-  constructor(game, kind) {
-    const n = 'cash-' + kind, A = game.assets; if (!A.models[n]) { const g = new THREE.Group(), m = new THREE.Mesh(bundle(kind), kind === 'gold' ? gold() : money()); m.name = 'body'; m.castShadow = m.receiveShadow = true; g.add(m); A.models[n] = g; }
-    super(game, 'cash', n); this.id = n; this.worth = KINDS[kind][3]; this.def = {}; this.keep = 400; const t = this.t = KINDS[kind][1]; this.handle('main', A.grips['good-notes'].main, { reach: .1 }); this.loose(.09, { shapes: [{ size: [L, D, Math.max(t, .008)] }], friction: .9, bounce: .02 }); this.body.kind = 'soft';
+  /** worth: an amount of your own choosing, out of your pocket */
+  constructor(game, kind, worth) {
+    const n = noted(game, kind), A = game.assets; super(game, 'cash', n); this.id = n; this.worth = worth ?? KINDS[kind][3]; this.own = worth !== undefined; this.def = {}; this.keep = 400; const t = this.t = KINDS[kind][1]; this.handle('main', A.grips['good-notes'].main, { reach: .1 }); this.loose(.09, { shapes: [{ size: [L, D, Math.max(t, .008)] }], friction: .9, bounce: .02 }); this.body.kind = 'soft';
   }
   /** flat, face up; yaw turns it on the table */
   flat(x, y, z, yaw = 0) { return M.compose(V.set(x, y + Math.max(this.t, .008) / 2 + .0006, z), Q.setFromEuler(E.set(-Math.PI / 2, yaw, 0, 'YXZ')), ONE); }
   lie(x, y, z, yaw) { this.place(this.flat(x, y, z, yaw)); this.game.physics.put(this.body); return this; }
-  onGrab(hand) { this.game.sound.play(this.id === 'cash-gold' ? 'grab' : 'bills', hand.palm, .7, 1, 1.1); if (!Notes.told) { Notes.told = true; this.game.hud.note('A puts it in your pocket'); } }
-  pocket(hand) { const g = this.game, at = hand?.palm.clone() ?? this.root.position.clone(); g.wallet.add(this.worth, false, this.why ?? 'A bundle of cash'); g.sound.play('pocket-cash', at, .85, 1, 1.2); g.hud.note(`+$${this.worth}`); hand?.input.buzz(.4, 35); this.remove(); }
+  onGrab(hand) { this.game.sound.play(this.id === 'cash-gold' ? 'grab' : 'bills', hand.palm, .7, 1, 1.1); if (!Notes.told) { Notes.told = true; this.game.hud.note('A puts it in your pocket'); } else if (this.own) this.game.hud.note(`$${this.worth.toLocaleString('en-US')}`); }
+  pocket(hand) { const g = this.game, at = hand?.palm.clone() ?? this.root.position.clone(); g.wallet.add(this.worth, false, this.why ?? (this.own ? 'Back in your pocket' : 'A bundle of cash')); g.sound.play('pocket-cash', at, .85, 1, 1.2); g.hud.note(`+$${this.worth}`); hand?.input.buzz(.4, 35); this.remove(); }
   letGo(hand) { const H = this.game.body.head, p = hand.palm, last = Object.keys(this.holds).length === 1; super.letGo(hand); if (last && !this.gone && Math.hypot(p.x - H.x, p.z - H.z) < .27 && p.y < H.y - .25 && p.y > H.y - 1.05) this.pocket(hand); }
   update() { super.update(); for (const s of ['right', 'left']) if (this.holds[s]) { const h = this.game.hands[s]; if (h.input.a.hit || h.input.trigger.hit) { this.pocket(h); return; } } }
   knock() { return false; }
 }
+/** a sheaf that looks like that much */
+export const sheaf = n => n >= 300 ? 'strap' : n >= 60 ? '20' : n >= 25 ? '10' : '5';

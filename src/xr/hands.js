@@ -19,9 +19,9 @@ export class Hand {
   /** pick up, let go */
   think(dt) {
     const i = this.input; if (!i.on) { if (this.held) this.drop(); return; } const touch = this.game.people?.touch; if (this.body) { /* a hand that holds on to somebody */ if (settings.hold === 'tap' ? i.grip.hit : !i.grip.down) touch.release(this.body.o); return; } palmPoint(M.copy(i.matrix).multiply(FREE[this.side]), this.side, this.palm); const tap = settings.hold === 'tap';
-    if (this.held) { this.near = null; if (tap ? i.grip.hit : !i.grip.down) this.letGo(); return; }
+    if (this.held) { this.near = null; if (this.stay) { /* put into an open hand: it stays there until you close it */ if (!i.grip.down) return; this.stay = false; } if (tap ? i.grip.hit : !i.grip.down) this.letGo(); return; }
     if (i.grip.hit) this.want = .18; else if (!i.grip.down) this.want = 0; else this.want -= dt;                      // a press just before the hand arrives still counts
-    const was = this.near; this.near = this.find(); if (this.near && this.near !== was && !i.grip.down) i.buzz(.08, 8); if (this.want > 0 && this.near) { this.want = 0; this.take(this.near); } else if (this.want > 0 && !this.near && i.grip.down && touch?.grab(this)) this.want = 0;
+    const was = this.near; this.near = this.find(); if (this.near && this.near !== was && !i.grip.down) i.buzz(.08, 8); if (this.want > 0 && this.near) { this.want = 0; this.take(this.near); } else if (this.want > 0 && !this.near && i.grip.down && (this.game.online?.give.reach(this) || touch?.grab(this))) this.want = 0;
   }
   find() {
     let best = null, score = 1; const g = this.game; for (const it of g.items) { if (it.gone || it.into || Math.abs(it.root.matrixWorld.elements[12] - this.palm.x) > 1.2) continue; for (const id in it.handles) { const h = it.handles[id]; if (it.holds[this.side] || (it.holds[this.other.side] === h)) continue; if (id === 'main' && it.kind === 'weapon' && it.held && it.hand('main')) continue; if (!h.ok(this.side)) continue;
@@ -35,14 +35,14 @@ export class Hand {
   drop(quiet) { const it = this.held; if (!it) return; this.held = null; this.h = null; this.start(); if (quiet) delete it.holds[this.side]; else it.letGo(this); }
   /** same thing, held somewhere else */
   regrip(h) { this.h = h; this.held.holds[this.side] = h; this.held.age = 0; this.start(); }
-  start() { this.blend = 0; this.fresh = true; }
+  start() { this.stay = false; this.blend = 0; this.fresh = true; }
   show(dt) {
-    const m = this.model, i = this.input; m.root.visible = i.on; if (!i.on) return; const it = this.held; if (it) it.handMatrix(this.h, this.side, T); else if (this.body) this.game.people.touch.matrix(this.body, T); else { T.copy(i.matrix).multiply(FREE[this.side]); /* a body stops the hand */ const o = this.game.people?.touch.sides[this.side].shown; if (o) { T.elements[12] += o.x; T.elements[13] += o.y; T.elements[14] += o.z; } }
+    const m = this.model, i = this.input; m.root.visible = i.on; if (!i.on) return; const it = this.held; if (it) it.handMatrix(this.h, this.side, T); else if (this.body) this.game.people.touch.matrix(this.body, T); else { T.copy(i.matrix).multiply(FREE[this.side]); /* a body stops the hand */ const o = this.game.people?.touch.sides[this.side].shown; if (o) { T.elements[12] += o.x; T.elements[13] += o.y; T.elements[14] += o.z; } const m = this.meet; if (m) { T.elements[12] += m.x; T.elements[13] += m.y; T.elements[14] += m.z; } }
     if (this.fresh) { this.fresh = false; M.copy(T).invert().multiply(this.shown).decompose(this.dp, this.dq, S); if (this.dp.length() > .6) this.blend = 1; }
     if (this.blend < 1) { this.blend = Math.min(1, this.blend + dt / .13); const k = 1 - smooth(0, 1, this.blend); T.multiply(M.compose(V.copy(this.dp).multiplyScalar(k), Q.copy(I).slerp(this.dq, k), ONE)); } this.shown.copy(T); T.decompose(m.root.position, m.root.quaternion, S);
     if (it) { const g = this.h.grips[K(this.side)]; pose.set(g.f); if (g.trig) { const t = i.trigger, v = clamp(t.v), a = t.touch || v > .02 ? (v > .02 ? lerp4(g.trig.on, g.trig.pull, v) : g.trig.on) : g.trig.rest; for (let k = 0; k < 4; k++) pose[4 + k] = a[k]; } m.toPose(pose, 26); }
     else if (this.body) { this.curl += (1 - this.curl) * (1 - Math.exp(-20 * dt)); lerpPose(POSES.relaxed, this.body.limb ? POSES.hold : POSES.cloth, this.curl, pose); m.toPose(pose, 18); }
-    else { this.curl = 0; const near = this.game.people?.touch.sides[this.side], f = i.grip.v, point = !(near?.on && near.fight && !this.busy) && !i.trigger.touch && i.trigger.v < .05 && (f > .4 || this.busy); lerpPose(POSES.relaxed, point ? POSES.point : POSES.fist, point ? Math.max(f, this.busy ? 1 : 0) : Math.max(f, i.trigger.v * .5), pose); if (this.near?.grips && f < .3) lerpPose(pose, this.near.grips[K(this.side)].f, .4, pose); const flat = near?.close ?? 0; if (flat > .01) lerpPose(pose, POSES.palm, flat * .85 * (1 - f), pose); m.toPose(pose, 18); }
+    else { this.curl = 0; const near = this.game.people?.touch.sides[this.side], f = i.grip.v, point = !(near?.on && near.fight && !this.busy) && !i.trigger.touch && i.trigger.v < .05 && (f > .4 || this.busy); lerpPose(POSES.relaxed, point ? POSES.point : POSES.fist, point ? Math.max(f, this.busy ? 1 : 0) : Math.max(f, i.trigger.v * .5), pose); if (this.near?.grips && f < .3) lerpPose(pose, this.near.grips[K(this.side)].f, .4, pose); const flat = near?.close ?? 0; if (flat > .01) lerpPose(pose, POSES.palm, flat * .85 * (1 - f), pose); if (this.clasp) lerpPose(pose, POSES.hold, this.clasp, pose); m.toPose(pose, 18); }
     m.update(dt); m.root.updateMatrixWorld(true);
   }
 }
