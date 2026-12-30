@@ -9,7 +9,7 @@ export class Cash {
     const m = this.mesh = new THREE.InstancedMesh(scatter(), money(), N); m.frustumCulled = false; m.receiveShadow = true; m.count = 0; m.visible = false; game.scene.add(m);
   }
   drop(p, n) { const c = this.piles.find(q => !q.on) ?? this.piles.reduce((a, b) => a.t > b.t ? a : b); c.on = true; c.t = 0; c.n = n; c.yaw = Math.random() * 6; c.p.copy(p); c.p.y = this.game.range.heightAt(p.x, p.z) + .004; this.dirty = true; }
-  take(c) { c.on = false; this.dirty = true; const g = this.game; g.wallet.add(c.n); g.sound.play('pocket-cash', c.p, .85, 1, 1.2); }
+  take(c) { c.on = false; this.dirty = true; const g = this.game; g.wallet.add(c.n, false, 'Found money'); g.sound.play('pocket-cash', c.p, .85, 1, 1.2); }
   update(dt) {
     const g = this.game; for (const p of g.people.on) { if (p.paid) { continue; } if ((p.state === 'down' || p.state === 'gone') && (p.hp <= 0 || p.asleep > 0) && p.t > .7) { p.paid = true; const w = p.fig.wp[0]; for (let i = 0; i < 8; i++) { const a = Math.random() * 6.28; V.set(w.x + Math.cos(a) * .55, 0, w.z + Math.sin(a) * .55); if (g.range.free(V, .12)) break; } this.drop(V, 12 + Math.floor(Math.random() * 55)); } }
     const H = g.body.head, feet = !g.car.seated && !g.garage.deck; for (const c of this.piles) { if (!c.on) continue; c.t += dt; if (c.t > 90) { c.on = false; this.dirty = true; continue; } if (c.t < .35 || !feet) continue; if (Math.hypot(H.x - c.p.x, H.z - c.p.z) < .5 && H.y - c.p.y < 2.3) { this.take(c); continue; } for (const h of Object.values(g.hands)) if (h.input.on && !h.held && h.input.grip.down && h.palmOf().distanceTo(c.p) < .3) { h.input.buzz(.5, 40); this.take(c); break; } }

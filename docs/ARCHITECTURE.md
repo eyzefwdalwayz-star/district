@@ -108,3 +108,9 @@ To add a product: one line in `goods.js`, and its id in a rack in `src/city/room
 `officer.js` is the officer as a person: an order, walking up, cuffs; it extends the fighting in `src/people/fight.js`. `patrol.js` is a police car with its two people; it extends the driver in `src/vehicle/driver.js` and only exists for the physics while it is on duty. The four officers of the cars are `people.force`, shown only while `p.duty`. With officers about, fewer people are drawn in full detail.
 
 `node tools/test/law.mjs [arrest|call|hide|shoot|chase|lot|east|shop|cost]` plays each of these; the clock of the page runs as fast as the computer can.
+
+## Phone, events and daily life
+
+`src/ui/phone.js` is the phone: an item that lives in a holder on the belt and always goes back there. Its picture is drawn by one `app_` method per screen on a `Screen` (`src/ui/touch.js`). `message(from, text, { acts })` sends you a message with buttons, `mark(x, z, place)` sets the marker the map and the display show. `src/city/places.js` is the one list of places with the spot where a cab lets you out; closed buildings do not belong in it.
+
+`src/city/events.js` starts what happens in the street, one thing at a time and only near you, and runs the deliveries. Somebody who has a part in it carries `task_`, so nothing else gives them something to do. `src/people/day.js` is what people do on their own (shop, chat, call). `src/people/carry.js` puts a thing into a person's hand and lets it fall when they do. A hand that holds goods or the phone never counts as a punch.

@@ -70,6 +70,12 @@ export const GOODS = {
   shake: g('Cherry Malt', 'shake', 5, 'meal', ['#fbf4ec', '#c81e2c', '#dfe8ea', '#e8a0ae'], null, { heal: 18, air: .6, cook: 4, drink: true, says: 'Hurts your forehead.' }),
   pick: g('Lock Pick', 'pick', 25, 'find', ['#8e2f22', '#d2b45c', '#c4cacd', '#1b1d1f'], x => { bg(x, '#8e2f22'); }, { stack: 5, says: 'Opens a back door without a sound. Force it and it snaps.' }),
   sack: g('Paper Bag', 'sack', 0, 'bag', ['#b98f5e', '#a87e4e', '#d8a552', '#8a663c'], x => { bg(x, '#bd935f', '#b0854f'); word(x, 'LAKESHORE', 104, 36, '#7a4a22', { f: SERIF }); word(x, 'thank you', 146, 26, '#7a4a22', { f: SERIF, w: 'italic 700' }); }),
+  // ---------- not for sale
+  phone: g('Your phone', 'phone', 0, 'own', ['#23272c', '#07080a', '#8b9095', '#15181b'], null),
+  order: g('Nora’s to go', 'sack', 0, 'job', ['#efe9da', '#e2dac6', '#d9b98a', '#cfc6b0'], x => { bg(x, '#f2ecdd', '#e4dcc8'); word(x, 'Nora’s', 104, 66, '#a5302a', { f: SERIF, w: 'italic 900' }); word(x, 'TO GO', 156, 24, '#a5302a', { f: SANS }); }),
+  parcel: g('Lakeshore delivery', 'sack', 0, 'job', ['#b98f5e', '#a87e4e', '#d8a552', '#8a663c'], x => { bg(x, '#bd935f', '#b0854f'); word(x, 'LAKESHORE', 96, 36, '#1f4a35', { f: SERIF }); x.fillStyle = '#f4f1e8'; x.fillRect(66, 128, 124, 62); word(x, 'DELIVERY', 146, 20, '#1f4a35', { f: SANS }); word(x, 'to the door', 172, 18, '#3a3a3a', { f: SERIF, w: 'italic 700' }); }),
+  wallet: g('A wallet', 'wallet', 0, 'job', ['#5a3520', '#d8d2c0', '#7f9a74', '#3a2114'], x => { bg(x, '#6a4027', '#4f2e1b'); x.strokeStyle = 'rgba(226,190,140,.55)'; x.lineWidth = 2; x.setLineDash([7, 5]); x.strokeRect(12, 12, 232, 208); x.setLineDash([]); for (let i = 0; i < 160; i++) { x.fillStyle = i % 2 ? 'rgba(20,10,5,.12)' : 'rgba(230,180,130,.08)'; x.beginPath(); x.ellipse(i * 97 % 256, i * 61 % 232, 3 + i % 9, 1.5 + i % 4, i, 0, 7); x.fill(); } }),
+  purse: g('A handbag', 'purse', 0, 'job', ['#8a2f33', '#8a2f33', '#d8b45a', '#5a1c20'], x => { bg(x, '#93343a', '#7c282d'); x.strokeStyle = 'rgba(240,200,170,.5)'; x.lineWidth = 2.5; x.setLineDash([8, 6]); x.strokeRect(10, 10, 236, 212); x.setLineDash([]); }),
 };
 export const KINDS = { food: 'Food', drink: 'Drink', meal: 'Food', health: 'Health', find: 'Finds' };
 const IDS = Object.keys(GOODS), N = 8, CELL = 256; IDS.forEach((id, i) => { GOODS[id].id = id; GOODS[id].i = i; });

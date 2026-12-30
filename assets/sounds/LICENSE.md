@@ -13,6 +13,8 @@ https://creativecommons.org/publicdomain/zero/1.0/
 
 `siren-*.mp3`, `radio-*.mp3` and `dial-tone-*.mp3` contain no recordings: `tools/bake-law-sounds.py` works them out from scratch. `cuffs-*.mp3` and `cuff-open-*.mp3` are cut from CC0 recordings of a ratchet, a latch and a lock in @fastmotion/sfx.
 
+`phone-*.mp3`, `job-done-*.mp3`, `pocket-*.mp3`, `wallet-*.mp3`, `doorbell-*.mp3` and `zip-*.mp3` are made by `tools/bake-phone-sounds.py`, in part from CC0 recordings in @fastmotion/sfx.
+
 `car-*.mp3` contain no recordings: `tools/bake-car-sounds.py` works them out from scratch.
 
 ## Voices
