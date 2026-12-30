@@ -28,7 +28,7 @@ In this order, each step playable before the next one starts:
 8. **Day and night, weather**, and a map with filters
 9. **Multiplayer**: hands to hands, things on the ground, payments, trades, greetings and riding along (done, v52). A safe that keeps money on a server, so that nobody can cheat with it, is still to come; people, traffic, police and shops are still each player's own; sharing them needs one place that decides, best a small server
 
-**Cars of your own (done, v58)**: the lot, keys, locks, trunks, selling back, the garage, friends who may drive, and Mercer Street. **Cash machines and asking for money (done, v59).** **Messages, groups, calls and Stoop, with photos (done, v60).** Next, one build each: hidden places with something inside; day, night and weather; barbershop, courts, car wash, laundromat and transit, drawers and cupboards that open.
+**Cars of your own (done, v58)**: the lot, keys, locks, trunks, selling back, the garage, friends who may drive, and Mercer Street. **Day, night, weather and map filters (done, v61).** **Cash machines and asking for money (done, v59).** **Messages, groups, calls and Stoop, with photos (done, v60).** Next, one build each: hidden places with something inside; day, night and weather; barbershop, courts, car wash, laundromat and transit, drawers and cupboards that open.
 
 ## Phase 3: a city to live in with other people
 One small batch at a time: finished, tested and kept stable before the next one starts. Systems that are here are extended, never doubled. Jobs stay simple; players do not own businesses or pay wages. Nobody's body is ever moved for them to greet somebody: gestures are made with your own hands.

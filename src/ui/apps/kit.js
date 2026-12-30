@@ -1,11 +1,13 @@
 // What all apps on the phone draw with. How an app looks (colours, shapes, buttons) is up to the app: they are meant to look like the work of different people.
+import { clockText } from '../../core/clock.js';
 import { SANS } from '../touch.js';
 
 export const W = 360;
-export const clock = (t = Date.now()) => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+/** what time it is in the city */
+export const clock = clockText;
 export const dollars = n => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-/** the time today, the day before that */
-export const when = t => new Date(t).toDateString() === new Date().toDateString() ? clock(t) : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+/** how long ago, or the day */
+export const when = t => Date.now() - t < 6e4 ? 'now' : Date.now() - t < 36e5 ? `${Math.floor((Date.now() - t) / 6e4)} min` : Date.now() - t < 864e5 ? `${Math.floor((Date.now() - t) / 36e5)} h` : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 export const COLOR = { 'Nora’s Diner': '#b5362f', 'Lakeshore Grocery': '#1f7a52', 'Foundry Body': '#cf6a2c', 'Lake City Cabs': '#e0a800', 'Second Shift': '#27555c', 'Hollis Freight': '#e2570f' };
 /** which of the little map pictures stands for them */
 const PICTURE = { 'Nora’s Diner': 3, 'Lakeshore Grocery': 2, 'Foundry Body': 8, 'Lake City Cabs': 4, 'Second Shift': 15, 'Hollis Freight': 13 };

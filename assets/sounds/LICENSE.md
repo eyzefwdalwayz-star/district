@@ -39,3 +39,5 @@ Changes made: the takes were trimmed, levelled, tuned to eleven different voices
 `atm-key`, `atm-count`: made for this game by `tools/bake-atm-sounds.py`.
 
 `camera-click`: made for this game by `tools/bake-camera-sounds.py`.
+
+`rain`, `rain-roof`, `thunder`: made for this game by `tools/bake-weather-sounds.py`.

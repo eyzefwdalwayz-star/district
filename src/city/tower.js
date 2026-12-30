@@ -1,5 +1,6 @@
 // The Wendell: seven floors of apartments on Vine Street, four on each. An elevator goes between the floors. Any apartment can be bought, for as long as you stay in the city.
 // Only the floor you are on is there: the same corridor and the same four kinds of apartment are put at its height. What holds you up and what stops a bullet stands on every floor.
+import { hour } from '../core/clock.js';
 import * as THREE from 'three';
 import { Kit, Side } from './kit.js';
 import { Signs } from './paint.js';
@@ -109,7 +110,7 @@ export class Tower {
     this.board = scr(g, 2.1, 1.45, 1050, s => this.drawBoard(s), { reach: 2.4 }); this.board.mesh.position.set(C - 4.9 + .046, 2.025, HA + 4.9); this.board.mesh.rotation.y = Math.PI / 2; const c = Math.PI / 2; void c;
     this.call = scr(g, .1, .2, 160, s => this.drawCall(s), { reach: 1.6 }); this.sign = scr(g, .36, .16, 270, s => this.drawSign(s)); this.keys = scr(g, .3, .62, 330, s => this.drawKeys(s), { reach: 1.2 }); this.keys.mesh.position.set(C + .95 - .02, 0, 165.95 - 1.33 + .81); this.keys.mesh.rotation.y = -Math.PI / 2; this.big = scr(g, 1.1, .62, 440, s => this.drawBig(s), { glow: false }); this.big.mesh.rotation.y = Math.PI;
     this.panels = UNITS.map((U, q) => { const s = scr(g, .2, .27, 300, k => this.drawPanel(k, q), { reach: 1.5, round: .012 }); s.mesh.position.set(U.X(7.2), 0, U.Z(7.1) + U.sz * .012); s.mesh.rotation.y = U.sz > 0 ? 0 : Math.PI; return s; });
-    this.clock = scr(g, .17, .085, 340, s => { s.rect(0, 0, s.W, s.H, 0, '#0c0e10'); const t = new Date(), hot = s.btn('rest', 0, 0, s.W, s.H, () => this.rest()); s.text(`${t.getHours() % 12 || 12}:${String(t.getMinutes()).padStart(2, '0')}`, s.W / 2, 62, 88, '#ff7a4a', 'center', 800, 'ui-monospace, Consolas, monospace'); s.rect(70, 116, 200, 44, 10, hot ? '#ffffff' : '#2c3236'); s.text('LIE DOWN', 170, 139, 30, hot ? '#14181a' : '#e9e4d6', 'center', 800); }, { reach: 1.3 }); const cb = this.clockBox = new THREE.Mesh(new THREE.BoxGeometry(.19, .1, .09), new THREE.MeshStandardMaterial({ color: '#2a2d30', roughness: .6 })); cb.visible = false; this.g.add(cb); this.set(0, true);
+    this.clock = scr(g, .17, .085, 340, s => { s.rect(0, 0, s.W, s.H, 0, '#0c0e10'); const t = hour(), hot = s.btn('rest', 0, 0, s.W, s.H, () => this.rest()); s.text(`${Math.floor(t) % 12 || 12}:${String(Math.floor(t % 1 * 60)).padStart(2, '0')}`, s.W / 2, 62, 88, '#ff7a4a', 'center', 800, 'ui-monospace, Consolas, monospace'); s.rect(70, 116, 200, 44, 10, hot ? '#ffffff' : '#2c3236'); s.text('LIE DOWN', 170, 139, 30, hot ? '#14181a' : '#e9e4d6', 'center', 800); }, { reach: 1.3 }); const cb = this.clockBox = new THREE.Mesh(new THREE.BoxGeometry(.19, .1, .09), new THREE.MeshStandardMaterial({ color: '#2a2d30', roughness: .6 })); cb.visible = false; this.g.add(cb); this.set(0, true);
   }
   /** the home you are in or nearest to on this floor, or null */
   mine() { if (!this.level) return null; let best = null, d = 1e9; const H = this.game.body.head; UNITS.forEach((U, q) => { if (!this.owned.has(name(this.level, q))) return; const e = Math.hypot(U.X(5) - H.x, U.Z(3.5) - H.z); if (e < d) { d = e; best = q; } }); return best; }

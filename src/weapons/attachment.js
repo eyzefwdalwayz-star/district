@@ -71,7 +71,7 @@ export class Lights {
   }
   update(dt) {
     let lamp = null, n = 0; for (const it of this.game.items) { if (!it.at.light) continue; const w = it.weapon; if (!(w ? w.held && w.lamp : it.held && it.lit)) continue; if (it.kind === 'flashlight') lamp ??= it; else if (n < 2) this.beam(this.lasers[n++], it); }
-    for (; n < 2; n++) this.lasers[n].line.visible = this.lasers[n].d.visible = false; const l = this.spot; l.intensity += ((lamp ? 90 : 0) - l.intensity) * ease(30, dt); if (lamp) { l.position.copy(lamp.at.light).applyMatrix4(lamp.root.matrixWorld); l.target.position.copy(lamp.at.light).add(V.set(0, 0, -5)).applyMatrix4(lamp.root.matrixWorld); l.target.updateMatrixWorld(); }
+    for (; n < 2; n++) this.lasers[n].line.visible = this.lasers[n].d.visible = false; const l = this.spot; this.lit = !!lamp; l.intensity += ((lamp ? 90 : 0) - l.intensity) * ease(30, dt); if (lamp) { l.position.copy(lamp.at.light).applyMatrix4(lamp.root.matrixWorld); l.target.position.copy(lamp.at.light).add(V.set(0, 0, -5)).applyMatrix4(lamp.root.matrixWorld); l.target.updateMatrixWorld(); }
   }
   beam(o, it) { V.copy(it.at.light).applyMatrix4(it.root.matrixWorld); W.set(0, 0, -1).transformDirection(it.root.matrixWorld); const h = this.game.physics.cast(V, W, 80, it.weapon?.what ?? it.what), L = h ? h.t : 80; o.line.visible = true; o.line.position.copy(V); it.root.getWorldQuaternion(o.line.quaternion); o.line.scale.set(1, 1, L); o.d.visible = !!h; if (h) { o.d.position.copy(h.point).addScaledVector(h.normal, .002); o.d.quaternion.setFromUnitVectors(S.set(0, 0, 1), h.normal); o.d.scale.setScalar(.0035 + L * .00045); } }
 }

@@ -1,4 +1,5 @@
 // The first page: the lake at night behind it, the time, two live little windows (the map round you, your bank) and the apps you use most along the bottom.
+import { NAMES, weather } from '../../core/clock.js';
 import { W, clock, dollars, wrap, circle, lift, lines, face, pic, handset } from './kit.js';
 import { SANS } from '../touch.js';
 import { sheet } from './map.js';
@@ -26,7 +27,7 @@ const ICON = {
 };
 const card = (q, x, y, w, h, f, id, act) => { const hot = q.btn(id, x, y, w, h, act), z = q.x; z.save(); z.beginPath(); z.roundRect(x, y, w, h, 28); z.save(); z.shadowColor = 'rgba(0,0,0,.4)'; z.shadowBlur = 16; z.shadowOffsetY = 5; z.fillStyle = '#222'; z.fill(); z.restore(); z.clip(); z.translate(x, y); f(); if (hot) { z.fillStyle = 'rgba(255,255,255,.18)'; z.fillRect(0, 0, w, h); } z.restore(); };
 export function draw(ph, q) {
-  const g = ph.game, x = q.x, H = ph.H, E = g.events, w = g.wallet; x.drawImage(paper(H), 0, 0); q.text(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), W / 2, 76, 24, 'rgba(255,255,255,.92)', 'center', 600); q.text(clock(), W / 2, 136, 92, '#fff', 'center', 700, SANS, 300);
+  const g = ph.game, x = q.x, H = ph.H, E = g.events, w = g.wallet; x.drawImage(paper(H), 0, 0); q.text(new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric' }) + '  ·  ' + NAMES[weather()], W / 2, 76, 21, 'rgba(255,255,255,.92)', 'center', 600); q.text(clock(), W / 2, 136, 92, '#fff', 'center', 700, SANS, 300);
   card(q, 14, 202, 160, 160, () => sheet(ph, q, 160, 160, 80, 84, 1.5, true), 'w-map', () => ph.go('map'));
   card(q, 186, 202, 160, 160, () => { const G = x.createLinearGradient(0, 0, 160, 160); G.addColorStop(0, '#10a871'); G.addColorStop(1, '#035c41'); x.fillStyle = G; x.fillRect(0, 0, 160, 160); q.text('Lake City Bank', 16, 28, 18, 'rgba(255,255,255,.85)', 'left', 700); q.text(dollars(w.bank), 16, 74, 33, '#fff', 'left', 800, SANS, 128); q.text('Cash', 16, 112, 17, 'rgba(255,255,255,.75)', 'left', 600); q.text(dollars(w.cash), 16, 136, 22, '#fff', 'left', 700, SANS, 128); }, 'w-money', () => ph.go('money'));
   // the newest message, or the job you are on

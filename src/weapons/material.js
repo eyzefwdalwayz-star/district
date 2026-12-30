@@ -66,8 +66,10 @@ function noiseTex() {
 export const LAMP = { value: 0 };
 let shared = null;
 export function weaponMaterial() { if (!shared) { shared = surface(pal, LAMP); shared.userData.paint = pal[24]; } return shared; }
+/** all of them, so the night can fall on them (city/sky.js) */
+export const CARS = [];
 /** a car of another colour, with its own brake lamps */
-export function carMaterial(paint, lamp) { const p = pal.map(v => v.clone()), k = new THREE.Color(paint); p[24].set(k.r, k.g, k.b, p[24].w); const m = surface(p, lamp); m.userData.paint = p[24]; return m; }
+export function carMaterial(paint, lamp) { const p = pal.map(v => v.clone()), k = new THREE.Color(paint); p[24].set(k.r, k.g, k.b, p[24].w); const m = surface(p, lamp); m.userData.paint = p[24]; CARS.push(m); return m; }
 function surface(pal, lamp) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, envMapIntensity: 1 });
   m.name = 'weapon';
@@ -90,7 +92,7 @@ vec3 bare=gQ.x>0.4?vec3(0.62,0.63,0.65):alb*1.9+0.05;diffuseColor.rgb=mix(alb,ba
 if(gQ.z>0.0){/* stipple, as a real bump; it fades out with distance before it can shimmer */float ht=gN.b*gQ.z+gN.r*0.12;vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);float px=length(fwidth(uv));float k=0.0003*smoothstep(0.0016,0.0003,px);vec2 dh=vec2(dFdx(ht),dFdy(ht))*k;vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*(dh.x*r1+dh.y*r2);normal=normalize(max(abs(dt),1e-12)*normal-gr);}`)
       .replace('#include <aomap_fragment>', `float ao=mix(0.12,1.0,vDat.r);ao=ao*mix(1.0,0.72+0.28*gN.b,gQ.z);reflectedLight.indirectDiffuse*=ao;reflectedLight.directDiffuse*=mix(ao,1.0,0.45);
 reflectedLight.indirectSpecular*=clamp(ao*ao*1.05,0.0,1.0);reflectedLight.directSpecular*=mix(ao,1.0,0.3);`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(id==11)totalEmissiveRadiance+=gP.rgb*0.9;if(id==33||id==34){/* light comes through a bottle, most where the glass is thin */float fv=abs(dot(normalize(vViewPosition),normal));totalEmissiveRadiance+=gP.rgb*fv*fv*fv*0.5;}if(id==30)totalEmissiveRadiance+=vec3(0.55,0.58,0.62);if(id==31)totalEmissiveRadiance+=vec3(1.0,0.05,0.03)*(0.12+uLamp);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(id==11)totalEmissiveRadiance+=gP.rgb*0.9;if(id==33||id==34){/* light comes through a bottle, most where the glass is thin */float fv=abs(dot(normalize(vViewPosition),normal));totalEmissiveRadiance+=gP.rgb*fv*fv*fv*0.5;}if(id==30)totalEmissiveRadiance+=vec3(0.55,0.58,0.62)*(1.0+nite.x*3.5);if(id==31)totalEmissiveRadiance+=vec3(1.0,0.05,0.03)*(0.12+uLamp+nite.x*0.45);');
   };
   return m;
 }
