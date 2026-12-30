@@ -1,7 +1,8 @@
 // Runs the game in an emulated headset: moves the hands, presses buttons, takes pictures.
 // IWER=path/to/iwer.min.js points at the WebXR emulator (npm i -D iwer)
 import { createRequire } from 'module'; import { serve } from './view.mjs'; import fs from 'fs';
-const { chromium } = createRequire(import.meta.url)('playwright'), root = new URL('../../', import.meta.url).pathname, IWER = process.env.IWER ?? root + 'node_modules/iwer/build/iwer.min.js';
+const { chromium } = createRequire(import.meta.url)('playwright'), root = new URL('../../', import.meta.url).pathname;
+export const IWER = process.env.IWER ?? root + 'node_modules/iwer/build/iwer.min.js';
 /** the clock of the page runs as fast as this computer can, in steps of 28 ms */
 const FAST = `{let now=0,id=0;const q=new Map(),c=new MessageChannel();window.requestAnimationFrame=f=>{q.set(++id,f);if(q.size===1)c.port2.postMessage(0);return id;};window.cancelAnimationFrame=i=>q.delete(i);c.port1.onmessage=()=>{now+=28;const l=[...q.values()];q.clear();for(const f of l)f(now);};performance.now=()=>now;}`;
 export async function rig({ W = 900, H = 900, stub = true, fast = false, query = process.env.ROOM === 'town' ? '' : '?room=hall' } = {}) {
@@ -15,7 +16,7 @@ export async function rig({ W = 900, H = 900, stub = true, fast = false, query =
   return { p, errs, run: (f, a) => p.evaluate(f, a), shot: f => p.screenshot({ path: f, type: 'jpeg', quality: 88 }), close: async () => { if (errs.length) console.log('errors:\n' + errs.join('\n')); await b.close(); s.close(); } };
 }
 // In the page. T.step(seconds) advances the game by exact frames, so tests don't depend on how fast this computer draws.
-const LIB = `import * as THREE from 'three';
+export const LIB = `import * as THREE from 'three';
 const G=window.game,V=new THREE.Vector3(),Q=new THREE.Quaternion(),M=new THREE.Matrix4();let now=1000,queue=[];const real=window.requestAnimationFrame;
 const T=window.T={THREE,
  manual(){ },

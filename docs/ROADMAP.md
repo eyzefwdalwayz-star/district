@@ -4,7 +4,7 @@ A phase starts only when the one before it is finished and good.
 
 1. Weapon system: handling, reloads, attachments, sounds, effects
 2. **Open world (now)**: a fictional Midwestern city in the spirit of Chicago and Detroit: brick two-flats and greystones, elevated train tracks over the street, corner stores, alleys with wooden back porches, old car plants, wide avenues, a river with steel bridges, a cold grey light. All names are our own
-3. Multiplayer and social
+3. Multiplayer and social: **the first part is in** (rooms, bodies, hands, held things, shots, hits, cars, voice). Next: handing things and money to each other, riding along, visiting homes
 4. Gangs and territory
 5. Vehicles and driving
 6. Economy and progression
@@ -26,7 +26,7 @@ In this order, each step playable before the next one starts:
 6. **Homes**: flats and houses to buy, furniture you place, storage, a wardrobe
 7. **Hidden compounds**: found by exploring and following clues, no two alike, each with its own things to collect, then marked on your map
 8. **Day and night, weather**, and a map with filters
-9. **Multiplayer**: saved things are already kept apart from the scene so they can be shared later
+9. **Multiplayer**: people, traffic, police and shops are still each player's own; sharing them needs one place that decides, best a small server
 
 ## Phase 3: a city to live in with other people
 One small batch at a time: finished, tested and kept stable before the next one starts. Systems that are here are extended, never doubled. Jobs stay simple; players do not own businesses or pay wages. Nobody's body is ever moved for them to greet somebody: gestures are made with your own hands.

@@ -52,6 +52,7 @@ export class Moto extends Vehicle {
   }
   // ---------- a frame
   drive(dt, real) {
+    if (this.net) return this.game.online.tow(this, dt);
     const s = this.move, g = this.game; s.held = false; if (this.fallen && !this.seated && dt > 0) {
       // lifted by hand, or by itself
       let to = null; for (const k of ['left', 'right']) if (this.bars[k].holds[k]) { V.copy(g.hands[k].palmOf()); const side = k === 'left' ? -1 : 1, h = Math.hypot(1.09, .4), up = clamp((V.y - s.y) / h, -1, 1), a = Math.atan2(.4, 1.09) * -side * s.fallen; to = clamp(Math.acos(up) - Math.max(0, a), 0, this.spec.rest); if (V.distanceTo(W.setFromMatrixPosition(this.bars[k].root.matrixWorld)) > .6) g.hands[k].drop(); } if (this.lift) to = 0;

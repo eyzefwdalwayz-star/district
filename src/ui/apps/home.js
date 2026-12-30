@@ -3,6 +3,7 @@ import { W, clock, dollars, wrap, circle, lift, lines, face, pic, handset } from
 import { SANS } from '../touch.js';
 import { sheet } from './map.js';
 import * as Jobs from './jobs.js';
+import * as Linkup from './linkup.js';
 
 export const ink = '#fff';
 /** the skyline over the water, drawn once */
@@ -28,8 +29,8 @@ export function draw(ph, q) {
   // the newest message, or the job you are on
   const m = ph.freshT > 0 && ph.fresh && !ph.fresh.read ? ph.fresh : null, job = E?.card, note = (id, n, a, b, act) => { const hot = q.btn(id, 14, 380, W - 28, 104, act); lift(q, 14, 380, W - 28, 104, 26, hot ? '#ffffff' : 'rgba(246,246,250,.94)', 18, .4); if (id === 'job') pic(q, ph, job[4], 54, 432, 27); else face(q, ph, n, 54, 432, 26); q.text(a, 92, 406, 22, '#15171c', 'left', 700, SANS, 244); wrap(q, b, 19, 236).slice(0, 2).forEach((l, i, L) => q.text(i === 1 && wrap(q, b, 19, 236).length > 2 ? l + '…' : l, 92, 434 + i * 24, 19, '#4a4d57', 'left', 500, SANS, 244)); };
   if (m) note('news', m.from, m.from, m.text, () => ph.read(m)); else if (job) note('job', job[0], job[1], job[2], () => ph.go(job[3]));
-  // jobs, with its name below; the other four in the bar
-  { const X = 26, Y = H - 252, hot = q.btn('jobs', X - 10, Y - 6, 96, 108, () => ph.go('jobs')); x.save(); x.translate(X, Y); if (hot) { x.translate(38, 38); x.scale(1.08, 1.08); x.translate(-38, -38); } x.beginPath(); x.roundRect(0, 0, 76, 76, 19); x.save(); x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 10; x.shadowOffsetY = 3; x.fillStyle = '#333'; x.fill(); x.restore(); x.clip(); Jobs.icon(q); x.restore(); x.save(); x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = 5; q.text('Shift', X + 38, Y + 91, 17, '#fff', 'center', 600); x.restore(); }
+  // jobs and playing together, with their names below; the other four in the bar
+  for (const [app, name, X, pic_] of [['jobs', 'Shift', 26, Jobs.icon], ['linkup', 'Linkup', 118, Linkup.icon]]) { const Y = H - 252, hot = q.btn(app, X - 10, Y - 6, 96, 108, () => ph.go(app)); x.save(); x.translate(X, Y); if (hot) { x.translate(38, 38); x.scale(1.08, 1.08); x.translate(-38, -38); } x.beginPath(); x.roundRect(0, 0, 76, 76, 19); x.save(); x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 10; x.shadowOffsetY = 3; x.fillStyle = '#333'; x.fill(); x.restore(); x.clip(); pic_(q); x.restore(); x.save(); x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = 5; q.text(name, X + 38, Y + 91, 17, '#fff', 'center', 600); x.restore(); if (app === 'linkup' && g.online?.on) { circle(q, X + 72, Y + 4, 15, '#12b886'); q.text(String(g.online.players.size + 1), X + 72, Y + 5, 19, '#fff', 'center', 800); } }
   x.save(); x.fillStyle = 'rgba(235,236,250,.26)'; x.beginPath(); x.roundRect(8, H - 134, W - 16, 106, 36); x.fill(); x.strokeStyle = 'rgba(255,255,255,.2)'; x.lineWidth = 1.5; x.stroke(); x.restore();
   Object.keys(ICON).forEach((id, i) => { const X = 19 + i * 82, Y = H - 119, hot = q.btn(id, X - 3, Y - 8, 82, 96, () => ph.go(id)); x.save(); x.translate(X, Y); if (hot) { x.translate(38, 38); x.scale(1.08, 1.08); x.translate(-38, -38); } x.beginPath(); x.roundRect(0, 0, 76, 76, 19); x.save(); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 10; x.shadowOffsetY = 3; x.fillStyle = '#333'; x.fill(); x.restore(); x.clip(); ICON[id](q); x.restore(); if (id === 'messages' && ph.unread) { circle(q, X + 72, Y + 4, 17, '#f0372d'); q.text(String(ph.unread), X + 72, Y + 5, 21, '#fff', 'center', 800); } });
 }

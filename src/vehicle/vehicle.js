@@ -28,7 +28,7 @@ export class Vehicle {
   /** is this place on the ground under it, or right against it? */
   over(p) { V.copy(p).setY(.5).applyMatrix4(this.place_); return Math.abs(V.x) < this.spec.half[0] + .25 && Math.abs(V.z) < this.spec.half[1] + .25; }
   /** somebody of the game's own at the wheel */
-  get driven() { return !!this.pilot?.on && !this.seated; }
+  get driven() { return !!this.pilot?.on && !this.seated && !this.net; }
   /** the middle of a wheel, in the vehicle's own space */
   hub(i) { return this.wheels[i].position; }
   /** how much of the wind gets to you */
@@ -49,6 +49,7 @@ export class Vehicle {
   // ---------- a frame
   /** before the hands are read: the car moves, and takes you with it */
   drive(dt, real) {
+    if (this.net) return this.game.online.tow(this, dt); /* another player has the wheel */
     const s = this.move; this.fireT = Math.max(0, (this.fireT ?? 0) - dt); if (this.seated) this.pedals(real); else if (this.driven) { this.on = true; this.offT = 0; this.pilot.drive(dt); } else { if (this.on && !this.offT) this.offT = .01; this.gas = 0; this.brake = Math.min(1, this.brake + dt * 2); if (this.offT && this.speed < .5 && (this.offT += dt) > 1.2) { this.on = false; this.offT = 0; } } if (this.fireT > .15) this.gas = 0;
     const n = Math.min(6, Math.max(1, Math.ceil(dt / .009))); if (dt > 0 && (this.seated || this.driven || this.speed > .01 || Math.abs(s.px) + Math.abs(s.pz) > .02 || (this.settle -= dt) > 0 || s.on < s.n || Math.abs(s.vy) > .01)) for (let i = 0; i < n; i++) { s.step(dt / n, this.gas, this.seated || this.driven || this.speed > .2 ? this.brake : 0, this.steer); this.walls(); } if (!this.seated && !this.driven && this.speed <= .01) s.u = 0; this.tyres(dt);
     if (s.shifted) { s.shifted = false; if (this.seated) this.sound('car-shift', .35); } if (s.landed) { this.sound('car-knock', .35 + s.landed * .6, .8); this.shake(.3 + s.landed * .7, 60); this.crewJolt(s.landed * 6); s.landed = 0; } this.place(dt); if (this.seated) { this.seat.carry(real); this.game.body.yaw = Math.atan2(this.root.matrixWorld.elements[8], this.root.matrixWorld.elements[10]); this.getOut(); }
@@ -98,7 +99,7 @@ export class Vehicle {
   // ---------- people
   people(dt) {
     const s = this.move, P = this.game.people, half = this.spec.half; if (!P || dt <= 0) return; const sp = this.speed; for (const p of P.on) {
-      if (p.pos.z < 4 && sp < .1) continue; A.set(p.pos.x, .5, p.pos.z).applyMatrix4(this.inv); const hx = half[0] + .24, hz = half[1] + .24, in_ = Math.abs(A.x) < hx && Math.abs(A.z) < hz;
+      if (p.net) continue; if (p.pos.z < 4 && sp < .1) continue; A.set(p.pos.x, .5, p.pos.z).applyMatrix4(this.inv); const hx = half[0] + .24, hz = half[1] + .24, in_ = Math.abs(A.x) < hx && Math.abs(A.z) < hz;
       if (!p.up) { continue; } if (!in_) { /* here it comes */ if (sp > 3.4 && settings.fear) { C.set(p.pos.x - s.x, 0, p.pos.z - s.z); const t = C.dot(this.vel) / (sp * sp), off = Math.hypot(C.x - this.vel.x * t, C.z - this.vel.z * t); if (t > 0 && t < 1.7 && off < 2.1 && this.game.time > (p.carT ?? 0)) { p.carT = this.game.time + 2.6; V.set(s.x, 1, s.z); if (!p.nerve.scared) p.startle(V.clone(), .95); p.threat = (p.threatV ??= v3()).copy(V); p.nerve.run(); } } continue; }
       if (sp > 2.3) { this.mow(p, sp); continue; } const ox = hx - Math.abs(A.x), oz = hz - Math.abs(A.z); C.set(ox < oz ? Math.sign(A.x) * ox : 0, 0, ox < oz ? 0 : Math.sign(A.z) * oz).applyQuaternion(this.root.quaternion).setY(0); p.pos.add(C); if (sp > .3) { p.shove.addScaledVector(C.normalize(), sp * .9 * Math.min(1, dt * 20)); if (this.game.time > (p.carT ?? 0)) { p.carT = this.game.time + 1.5; P.voice.say(p, 'gasp', .6); } }
     }

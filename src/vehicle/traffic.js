@@ -21,6 +21,7 @@ class Commuter extends Driver {
       this.reset(); this.duty = true; this.k = k; c.parking = { x, z, yaw: Math.atan2(-(q[0] - x), -(q[1] - z)) }; c.home(); c.root.visible = c.blob.visible = true; g.garage.list.push(c); this.p.duty = true; this.p.hp = 100; g.people.count(); this.p.reset(); this.p.aboard.sit(c, 0); this.p.fadeIn = 0; this.p.fig.U.uFade.value = 1; this.mode = 'round'; c.move.u = 6; return true; } return false;
   }
   tick(dt, wanted) {
+    if (this.loan) return; /* another player took it */
     if (!this.duty) { if (wanted && (this.late -= dt) < 0 && !this.arrive()) this.late = .7; return; } const c = this.car, s = c.move, H = this.game.body.head, p = this.p, d = Math.hypot(s.x - H.x, s.z - H.z); if (c.yours) { this.gone = 0; return; }
     if (p.state !== 'ride' && p.shown && p.state !== 'gone' && !p.grips.length && this.secret(p.pos.x, p.pos.z, 26)) p.vanish(); const left = this.man ? !wanted || d > 135 : p.state === 'gone' && d > 45; this.gone = left && this.secret(s.x, s.z) ? this.gone + dt : 0; if (this.gone > 1.5) this.hide();
   }

@@ -14,7 +14,7 @@ export const weight = p => p.rag.kg / 78;
 // what is harder than a fist: how it breaks a leg's hold, and how hard it must land on a head to end it there and then
 const HARD = { bat: { leg: 1.05, out: .62 }, bar: { leg: 1.15, out: .58 }, gun: { leg: .5, out: 1.15 }, brick: { leg: .8, out: .55 }, bottle: { leg: .35, out: .8 }, butt: { leg: .3, out: 9 } };
 /** turns a push at a point into what the springs of the body do with it: bend, twist and tip, each by its own lever */
-function jolt(p, h, dir, k, hard) {
+export function jolt(p, h, dir, k, hard) {
   const s = p.sp, rest = p.look.rest; L.copy(dir).applyAxisAngle(Y, -p.yaw); const z = ZONE[h.bone];
   if (z === 'head') { R.copy(h.rest).sub(rest[B.head]); R.z -= .02; if (hard) { R.y += .05; R.z -= .07; R.x *= .6; } /* the jaw is a longer lever than the middle of the head */ const c = k * (hard ? 200 : 78), put = (q, v, m) => hard ? q.hit(clamp(v, -m, m), 2.6) : q.v += v; put(s.hx, (R.y * L.z - R.z * L.y) * c, 23); put(s.hy, (R.z * L.x - R.x * L.z) * c * (hard ? 1.7 : 1.15), 30); put(s.hz, (R.x * L.y - R.y * L.x) * c * .8, 14); const b = hard ? 1.35 : 1; s.tx.v += (L.z * k * 3.4 + Math.max(0, L.y) * k * 1.6) * b; s.ty.v += (R.z * L.x - R.x * L.z) * k * 16 * b; s.tz.v -= L.x * k * 2.8 * b; s.dip.v += k * .35; return; }
   if (z === 'arm' || z === 'hand') { const r = h.bone % 2 ? 'R' : 'L', sd = r === 'R' ? 1 : -1; s['a' + r].v -= L.z * k * 6; s['o' + r].v += L.x * sd * k * 5; s['e' + r].v += k * 3; s.ty.v -= sd * L.z * k * 2.4; s.tz.v -= L.x * k * 1.4; return; }
@@ -24,6 +24,7 @@ function jolt(p, h, dir, k, hard) {
 
 /** a fist (or an open hand, or something held in it). h = { bone, point, normal, rest }, k = 0..1.2 how hard, from = where the player's head is */
 export function strike(p, h, dir, k, kind, from) {
+  if (p.net) return p.struck(h, dir, k, kind);
   const z = ZONE[h.bone], [stun, air, tip, move, harm] = TAKE[z], m = weight(p), soft = settings.tough ? .5 : 1, awake = p.hp > 0 && !p.asleep, now = p.game.time, slap = kind === 'slap', hard = HARD[kind]; p.threat = (p.threatV ??= v()).copy(from); p.lastHit = { z, bone: h.bone, dir: dir.clone(), power: k, t: now, kind }; if (k > .12 && awake) p.people.witness.report(hard ? 'armed' : 'punch', p);
   const J = k * 30, shove = () => { p.push = { h: { bone: h.bone, point: h.point.clone() }, dir: dir.clone(), J }; };
   if (p.state === 'gone') return; if (p.state === 'down') { p.rag.push(h.bone, h.point, dir, J); for (const P of p.rag.parts) if (P.b.isSleeping()) P.b.wakeUp(); p.rag.still = 0; if (awake && k > .25) { p.people.voice.say(p, 'oof', .4 + .4 * k); p.pain = Math.min(1.4, p.pain + .3 * k); p.floorT = Math.max(p.floorT, p.t + 1.2); if (z === 'head' && rattle(p, k ** 1.4 * soft) && k > .5) sleep(p); } return; }
@@ -43,11 +44,12 @@ export function strike(p, h, dir, k, kind, from) {
 /** Punishment to the head adds up over the whole fight and wears off slowly. One blow leaves them reeling, never out cold; gives back whether they have had all they can take */
 function rattle(p, by) { const m = weight(p) ** .7; p.daze = Math.min(.96, p.daze + by * .6 / m); p.beat += by / m; return p.beat >= p.chin; }
 /** lights out: nothing holds them up, and it takes a while to come back */
-export function knockOut(p) { p.people.witness.report('out', p); p.people.voice.say(p, 'out', .55); p.fall('drop'); p.hurtAt = null; sleep(p); }
+export function knockOut(p) { if (p.net) return; p.people.witness.report('out', p); p.people.voice.say(p, 'out', .55); p.fall('drop'); p.hurtAt = null; sleep(p); }
 function sleep(p) { p.asleep = rnd(3.2, 5.6); p.floorT = p.t + p.asleep + 1.2; p.daze = .55; p.beat = p.chin * .5; }
 
 /** a push that goes on for as long as the hand does. into = which way, by = how much faster the hand is than the body, both m/s. Gives back how much it moved them */
 export function press(p, h, into, by, dt, from) {
+  if (p.net) return 0; /* nobody moves another player */
   const m = weight(p), z = ZONE[h.bone]; if (by <= 0) return 0; if (p.state === 'down') { const P = p.rag, kg = Math.min(9, P.kg * .06); P.push(h.bone, h.point, into, Math.min(by, 2.4) * kg * ease(16, dt)); if (by > .3) for (const q of P.parts) if (q.b.isSleeping()) q.b.wakeUp(); return 0; }
   const limb = z === 'arm' || z === 'hand' ? .4 : z === 'thigh' || z === 'shin' || z === 'foot' ? .5 : z === 'head' ? .65 : 1, add = Math.min(by, 4.5) * ease(4.3 * limb / m ** 1.4, dt); if (add < 1e-5) return 0;
   if (p.state !== 'up') { /* a hand that helps does not knock anybody over */ if (by < 1.6) return 0; p.pushed += add; if (p.pushed > .85) { p.pushed = 0; p.push = { h: { bone: h.bone, point: h.point.clone() }, dir: into.clone(), J: 16 }; p.fall(p.state === 'kneel' ? 'slump' : 'trip'); p.people.voice.say(p, 'effort', .6); } return add; }
@@ -64,7 +66,7 @@ export function pull(p, g, d, dt, speed) {
 }
 
 /** a hand comes at their face and they see it: head back, eyes shut, sometimes the arms come up in time */
-export function flinch(p, from, k) {
+export function flinch(p, from, k) { if (p.net) return;
   const now = p.game.time; if (!p.up || now < (p.ducked ?? 0) || p.asleep || p.daze > .6) return; p.ducked = now + rnd(1, 1.9); A.subVectors(from, p.pos); if (Math.abs(Math.atan2(Math.sin(Math.atan2(-A.x, -A.z) - p.yaw), Math.cos(Math.atan2(-A.x, -A.z) - p.yaw))) > 1.25) return; const s = p.sp; s.hx.v += 2 * k; s.tx.v += 1 * k; s.shug.v += 1.4 * k; s.oz.v += .25 * k; if (Math.random() < .5) { const sd = Math.random() < .5 ? 1 : -1; s.hz.v += sd * 2.4; s.tz.v += sd * 1.6; } p.blink = -.001; p.wince = now + .25; p.threat = (p.threatV ??= v()).copy(from); p.fear = Math.max(p.fear, .5); if (Math.random() < .3 + .3 * p.nerve.bold) for (const a of p.arms) if (!a.grip) p.arm(a, 'box', rnd(.7, 1.3), 15, rnd(0, .05));
 }
 /** what a dazed head does to a body that still stands */

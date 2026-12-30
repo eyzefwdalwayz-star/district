@@ -9,8 +9,8 @@ export class Blast {
   /** nothing solid between two places? The car counts */
   clear(a, b) { D.subVectors(b, a); const l = D.length(); if (l < .05) return true; D.divideScalar(l); return !this.game.physics.cast(a, D, l - .05) && !this.game.garage.cast(a, D, l - .05); }
   /** it goes off */
-  boom(at, from = null) {
-    const g = this.game, y = g.range.heightAt(at.x, at.z), p = v().copy(at); p.y = Math.max(p.y, y + .12); this.show(p, y); g.sound.play('boom', p, 1.25, 1, 7, g.sound.out); this.people(p); if (p.z > 84) g.people.witness.report('blast', null, p); this.things(p);
+  boom(at, from = null, theirs = false) {
+    const g = this.game, y = g.range.heightAt(at.x, at.z), p = v().copy(at); p.y = Math.max(p.y, y + .12); if (!theirs) g.online?.blast('boom', p); this.show(p, y); g.sound.play('boom', p, 1.25, 1, 7, g.sound.out); this.people(p); if (p.z > 84 && !theirs) g.people.witness.report('blast', null, p); this.things(p);
     // bits of it fly everywhere
     const hits = []; for (let i = 0; i < 26; i++) { ball(E); E.y = Math.abs(E.y) * .8 - .12; E.normalize(); const h = g.physics.cast(p, E, 13), c = g.garage.cast(p, E, h?.t ?? 13) ?? h; if (c && c.t > .25) hits.push([c, E.clone()]); if (i < 9) g.garage.pierce(p, E, c?.t ?? 7); } hits.sort((a, b) => a[0].t - b[0].t).forEach(([h, d], i) => { this.late.push({ t: h.t / 260 + i * .004, h, d, loud: i < 7 }); });
     const H = g.body.head, d = H.distanceTo(p), open = this.clear(p, H) || this.clear(p, A.copy(H).setY(H.y - .5)); if (d < 8) { const k = clamp(1 - (d - 1) / 6.2) ** 1.5 * (open ? 1 : .12); if (k > .02) g.health.hurt(130 * k, p, 'blast'); for (const h of Object.values(g.hands)) h.input.buzz(clamp(1.2 - d / 9), 260); if (d < 6.5 && open) g.sound.deaf(clamp(1.2 - d / 6.5)); } else for (const h of Object.values(g.hands)) h.input.buzz(clamp(.5 - d / 50, 0, .5), 120);
@@ -25,7 +25,7 @@ export class Blast {
   }
   people(p) {
     const P = this.game.people; for (const q of P.on) {
-      if (q.state === 'gone') continue; const f = q.fig, d = f.wp[1].distanceTo(p); if (d > 15) continue; const chest = f.wp[2], open = this.clear(p, chest) || this.clear(p, f.wp[0]) || this.clear(p, f.wp[3]), k = clamp(1 - (d - .7) / 6) * (open ? 1 : .15); q.jump = this.game.time; if (k < .1) { if (q.up) { q.startle(p, 1); (q.threatV ??= v()).copy(p); q.threat = q.threatV; if (d < 10 && !q.foe.on) q.nerve.run(); } continue; }
+      if (q.net || q.state === 'gone') continue; const f = q.fig, d = f.wp[1].distanceTo(p); if (d > 15) continue; const chest = f.wp[2], open = this.clear(p, chest) || this.clear(p, f.wp[0]) || this.clear(p, f.wp[3]), k = clamp(1 - (d - .7) / 6) * (open ? 1 : .15); q.jump = this.game.time; if (k < .1) { if (q.up) { q.startle(p, 1); (q.threatV ??= v()).copy(p); q.threat = q.threatV; if (d < 10 && !q.foe.on) q.nerve.run(); } continue; }
       const dir = E.subVectors(chest, p); dir.y = 0; const flat = dir.length(); if (flat < .05) dir.set(rnd(-1, 1), 0, rnd(-1, 1)); dir.normalize(); const alive0 = q.hp > 0; q.hp -= 175 * k ** 1.7 * (settings.tough ? .4 : 1); const dead = q.hp <= 0; for (const g of [...q.grips]) P.touch.release(g.o, true); (q.threatV ??= v()).copy(p); q.threat = q.threatV; q.pain = 1.3; q.fear = 1; q.lastHit = { z: 'chest', bone: 2, dir: dir.clone(), power: 1, t: this.game.time };
       // pieces that reach them leave their marks on the side that faced it
       if (open && k > .25) for (let i = 0; i < 1 + k * 3; i++) { const to = f.wp[[2, 1, 12, 13, 6, 7, 2][Math.random() * 7 | 0]]; D.copy(to).add(C.set(rnd(-.06, .06), rnd(-.06, .06), rnd(-.06, .06))).sub(p).normalize(); const h = f.cast(p, D, 9); if (h) { h.who = q; P.fx.wound(q, h, D.clone(), .3, 'arm'); if (i < 2) P.fx.hit(q, h, D.clone(), .35, 'arm'); } }

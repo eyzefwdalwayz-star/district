@@ -20,8 +20,8 @@ export class Health {
   cast(from, dir) { const H = this.game.body.head, seat = this.game.car.seated; let best = null; for (const [dy, r, z] of [[-.02, .115, 'head'], [-.24, .16, 'body'], [-.4, .165, 'body'], [-.58, .16, 'body'], ...(seat ? [] : [[-.82, .13, 'leg'], [-1.1, .11, 'leg']])]) { V.copy(H); V.y += dy; if (V.y < .05) continue; const t = V.sub(from).dot(dir); if (t < .2) continue; const d2 = V.lengthSq() - t * t; if (d2 < r * r && (!best || t < best.t)) best = { t, z }; } return best; }
   /** how close a bullet passes your ears */
   near(from, dir, far) { const t = V.copy(this.game.body.head).sub(from).dot(dir); return t < 0 || t > far ? 9 : V.addScaledVector(dir, -t).length(); }
-  hurt(n, from, kind) {
-    if (this.down || settings.hurt === 'off') return; if (settings.hurt === 'half') n *= .5; const g = this.game; this.hp -= n; this.since = 0; this.flash = Math.min(1, this.flash + .35 + n * .02); this.from.copy(from); for (const h of Object.values(g.hands)) h.input.buzz(Math.min(1, .45 + n * .02), kind === 'shot' ? 90 : 60); if (kind === 'shot') g.sound.play('hit-body-big', g.body.head, .8, .9, 1); if (this.hp <= 0) this.fall();
+  hurt(n, from, kind, player) {
+    /* another player hits everybody equally hard */ if (this.down || settings.hurt === 'off' && !player) return; if (settings.hurt === 'half' && !player) n *= .5; const g = this.game; this.hp -= n; this.since = 0; this.flash = Math.min(1, this.flash + .35 + n * .02); this.from.copy(from); for (const h of Object.values(g.hands)) h.input.buzz(Math.min(1, .45 + n * .02), kind === 'shot' ? 90 : 60); if (kind === 'shot') g.sound.play('hit-body-big', g.body.head, .8, .9, 1); if (this.hp <= 0) this.fall();
   }
   fall() { this.hp = 0; this.down = .001; this.game.law?.clear(); for (const h of Object.values(this.game.hands)) h.drop?.(); this.game.sound.play('fall-big', this.game.body.head, .8, .8, 1); }
   update(dt) {

@@ -33,6 +33,7 @@ export class Patrol extends Driver {
   get coming() { return this.duty && !!this.man && this.law.heat > 0 && !this.there && this.t < 40; }
   /** at an end of a road far from you, best where you do not look */
   dispatch() {
+    if (this.loan) return false;
     const g = this.game, H = g.body.head, e = g.headM.elements, c = this.car; let best = null, top = 1e9; for (const q of ENDS) { const d = Math.hypot(q[0] - H.x, q[1] - H.z); if (d < 38 || g.garage.list.some(o => Math.hypot(o.move.x - q[0], o.move.z - q[1]) < 6)) continue; const look = -((q[0] - H.x) * e[8] + (q[1] - H.z) * e[10]) / d, s = far({ x: q[0], z: q[1] }, H) + (look > .4 && d < 130 && !g.physics.cast(H.clone(), V.set((q[0] - H.x) / d, 0, (q[1] - H.z) / d).clone(), d - 4) ? 90 : 0); if (s < top) { top = s; best = q; } } if (!best) return false;
     this.duty = true; this.told = this.looked = false; c.parking = { x: best[0], z: best[1], yaw: best[2] }; c.home(); c.root.visible = c.blob.visible = true; g.garage.list.push(c); for (const p of this.crew) { p.duty = true; p.hp = 100; } g.people.count(); for (const p of this.crew) { p.reset(); p.aboard.sit(c, p.seat_); p.fadeIn = 0; p.fig.U.uFade.value = 1; } this.reset(); this.mode = 'come'; this.t = 0; c.move.u = 9; return true;
   }

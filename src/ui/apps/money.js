@@ -13,7 +13,7 @@ export class MoneyApp {
   get ink() { return /send|all|done/.test(this.view) ? TEXT : '#fff'; }
   /** what the picture depends on */
   get key() { const w = this.game.wallet; return [w.cash, w.bank, w.locked].join(); }
-  near() { const H = this.game.body.head; return this.game.people.on.filter(p => p.shown && p.up && !p.cop && p.pos.distanceTo(H) < 9).sort((a, b) => a.pos.distanceTo(H) - b.pos.distanceTo(H)).slice(0, 6); }
+  near() { const H = this.game.body.head; return this.game.people.on.filter(p => p.shown && p.up && !p.cop && !p.net && p.pos.distanceTo(H) < 9).sort((a, b) => a.pos.distanceTo(H) - b.pos.distanceTo(H)).slice(0, 6); }
   draw(q) { this[this.view](q); }
   green(q) { const x = q.x, H = this.ph.H, g = x.createLinearGradient(0, 0, W, 420); g.addColorStop(0, '#12a873'); g.addColorStop(1, DEEP); x.fillStyle = g; x.fillRect(0, 0, W, H); }
   white(q, title, to) { const x = q.x; x.fillStyle = '#f3f6f4'; x.fillRect(0, 0, W, this.ph.H); q.text(title, W / 2, 76, 27, TEXT, 'center', 800, SANS, 220); back(q, GREEN, () => this.go(to), 76); }

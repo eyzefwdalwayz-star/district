@@ -15,7 +15,7 @@ export class Witness {
   /** nothing in between, and not behind them unless it is close enough to hear */
   sees(p, at, hear = 4) { const h = p.fig.wp[3]; A.subVectors(at, h); const l = A.length(); if (l > hear && Math.abs(wrap(Math.atan2(-A.x, -A.z) - p.yaw - p.sp.hy.x)) > 1.35) return false; return l < .6 || !this.game.physics.cast(h.clone(), A.divideScalar(l).clone(), Math.max(.1, l - .45)); }
   /** somebody who is not already busy with something worse */
-  free(p) { return p.up && p.gy !== undefined && !p.grips.length && !p.nerve.scared && !p.foe.on && !p.desk?.busy && !(p.asleep > 0) && p.hp > 40 && !p.cop && !this.people.crew.includes(p); }
+  free(p) { return !p.net && p.up && p.gy !== undefined && !p.grips.length && !p.nerve.scared && !p.foe.on && !p.desk?.busy && !(p.asleep > 0) && p.hp > 40 && !p.cop && !this.people.crew.includes(p); }
   /** the player did something. who = to whom, or null; at = where */
   report(kind, who, at = who?.fig.wp[2]) {
     const g = this.game, now = g.time; if (g.range.hall || !at) return; const [bad, far] = WHAT[kind], old = this.last.get(who ?? kind); if (old && now - old.t < 1.4 && bad <= old.bad) return; this.last.set(who ?? kind, { t: now, bad }); if (this.last.size > 40) this.last.clear(); this.calm = 0; g.law?.did(kind, who, at); if (who && kind !== 'aim') (this.down ??= new Set()).add(who);

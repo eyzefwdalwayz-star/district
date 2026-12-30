@@ -34,6 +34,6 @@ export class Hoop {
   in(b) {
     const g = this.game, three = this.from > 6.3; g.sound.play('net', b.root.position, .95, 1, 2.2); if (!this.live) return; this.live = false; this.row++; g.hud.note(this.row > 1 ? `${this.row} in a row` : three ? 'Three points' : 'Two points'); if (this.row > this.best) { this.best = this.row; try { localStorage.setItem('district.hoops', String(this.best)); } catch { /* same */ } if (this.row > 2) g.hud.note(`${this.row} in a row, your best yet`); }
     // whoever stands around likes that
-    if (three || this.row > 2) { const p = g.people.on.find(q => q.up && !q.nerve.scared && !q.foe.on && Math.hypot(q.pos.x - 52, q.pos.z - 72) < 14); if (p && !g.talk.busy(p)) g.talk.say(p, ['Oh! From there?', 'Okay, okay. I see you.', 'Money!', 'Do that again!'][Math.random() * 4 | 0]); }
+    if (three || this.row > 2) { const p = g.people.on.find(q => q.up && !q.net && !q.nerve.scared && !q.foe.on && Math.hypot(q.pos.x - 52, q.pos.z - 72) < 14); if (p && !g.talk.busy(p)) g.talk.say(p, ['Oh! From there?', 'Okay, okay. I see you.', 'Money!', 'Do that again!'][Math.random() * 4 | 0]); }
   }
 }

@@ -43,7 +43,7 @@ export class Charge extends Throwable {
   }
   /** people who see it land do not wait for it */
   warn() { if ((this.told = (this.told ?? 0) - 1) > 0) return; this.told = 12; const g = this.game, p = this.root.position; for (const q of g.people.on) { if (!q.up || q.grips.length || q.nerve.mode === 'flee' || q.ran === this) continue; const d = q.pos.distanceTo(p); if (d > 5.5 || !g.blast.clear(q.fig.wp[3], A.copy(p).setY(p.y + .1))) continue; q.ran = this; q.startle(p.clone(), 1); (q.threatV ??= v()).copy(p); q.threat = q.threatV; if (q.foe.on) q.foe.stop(3); q.nerve.run(); if (Math.random() < .6) g.people.voice.say(q, 'gasp', 1); } }
-  go() { this.done = true; this.open = true; if (this.id === 'smoke') { this.cloud = this.game.blast.smoke(this); return; } const at = v().copy(this.root.position); this.remove(); this.game.blast.boom(at); }
+  go() { this.done = true; this.open = true; if (this.id === 'smoke') { this.cloud = this.game.blast.smoke(this); this.game.online?.blast('smoke', this.root.position); return; } const at = v().copy(this.root.position); this.remove(); this.game.blast.boom(at); }
   /** another blast right beside it */
   shock(d) { if (this.id === 'grenade' && !this.done && this.lever && d < 1.4) { this.pin = this.lever = false; this.t = this.fuse - .12 - Math.random() * .2; } }
   remove() { this.bit?.o.removeFromParent(); super.remove(); }
@@ -67,7 +67,7 @@ export class Molotov extends Throwable {
   smash(at, who, dir, h) {
     if (this.gone) return; const g = this.game, p = v().copy(at ?? this.root.position), fire = !!this.lit; shards(g, p, [.42, .2, .05], 34); g.sound.play('glass', p, 1, 1, 2.6); this.remove(); const y = g.range.heightAt(p.x, p.z);
     if (who) { g.people.voice.thud(p, .5, h ? 'chest' : 'chest'); who.shove.addScaledVector(dir, 1.2); g.people.voice.say(who, 'oof', .8); if (!fire) { who.nerve.struck?.(.6); } } for (let i = 0; i < 12; i++) g.fx.puff({ p, v: V.set(Math.random() - .5, Math.random() * .8, Math.random() - .5).multiplyScalar(5), dir: V, life: .35, s0: .012, c: fire ? [1, .5, .1] : [.5, .4, .25], glow: fire ? 2.5 : .6, solid: fire ? 0 : .5, kind: 3, g: 9, drag: 1 });
-    if (fire) { const F = g.fire, down = p.y - y; F.spill(V.set(p.x, y, p.z), down > 1.3 && !who ? 1.2 : 1.55); if (who) F.light(who); for (const q of g.people.on) if (q !== who && q.state !== 'gone' && q.fig.wp[1].distanceTo(p) < 1.15) F.light(q); }
+    if (fire) { const F = g.fire, down = p.y - y; g.online?.blast('fire', p); F.spill(V.set(p.x, y, p.z), down > 1.3 && !who ? 1.2 : 1.55); if (who) F.light(who); for (const q of g.people.on) if (q !== who && q.state !== 'gone' && q.fig.wp[1].distanceTo(p) < 1.15) F.light(q); }
   }
   shock() { this.broken = true; }
   out() { this.game.fire.torches.delete(this.lit); this.lit = null; this.loop?.stop(); this.loop = null; }
