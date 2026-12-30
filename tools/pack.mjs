@@ -2,7 +2,7 @@
 import fs from 'fs'; import zlib from 'zlib'; import { createHash } from 'crypto'; import { build } from 'esbuild';
 const R = new URL('..', import.meta.url).pathname, MOST = 3.2e6, hash = b => createHash('sha256').update(b).digest('hex').slice(0, 10);
 /** the crews of the hidden places: fetched on their own when you come near one */
-const LATER = /^(axle|rigg|marl|brine|quill|nib)\./;
+const LATER = /^(axle|rigg|marl|brine|quill|nib|frost|hask|voss)\./;
 export async function pack() {
   fs.mkdirSync(R + 'pack', { recursive: true }); const files = {}, parts = [], groups = ['models', 'people', 'sounds'];
   for (const g of groups) { let list = [], n = 0, k = 0; const close = () => { if (!n) return; const b = Buffer.concat(list), name = `${g}-${k++}-${hash(b)}.bin`; if (!fs.existsSync(R + 'pack/' + name)) fs.writeFileSync(R + 'pack/' + name, b); parts.push([name, b.length]); list = []; n = 0; };

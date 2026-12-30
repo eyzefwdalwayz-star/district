@@ -1,5 +1,5 @@
-// Three places nobody tells you about: a breaker's yard behind the closed end of Foundry Avenue, a tug on blocks where the River Walk stops, and a print shop behind the garages of the alley.
-// Each has one way in. What there is to find in them is in shop/finds.js.
+// Places nobody tells you about: a breaker's yard behind the closed end of Foundry Avenue, a tug on blocks where the River Walk stops, a print shop behind the garages of the alley, and a cold store that is not for fish (coldstore.js).
+// Each has its own way in. What there is to find in them is in shop/finds.js.
 import * as THREE from 'three';
 import { Kit, Side } from './kit.js';
 import { Signs } from './paint.js';
@@ -7,6 +7,7 @@ import { room, lampStrip } from './rooms.js';
 import { boards, fence, tree, litter, FALL } from './homes.js';
 import { safe, carton, stack, spot } from './backs.js';
 import { gangs } from './gangs.js';
+import { coldstore } from './coldstore.js';
 import { patch, mark } from './grime.js';
 import { R, reseed, pick, sash } from './facade.js';
 
@@ -16,9 +17,10 @@ export const HIDEOUTS = [
   { id: 'yard', name: 'The Breaker’s Yard', room: [62, 84, 21.4, 41.9], pin: [73, 32], door: [109.8, 47], in: [63, 83, 22, 41] },
   { id: 'boat', name: 'The Marguerite', room: [96, 112, 166, 180.6], pin: [102.5, 172], door: [110.5, 163], in: [96.1, 111.4, 167.5, 180] },
   { id: 'print', name: 'Dunn Bros. Printing', room: [-21, -7, 132, 153.5], pin: [-14, 146], door: [-16, 129.5], in: [-20, -8, 142.6, 153] },
+  { id: 'cold', name: 'Basin Cold Storage', room: [84, 108, 134, 166], pin: [96, 150], door: [110, 162.5], in: [85, 107.5, 135, 165.2] },
 ];
 /** where you can be, on top of what the streets allow */
-const FREE = [[62.4, 84.4, 21.6, 41.7], [82.4, 101.6, 31.6, 34.4], [100.3, 111.5, 26.4, 46], [96, 111.5, 163.8, 180.5], [-20.75, -7.25, 130.2, 153.25]];
+const FREE = [[62.4, 84.4, 21.6, 41.7], [82.4, 101.6, 31.6, 34.4], [100.3, 111.5, 26.4, 46], [96, 111.5, 163.8, 180.5], [-20.75, -7.25, 130.2, 153.25], [84.3, 107.8, 134.3, 165.8], [107.2, 109.4, 161.98, 163.12], [96.32, 97.58, 165.2, 167.6]];
 /** steps and decks: x0 x1 z0 z1, height at z0, at z1 */
 const DECKS = [[101.95, 103.25, 174.5, 178.9, DECK, UP], [100.4, 104.6, 167.2, 174.6, DECK, DECK], [62, 84, 20, 42, 0, 0]];
 export const deckAt = (x, z) => { for (const [a, b, c, d, h, t] of DECKS) if (x >= a && x <= b && z >= c && z <= d) return h + (t - h) * (z - c) / (d - c); };
@@ -28,7 +30,7 @@ export function widen(keep) { const A = new THREE.Vector3(); return (p, r) => { 
 
 export class Hideouts {
   constructor(st) {
-    this.st = st; const S = this.signs = new Signs(3072), K = this.kits = { yard: new Kit(0, 1e4), boat: new Kit(0, 1e4), print: new Kit(0, 1e4) }; this.at = {}; reseed(4242); this.yard(K.yard, S); this.boat(K.boat, S); this.print(K.print, S); gangs(this);
+    this.st = st; const S = this.signs = new Signs(3072), K = this.kits = { yard: new Kit(0, 1e4), boat: new Kit(0, 1e4), print: new Kit(0, 1e4), cold: new Kit(0, 1e4) }; this.at = {}; reseed(4242); this.yard(K.yard, S); this.boat(K.boat, S); this.print(K.print, S); coldstore(this, K.cold, S); gangs(this);
   }
   slab(x0, x1, z0, z1, y) { this.st.range.physics.box([(x0 + x1) / 2, y - .25, (z0 + z1) / 2], [x1 - x0, .5, z1 - z0], this.st.range.solid('wall')); }
   /** old steel sheets, standing on end */
@@ -74,7 +76,7 @@ export class Hideouts {
   // ---------- the tug on blocks
   boat(k, S) {
     const st = this.st; this.slab(84, 112.4, 179, 187, UP); const F0 = 166; // a board fence, and the one place where a board is loose
-    { const f = (a, b) => fence(k, st, a, F0, b, F0, { h: 2.3, c: '#7f7360' }); f(96, 101); f(101, 109.9); f(111.15, 111.6); /* the loose ones hang aside */ for (const [x, r] of [[110.02, .5], [111.02, -.34]]) { const c = Math.cos(r), s = Math.sin(r), P = (a, y) => [x + a * c - (y - 2.2) * s, 2.2 + a * s + (y - 2.2) * c, F0 - .07]; k.quad('wood', P(.09, .15), P(-.09, .15), P(-.09, 2.3), P(.09, 2.3), '#8f8069', [[0, 0], [2, 0], [2, .2], [0, .2]]); const Q = (a, y) => { const p = P(a, y); p[2] = F0 - .04; return p; }; k.quad('wood', Q(-.09, .15), Q(.09, .15), Q(.09, 2.3), Q(-.09, 2.3), '#7f7360', [[0, 0], [2, 0], [2, .2], [0, .2]]); } const W = new Side(k, 107.4, F0 - .05, 'S'); W.face('sign', 0, 2.2, 1.1, 1.85, .012, '#ffffff', S.words(440, 150, '#efe9d8', [['END OF THE WALK', 48, '#1c1a18', .36, '900'], ['nothing to see here', 32, '#7a2a22', .72, '600']]), true); }
+    { const f = (a, b) => fence(k, st, a, F0, b, F0, { h: 2.3, c: '#7f7360' }); f(108.05, 109.9); f(111.15, 111.6); /* the loose ones hang aside */ for (const [x, r] of [[110.02, .5], [111.02, -.34]]) { const c = Math.cos(r), s = Math.sin(r), P = (a, y) => [x + a * c - (y - 2.2) * s, 2.2 + a * s + (y - 2.2) * c, F0 - .07]; k.quad('wood', P(.09, .15), P(-.09, .15), P(-.09, 2.3), P(.09, 2.3), '#8f8069', [[0, 0], [2, 0], [2, .2], [0, .2]]); const Q = (a, y) => { const p = P(a, y); p[2] = F0 - .04; return p; }; k.quad('wood', Q(-.09, .15), Q(.09, .15), Q(.09, 2.3), Q(-.09, 2.3), '#7f7360', [[0, 0], [2, 0], [2, .2], [0, .2]]); } const W = new Side(k, 109.85, F0 - .05, 'S'); W.face('sign', 0, 1.7, 1.1, 1.68, .012, '#ffffff', S.words(440, 150, '#efe9d8', [['END OF THE WALK', 48, '#1c1a18', .36, '900'], ['nothing to see here', 32, '#7a2a22', .72, '600']]), true); }
     { const W = new Side(k, 94, 166, 'E'); for (let z = 166; z < 180.6; z += 5) { const e = Math.min(180.6, z + 5); k.quad('brick', [94.02, 0, e], [94.02, 0, z], [94.02, 6.2, z], [94.02, 6.2, e], '#8d5a44', [[-e, 0], [-z, 0], [-z, 6.2], [-e, 6.2]], [.7, .7, 1, 1]); } void W; st.solid(84, 94.05, 166, 180.6, 6.2);  } fence(k, st, 94, 180.6, 111.6, 180.6, { h: 2.1, c: '#7f7360' }); st.solid(111.6, 112.2, 170, 181, 1.25, { kind: 'steel' });
     for (let x = 94; x < 111.5; x += 6) k.quad('grass', [x, UP + .006, 180.6], [Math.min(111.6, x + 6), UP + .006, 180.6], [Math.min(111.6, x + 6), UP + .006, 166], [x, UP + .006, 166], '#a09a78', [[x, -180.6], [x + 6, -180.6], [x + 6, -166], [x, -166]]);
     // the hull: rows of planks from bow (small z) to stern
@@ -93,7 +95,7 @@ export class Hideouts {
     const L = new Side(k, X1, A1, 'S'), G = safe(st, new Side(k, X0, A1, 'E'), .1, y, '#5a4640'); { /* a bunk with a blanket, a coat on a hook */ const E = new Side(k, X1, A0, 'W'); E.box('wood', .5, 2.35, y, y + .42, 0, .62, '#7a5b40', true); E.box('flat', .52, 2.33, y + .42, y + .54, .02, .6, '#d9d0b8', true); E.box('flat', 1.05, 2.34, y + .54, y + .57, .01, .63, '#3f5a6a', true); E.box('flat', 1.05, 2.34, y + .3, y + .57, .625, .64, '#3a5362', true); E.box('flat', .56, .92, y + .54, y + .63, .1, .52, '#efe9dc', true); st.solid(X1 - .64, X1, A0 + .5, A0 + 2.35, y + .57, { kind: 'wood', car: false }); void L; } lampStrip(k, X, 170.7, t - .05, .14, .5); k.inside = false;
     for (const q of [[x0, X - .5, z1 - .08, z1], [X + .35, x1, z1 - .08, z1], [x0, x1, z0, z0 + .08], [x0, x0 + .08, z0, z1], [x1 - .08, x1, z0, z1]]) st.solid(...q, DECK + 1.1, { kind: 'wood', car: false, y0: DECK }); st.rooms.push([x0, x1, z0, z1, 'The Marguerite']); st.lids.push([x0, x1, z0, z1, t]);
     // round about: rope, drums, a rowing boat upside down, crab pots, trees that came by themselves
-    this.drum(k, 97.1, 168, '#3f5a6a'); this.drum(k, 97.8, 167.6, '#8a5238'); this.drum(k, 96.6, 168.8, '#5f6668'); for (let i = 0; i < 6; i++) { const r = .34 - (i % 2) * .05; for (let j = 0; j < 12; j++) { const a = j / 12 * 6.2832, b = (j + 1) / 12 * 6.2832, y = UP + .04 + i * .055; k.tube('flat', [107.4 + Math.cos(a) * r, y, 169.6 + Math.sin(a) * r], [107.4 + Math.cos(b) * r, y, 169.6 + Math.sin(b) * r], .03, .03, i % 2 ? '#b09a6a' : '#c4ae7c', 5); } }
+    this.drum(k, 98.45, 167.1, '#3f5a6a'); this.drum(k, 98.6, 167.9, '#8a5238'); this.drum(k, 95.3, 167.2, '#5f6668'); for (let i = 0; i < 6; i++) { const r = .34 - (i % 2) * .05; for (let j = 0; j < 12; j++) { const a = j / 12 * 6.2832, b = (j + 1) / 12 * 6.2832, y = UP + .04 + i * .055; k.tube('flat', [107.4 + Math.cos(a) * r, y, 169.6 + Math.sin(a) * r], [107.4 + Math.cos(b) * r, y, 169.6 + Math.sin(b) * r], .03, .03, i % 2 ? '#b09a6a' : '#c4ae7c', 5); } }
     { const cx = 97.4, cz = 174.4, n = 8, w = t => .62 * Math.sin(Math.min(1, .18 + t * 1.3) * Math.PI / 2) * (t > .8 ? 1 - (t - .8) * 1.4 : 1); for (let i = 0; i < n; i++) { const p = t => { const z = cz - 1.6 + 3.2 * t, q = w(t); return [[-q, UP + .05, z], [-q * .82, UP + .36, z], [0, UP + .5, z], [q * .82, UP + .36, z], [q, UP + .05, z]].map(v => [cx + v[0], v[1], v[2]]); }, a = p(i / n), b = p((i + 1) / n); for (let j = 0; j < 4; j++) k.quad('wood', a[j], b[j], b[j + 1], a[j + 1], ['#5f8a8a', '#6f9a98', '#6f9a98', '#5f8a8a'][j], [[i * .4, j * .3], [i * .4 + .4, j * .3], [i * .4 + .4, j * .3 + .3], [i * .4, j * .3 + .3]]); } st.solid(cx - .6, cx + .6, cz - 1.6, cz + 1.6, UP + .5, { kind: 'wood' }); }
     for (const [x, z, y] of [[107.8, 176.4, 0], [108.7, 176.5, 0], [108.2, 176.5, .42]]) { for (const [a, b, c, d, e, f] of [[-.4, .4, 0, .03, -.3, .3]]) k.box('wood', x + a, x + b, UP + y + c, UP + y + d, z + e, z + f, '#8a7456', 'xXYzZ'); for (const a of [-.39, 0, .36]) for (const [p, q] of [[-.29, -.26], [.26, .29]]) k.box('wood', x + a, x + a + .03, UP + y, UP + y + .4, z + p, z + q, '#8a7456', 'xXzZY'); for (let i = 0; i < 6; i++) for (const s of [-.3, .285]) k.box('wood', x - .4, x + .4, UP + y + .05 + i * .062, UP + y + .068 + i * .062, z + s, z + s + .015, '#9a8462', 'xXYyzZ'); k.box('wood', x - .4, x + .4, UP + y + .4, UP + y + .42, z - .3, z + .3, '#8a7456', 'xXYyzZ'); } st.solid(107.4, 109.1, 176.2, 176.8, UP + .84, { kind: 'wood' });
     tree(k, st, 109.4, 172.2, { s: .8, leaves: FALL[0] }); tree(k, st, 98.2, 178.7, { s: .9, leaves: FALL[2] }); litter(k, 104, 174, 8, 90, UP + .014); k.tube('flat', [106.6, 0, 178.9], [106.6, 4.4, 178.9], .06, .05, '#6f6048', 7); k.box('glow', 106.3, 106.9, 4.3, 4.38, 178.7, 179.1, '#ffe9c0', 'xXYyzZ');
@@ -129,5 +131,6 @@ export class Hideouts {
   /** each one is drawn only from where it can be seen */
   update(game) {
     const H = game.body.head, P = this.parts, x = H.x, z = H.z; P.yard.visible = x > 60 && z < 100; for (const m of P.yard.children) if (m.userData.inside) m.visible = z < 42 && x < 100; P.boat.visible = x > 84 && z > 112 && z < 185; for (const m of P.boat.children) if (m.userData.inside) m.visible = z > 164; const inn = x > -22 && x < -6 && z > 126 && z < 154; P.print.visible = inn || x > -46 && x < 8 && z > 125.8 && z < 134 || game.range.lot.street.tower?.level > 2; for (const m of P.print.children) if (m.userData.inside) m.visible = inn;
+    const E = game.headM?.elements, to = (a, b) => { const l = Math.hypot(a - x, b - z); return !E || l < 1.2 ? 1 : -((a - x) * E[8] + (b - z) * E[10]) / l / (Math.hypot(E[8], E[10]) || 1); }, c = this.inCold = x > 84 && x < 108 && z > 134 && z < 166 && H.y < 5; this.sealed = c && !(Math.abs(this.steel?.a ?? 0) > .03) && !(z > 159 && x > 92 && x < 101.5 && to(97, 166) > -.15); if (this.sealed && x > 98) P.boat.visible = false; P.cold.visible = c || P.boat.visible; const see = c || z > 165 && z < 177 && x > 91 && x < 103 && to(97, 165.6) > -.15 || Math.abs(this.steel?.a ?? 0) > .03 && x > 107 && z > 155 && z < 170; for (const m of P.cold.children) m.visible = m.userData.inside ? see : !c || z > 158;
   }
 }

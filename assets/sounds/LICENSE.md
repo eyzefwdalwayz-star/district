@@ -50,4 +50,4 @@ Changes made: the takes were trimmed, levelled, tuned to eleven different voices
 
 `bus-idle`, `bus-run`, `bus-open`, `bus-shut`, `bus-air`, `bus-bell`, `bus-horn`: made for this game by `tools/bake-bus-sounds.py`.
 
-`gang-whistle`: made for this game by `tools/bake-gang-sounds.py`.
+`gang-whistle`, `vault-open`: made for this game by `tools/bake-gang-sounds.py`.

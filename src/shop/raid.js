@@ -58,7 +58,7 @@ export class Raid {
   }
   /** one thing at a time, so nothing stutters */
   fill(d) {
-    const o = d.items.find(o => !o.it && !o.gone); if (o) { o.it = this.make(o.q); if (!o.it) { o.gone = true; return; } lay(o.it, d.G.loot[o.i]); o.it.keep = 1e9; o.it.raid = d.id; o.at = o.it.root.position.clone(); return; }
+    const o = d.items.find(o => !o.it && !o.gone && !(d.G.loot[o.i].shut && !this.game.secure?.open)); if (o) { o.it = this.make(o.q); if (!o.it) { o.gone = true; return; } lay(o.it, d.G.loot[o.i]); o.it.keep = 1e9; o.it.raid = d.id; o.at = o.it.root.position.clone(); return; }
     const i = d.want.findIndex((w, i) => w && !d.men[i]?.duty); if (i < 0) return; d.want[i] = false; const p = d.men[i], look = LOOKS[d.G.posts[i].look]; if (p) { p.duty = true; p.beaten = p.missed = p.fought = p.dead = false; this.game.people.count(); return; } if (!look) { d.want[i] = true; fetchLook(this.game, d.G.posts[i].look); return; }
     const q = d.men[i] = this.game.people.add({ ...d.G.posts[i], look: undefined, gang: d.id, zone: 'den', area: d.G.zone.length > 1 || d.id === 'boat' ? undefined : [d.G.zone[0][0] + .4, d.G.zone[0][1] - .4, d.G.zone[0][2] + .4, d.G.zone[0][3] - .4] }, look); q.place.area ??= area(d.G.zone, q.place); q.den = d; q.berth = i; q.duty = true; this.game.people.count();
   }

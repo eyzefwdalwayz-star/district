@@ -1,4 +1,4 @@
-// What there is to find: three places nobody tells you about (city/hideouts.js), a safe in each, and twelve old tram tokens all over the city. What you found stays found.
+// What there is to find: the places nobody tells you about (city/hideouts.js), a safe in each, and twelve old tram tokens all over the city. What you found stays found.
 import * as THREE from 'three';
 import { Screen } from '../ui/touch.js';
 import { Safe } from './safe.js';
@@ -19,7 +19,7 @@ export class Finds {
   // ---------- the safe in each: its numbers are on a note somewhere about the place, elsewhere every time
   box(q, at) {
     const g = this.game, me = this, st = g.range.lot.street, group = new THREE.Group(), paper = new THREE.Group(); st.group.add(group, paper); const guard = { game: g, s: { id: q.id }, st, code: '', known: false, hint: 'The numbers are on a note somewhere near', crime() { me.got.safe[q.id] = Date.now(); me.save(); g.sound.play('job-done', g.body.head, .4); } }, safe = new Safe(guard, at.safe, group);
-    const note = new Screen(g, .1, .1, 160, s => { s.rect(0, 0, 160, 160, 0, '#efe6c8'); s.rect(70, 6, 20, 20, 10, '#a5302a'); s.x.save(); s.x.translate(80, 74); s.x.rotate(.05); s.text({ yard: 'the box', boat: 'don’t forget', print: 'paper money' }[q.id], 0, -10, 25, '#2b3a6b', 'center', 600, HAND, 140); s.text(safe.code, 0, 44, 54, '#2b3a6b', 'center', 700, HAND, 146); s.x.restore(); }, { glow: false }); paper.add(note.mesh); group.visible = paper.visible = false;
+    const note = new Screen(g, .1, .1, 160, s => { s.rect(0, 0, 160, 160, 0, '#efe6c8'); s.rect(70, 6, 20, 20, 10, '#a5302a'); s.x.save(); s.x.translate(80, 74); s.x.rotate(.05); s.text({ yard: 'the box', boat: 'don’t forget', print: 'paper money', cold: 'keep it cold' }[q.id], 0, -10, 25, '#2b3a6b', 'center', 600, HAND, 140); s.text(safe.code, 0, 44, 54, '#2b3a6b', 'center', 700, HAND, 146); s.x.restore(); }, { glow: false }); paper.add(note.mesh); group.visible = paper.visible = false;
     const b = { q, at, group, paper, safe, guard, note, fill() { safe.reset(); guard.known = false; let i; do i = Math.random() * at.notes.length | 0; while (i === b.where && at.notes.length > 1); b.where = i; const n = at.notes[i]; note.mesh.position.set(...n.p); note.mesh.rotation.set(0, n.yaw, 0); note.mesh.rotateZ((i % 2 ? -1 : 1) * .07); note.mesh.updateMatrixWorld(true); note.dirty = true; const t = me.got.safe[q.id]; if (t && Date.now() - t < DAY) { safe.open = true; safe.swing = 1.95; safe.g.rotation.y = safe.yaw - 1.95; safe.pad.dirty = true; note.mesh.visible = false; } else note.mesh.visible = true; } }; b.fill(); return b;
   }
   read(b) { const m = b.note.mesh, e = this.game.headM.elements; if (b.guard.known || !m.visible || b.safe.open) return; m.getWorldPosition(V).sub(this.game.body.head); const d = V.length(); if (d < 1.6 && -(V.x * e[8] + V.y * e[9] + V.z * e[10]) > d * .82) { b.guard.known = true; this.game.hud.note('Safe code: ' + b.safe.code); } }

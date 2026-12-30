@@ -14,7 +14,7 @@ const out = await r.run(async () => {
   p = go([[102.6, 173], [105.6, 173]]); ok(p.x < 104.6, 'not over the side' + say(p));
   p = go([[-10, 129], [-16, 129], [-16, 134], [-14, 139], [-13.8, 141], [-13.8, 144.5], [-11, 147], [-11, 151]]); ok(ends(p, -11, 151), 'into the print shop' + say(p));
   p = go([[-12, 129], [-12, 136]]); ok(p.z < 132, 'not through the boards' + say(p));
-  const spots = { yard: [66, 23, 63, 23], boat: [102.5, 171, 101.5, 171], print: [-14, 151, -14, 153] };
+  const spots = { yard: [66, 23, 63, 23], boat: [102.5, 171, 101.5, 171], print: [-14, 151, -14, 153], cold: [104, 154, 106, 156.5] };
   for (const b of f.boxes) {
     const id = b.q.id, cash = g.wallet.cash; await stand(...spots[id]); ok(f.got.place.includes(id), id + ' counts as found');
     for (const n of b.at.notes) { const q = new X.Vector3(...n.p); ok([.3, .55, .8].some(d => { const s = V(q.x + Math.sin(n.yaw) * d, q.z + Math.cos(n.yaw) * d); return g.range.free(s, .2) && Math.abs(st.height(s.x, s.z) + 1.4 - q.y) < 1.1; }), `${id} note can be read`); }
@@ -24,6 +24,6 @@ const out = await r.run(async () => {
   const c = f.tokens.find(t => t.i === 0); await stand(c.p.x - .4, c.p.z + .3, c.p.x, c.p.z); f.take(c, g.hands.right); ok(f.got.token.length === 1 && !c.on, 'a token taken');
   const reach = f.tokens.filter(t => { let hit = false; for (let a = 0; a < 6.28 && !hit; a += .4) for (const d of [.35, .6]) { const s = V(t.p.x + Math.cos(a) * d, t.p.z + Math.sin(a) * d), ok_ = g.range.free(s, .2); if (ok_ && Math.abs(t.p.y - st.height(s.x, s.z)) < 1.8) { hit = true; break; } } return !hit; }).map(t => t.i); ok(!reach.length, 'every token within reach ' + reach);
   const float = f.tokens.map(t => { const h = g.physics.cast(t.p.clone().setY(t.p.y + .3), new X.Vector3(0, -1, 0), 2); return h ? +(t.p.y - h.point.y).toFixed(2) : 'none'; }); L.push('gaps ' + float);
-  const k = JSON.parse(localStorage.getItem('district.finds')); ok(k.place.length === 3 && k.token.length === 1, 'kept: ' + JSON.stringify(k)); return L;
+  const k = JSON.parse(localStorage.getItem('district.finds')); ok(k.place.length === 4 && k.token.length === 1, 'kept: ' + JSON.stringify(k)); return L;
 });
 for (const l of out) console.log(l); await r.close(); process.exit(out.some(l => /^FAIL/.test(l)) ? 1 : 0);
