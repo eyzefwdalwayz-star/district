@@ -2,7 +2,7 @@
 import { W, circle, lift, lines, pin, back, wrap } from './kit.js';
 import { SANS } from '../touch.js';
 import { AREA, PX } from '../hud.js';
-import { PLACES } from '../../city/places.js';
+import { PLACES, ATMS } from '../../city/places.js';
 import { far, way, LAKE, FOUNDRY, VINE, MERCER, ORCHARD_AVE } from '../../vehicle/roads.js';
 
 export const ink = '#1d2126';
@@ -18,7 +18,7 @@ export function sheet(ph, q, w, h, cx, cy, z, small) {
   const g = ph.game, x = q.x, H = g.body.head, X = a => cx + (a - H.x) * z, Z = b => cy + (b - H.z) * z; paper ??= g.hud.plan(PAPER); x.fillStyle = PAPER.ground; x.fillRect(0, 0, w, h); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(paper, X(AREA[0]), Z(AREA[2]), paper.width / PX * z, paper.height / PX * z);
   if (!small) { /* street names, as many as fit without touching */ x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.font = `600 17px ${SANS}`; for (const [n, c, up, [a, b]] of STREETS) { const need = x.measureText(n).width + 90, P = [], m = (a + b) / 2, k = Math.max(1, Math.min(4, Math.floor((b - a) * z / need))); for (let i = 0; i < k; i++) P.push(k === 1 ? m : a + (b - a) * (i + .5) / k); for (const t of P) { x.save(); if (up) { x.translate(X(c), Z(t)); x.rotate(-Math.PI / 2); } else x.translate(X(t), Z(c)); x.lineWidth = 5; x.strokeStyle = '#fff'; x.strokeText(n, 0, 0); x.fillStyle = '#6b6459'; x.fillText(n, 0, 0); x.restore(); } } }
   const to = goal(ph); if (to) { const P = [[X(H.x), Z(H.z)], ...way(H, to).map(([a, b]) => [X(a), Z(b)]), [X(to.x), Z(to.z)]]; lines(q, P, '#fff', small ? 9 : 13); lines(q, P, BLUE, small ? 5 : 8); }
-  const r = small ? 12 : z < 1.5 ? 16 : 19; for (const [i, a, b] of PLACES) if (i) pin(q, ph, i, X(a), Z(b), r); for (const car of [g.garage.home, ...g.fleet?.mine ?? []]) if (!car.seated) pin(q, ph, 4, X(car.root.position.x), Z(car.root.position.z), r * .92); for (const [i, a, b] of g.events?.marks() ?? []) pin(q, ph, i, X(a), Z(b), r * 1.05);
+  const r = small ? 12 : z < 1.5 ? 16 : 19; if (z > 1.2 || small) for (const [a, b] of ATMS) pin(q, ph, 19, X(a), Z(b), r * .66); for (const [i, a, b] of PLACES) if (i) pin(q, ph, i, X(a), Z(b), r); for (const car of [g.garage.home, ...g.fleet?.mine ?? []]) if (!car.seated) pin(q, ph, 4, X(car.root.position.x), Z(car.root.position.z), r * .92); for (const [i, a, b] of g.events?.marks() ?? []) pin(q, ph, i, X(a), Z(b), r * 1.05);
   if (ph.marker) { const a = X(ph.marker.x), b = Z(ph.marker.z), k = small ? .7 : 1.15; x.save(); x.translate(a, b); x.scale(k, k); x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.ellipse(0, 0, 8, 3.4, 0, 0, 7); x.fill(); x.fillStyle = '#e2443a'; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(-3, -12, -15, -16, -15, -29); x.arc(0, -29, 15, Math.PI, 0); x.bezierCurveTo(15, -16, 3, -12, 0, 0); x.fill(); circle(q, 0, -29, 5.6, '#fff'); x.restore(); }
   // you: a dot, and a beam the way you look
   const e = g.headM.elements, a = Math.atan2(-e[8], e[10]), s = small ? .75 : 1; x.save(); x.translate(cx, cy); x.scale(s, s); x.rotate(a); const G = x.createRadialGradient(0, 0, 4, 0, 0, 56); G.addColorStop(0, 'rgba(42,111,240,.55)'); G.addColorStop(1, 'rgba(42,111,240,0)'); x.fillStyle = G; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 56, -Math.PI / 2 - .5, -Math.PI / 2 + .5); x.fill(); x.save(); x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 6; circle(q, 0, 0, 14, '#fff'); x.restore(); circle(q, 0, 0, 9.5, BLUE); x.restore();

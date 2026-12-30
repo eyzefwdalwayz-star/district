@@ -25,7 +25,7 @@ export class Give {
   // ---------- what comes in
   got(p, m) {
     const [, k, a, b, c] = m, id = p.id; if (k === 'got' || k === 'back') return this.settle(a, id, k === 'got');
-    if (k === 'met') this.felt(p, a, b); else if (k === 'ask') this.asked(p, a, b); else if (k === 'off') { for (const s of SIDES) if (this.asks[s]?.id === id && this.asks[s].n === a) this.asks[s] = null; } else if (k === 'no') { for (const s of SIDES) if (this.ask_[s]?.n === a) { this.ask_[s] = null; if (b) this.note(String(b) === 'hot' ? 'That has not been paid for' : 'They need that themselves'); } }
+    if (k === 'want') this.wanted(p, a); else if (k === 'wantno') { if (this.wants?.delete(id) && !a) this.note(`${p.name}: not right now`); } else if (k === 'met') this.felt(p, a, b); else if (k === 'ask') this.asked(p, a, b); else if (k === 'off') { for (const s of SIDES) if (this.asks[s]?.id === id && this.asks[s].n === a) this.asks[s] = null; } else if (k === 'no') { for (const s of SIDES) if (this.ask_[s]?.n === a) { this.ask_[s] = null; if (b) this.note(String(b) === 'hot' ? 'That has not been paid for' : 'They need that themselves'); } }
     else if (k === 'item') this.parcel(id, a, () => this.receive(p, b, c)); else if (k === 'pay') this.parcel(id, a, () => { if (!num(b) || b <= 0 || b > TOP) return false; const n = cents(b), g = this.game; g.wallet.deposit(n, `From ${p.name}`); g.sound.play('phone-in', g.body.head, .5, 1.1, 1.3); g.hud.note(`${p.name} sent you ${dollars(n)}`); return true; });
     else if (k === 'lay') this.laid(p, a, b, c); else if (k === 'up') { const g = this.ghosts.get(id + ':' + a); if (g) this.lift(id + ':' + a); } else if (k[0] === 't') this.talk(p, k, a, b, c); else if (k === 'swap') this.parcel(id, a, () => this.swapped(p, b));
   }
@@ -65,6 +65,12 @@ export class Give {
   }
   lift(k) { this.ghosts.get(k)?.o.removeFromParent(); this.ghosts.delete(k); }
   // ---------- money over the phone
+  /** ask p for money. One question at a time */
+  want(p, n) { const W = this.wants ??= new Map(), t = performance.now(); if (t - (W.get(p.id) ?? -1e9) < 60000) return false; W.set(p.id, t); this.send(p.id, 'want', cents(n)); return true; }
+  wanted(p, n) {
+    if (!num(n) || n <= 0 || n > 10000) return; const W = this.wanting ??= new Map(), t = performance.now(), id = p.id; n = cents(n); if (t - (W.get(id) ?? -1e9) < 15000) return; W.set(id, t); const here = () => this.who(id) === p, g = this.game;
+    g.phone.message(p.name, `Can you send me ${dollars(n)}?`, { open: here, acts: [[`Send ${dollars(n)}`, () => { if (!here()) return `${p.name} is not here any more`; if (!g.wallet.pay(n, `To ${p.name}`, true)) return 'You don’t have that much'; this.pay(p, n); this.send(id, 'wantno', 1); return `Sent ${dollars(n)}`; }], ['Not now', () => { if (here()) this.send(id, 'wantno', 0); return 'You said no'; }]] });
+  }
   pay(p, n) { this.away(p.id, 'pay', n, () => { this.game.wallet.deposit(n, `Back from ${p.name}`); this.note(`${dollars(n)} came back: ${p.name} is gone`); }); }
   // ---------- a trade: each puts something in, both agree to exactly the same, and only then it changes hands
   begin(p) { this.trade = { id: p.id, name: p.name, look: p.who.tone, mine: { c: 0, i: [] }, his: { c: 0, i: [] }, v: 0, hv: 0, ok: false, hok: false, live: false, t: 0, end: '' }; this.send(p.id, 'tq'); this.draw(); }

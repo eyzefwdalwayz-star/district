@@ -40,6 +40,7 @@ An open-world game for VR headsets that runs in the browser. One stretch of a co
 - **Your key.** The Keyring app on the phone locks and opens your car, lifts the trunk, honks so you find it, and decides whether friends may drive it. Walk away and it locks itself.
 - **A trunk** you open by hand and put things in. They stay there. The pickup has a steel box behind the cab.
 - **Mercer Garage** across the street brings any of your cars to a bay for $5.
+- **Cash machines** on five streets. Bills slide out of the slot for you to take; hold bills up to it and they go into your account. In the bank app you can also ask another player for money: they get a message and say yes or no.
 - **Make it yours.** The panel beside the door sells furniture: grab a piece to move it, pull the trigger to turn it. Take out the old living room and start empty, switch the lights, lock the door. What you leave lying about stays where you put it. The wardrobe keeps your clothes and three outfits, the safe your guns and money.
 - **Visitors.** Other players see your furniture, ring your bell or knock, and come in when you unlock the door. Your safe stays shut for them.
 - **Shift, the jobs app.** Your job level, what it adds to your pay, and every job you can do right now: the truck, the floor to sweep, bags to carry

@@ -16,7 +16,7 @@ export class Wallet {
   /** a line for the list. how: 'card' from the bank, 'move' between pocket and bank */
   note(what, n, how) { const t = Date.now(); this.log.unshift(how ? [what, n, t, how] : [what, n, t]); this.log.length = Math.min(this.log.length, 40); if (how === 'move') return; const d = this.days[day(t)] ??= [0, 0]; if (n > 0) d[0] = cents(d[0] + n); else d[1] = cents(d[1] - n); const K = Object.keys(this.days).sort((a, b) => a - b); while (K.length > 8) delete this.days[K.shift()]; }
   /** cash. n: how much, up or down. what: a word for the list on your phone */
-  add(n, quiet, what) { if (n > 0 && !quiet) this.got?.(n); if (n) this.note(what ?? (n > 0 ? 'Cash' : 'Paid'), n); this.cash = Math.max(0, cents(this.cash + n)); this.save(); }
+  add(n, quiet, what, how) { if (n > 0 && !quiet) this.got?.(n); if (n) this.note(what ?? (n > 0 ? 'Cash' : 'Paid'), n, how); this.cash = Math.max(0, cents(this.cash + n)); this.save(); }
   /** can you pay this, with cash or with the card */
   can(n) { return this.cash + 1e-6 >= n || !this.locked && this.bank + 1e-6 >= n; }
   /** pay it: cash if you have enough, otherwise the card (card first with `first`). Says which, or null if you can't */
@@ -25,6 +25,9 @@ export class Wallet {
   deposit(n, what) { n = cents(n); if (!(n > 0)) return; this.bank = cents(this.bank + n); this.note(what, n, 'card'); this.save(); }
   /** taken from you, wherever you keep it */
   seize(n, what) { const c = Math.min(this.cash, n), b = Math.min(this.bank, cents(n - c)); if (c > 0) this.add(-c, true, what); if (b > 0) { this.bank = cents(this.bank - b); this.note(what, -b, 'card'); this.save(); } }
+  /** bills from a machine, and back into it: yours all the time, so neither earned nor spent */
+  out(n, where) { n = cents(n); if (!(n > 0) || this.locked || n > this.bank + 1e-6) return false; this.bank = Math.max(0, cents(this.bank - n)); this.note(`ATM, ${where}`, -n, 'move'); this.save(); return true; }
+  back(n, where) { this.bank = cents(this.bank + n); this.note(`ATM, ${where}`, n, 'move'); this.save(); }
   /** from your pocket into the bank (n > 0) or back */
   move(n) { n = cents(n); if (!n || this.locked || n > this.cash + 1e-6 || -n > this.bank + 1e-6) return false; this.cash = Math.max(0, cents(this.cash - n)); this.bank = Math.max(0, cents(this.bank + n)); this.note(n > 0 ? 'Into the bank' : 'Out of the bank', n, 'move'); this.save(); return true; }
   /** the last seven days, today last: what came in and what went out */
