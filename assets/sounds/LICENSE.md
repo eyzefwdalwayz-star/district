@@ -43,3 +43,5 @@ Changes made: the takes were trimmed, levelled, tuned to eleven different voices
 `rain`, `rain-roof`, `thunder`: made for this game by `tools/bake-weather-sounds.py`.
 
 `clippers`, `snip`, `mist`: made for this game by `tools/bake-salon-sounds.py`.
+
+`washer`, `dryer`, `hatch`: made for this game by `tools/bake-wash-sounds.py`.

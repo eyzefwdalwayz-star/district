@@ -10,6 +10,7 @@ import { Holdup } from './holdup.js';
 import { Guard } from './guard.js';
 import { Picking } from '../city/pick.js';
 import { Sweep } from './sweep.js';
+import { Wash } from './wash.js';
 import { Grill } from './grill.js';
 import { Stove } from './stove.js';
 
@@ -23,6 +24,7 @@ export const SHOPS = {
   arms: { name: 'Park Hill Arms', room: [-57.75, -46.25, 114.4, 126.05], top: UP + 1, counter: [-49.95, -46.25, 119.5, 120.2], screen: [-49.15, UP + 1, 119.74, Math.PI], look: 20, sack: [-48.2, 119.75], hand: [0, .1], brand: 'PARK HILL ARMS', tint: '#6b2a22' },
   gas: { name: 'Basin Gas', room: [97.25, 107.75, 114.75, 128.25], top: UP + 1, counter: [99.35, 103, 117.95, 118.6], screen: [101.35, UP + 1, 118.46, 0], look: 14, sack: [100.3, 118.3, 0], hand: [0, -.25], side: 'W', brand: 'BASIN GAS', tint: '#1f6f70' },
   salon: { name: 'Miss Jo’s Hair', room: [-7.75, .75, 254.25, 265.75], top: UP + 1, look: 14 },
+  wash: { name: 'Tumble Town', room: [-32.25, -20.25, 254.25, 265.75], top: UP + 1, look: 8 },
   motors: { name: 'Mercer Motors', room: [44.25, 61.75, 217.25, 233.25], top: UP + 1, look: 21, side: 'N' },
 };
 export class Shops {
@@ -34,7 +36,7 @@ export class Shops {
     this.picking = new Picking(game, st); { const c = this.tag = new Screen(game, .2, .15, 400, q => this.drawTag(q), { glow: false }); c.mesh.position.set(25.35, UP + 1.082, 122.62); c.mesh.rotation.set(-.3, Math.PI, 0, 'YXZ'); st.inner.add(c.mesh); c.mesh.updateMatrixWorld(true); }
     this.guards = {}; for (const s of Object.values(this.list)) { if (st.secure?.[s.id]) this.guards[s.id] = new Guard(this, s, st, st.secure[s.id]); if (s.keeper) s.till = new Holdup(this, s, st); }
     if (st.secure?.diner) this.grill = new Grill(this, this.list.diner); if (st.tower) this.stove = new Stove(this);
-    if (st.sweep) this.sweep = new Sweep(this, this.list.wear, st.sweep); this.offers = {}; for (const s of ['left', 'right']) this.offers[s] = { pouch: true, shelf: true, side: s, reach: .09, point: out => out.copy(this.offers[s].p), p: new THREE.Vector3(), ok: () => true, take: h => this.pick(h) };
+    if (st.sweep) this.sweep = new Sweep(this, this.list.wear, st.sweep); if (st.washing) this.wash = new Wash(this, this.list.wash, st.washing, st.mats); this.offers = {}; for (const s of ['left', 'right']) this.offers[s] = { pouch: true, shelf: true, side: s, reach: .09, point: out => out.copy(this.offers[s].p), p: new THREE.Vector3(), ok: () => true, take: h => this.pick(h) };
   }
   inside(s, p) { const [a, b, c, d] = s.room; return p.x > a && p.x < b && p.z > c && p.z < d && p.y < 3.3; }
   guard(s) { return this.guards[s.id]; }
@@ -84,7 +86,7 @@ export class Shops {
   /** what they carry sits on the hand, upright */
   carry() { const p = this.list.diner.keeper?.p, it = p?.carrying; if (!it || it.gone) return; const h = p.fig.wp[9], e = p.fig.wq[9]; V.set(0, -.085, 0).applyQuaternion(e).add(h); it.place(M.makeRotationY(p.yaw).setPosition(V.x, V.y + it.size[1] / 2 + .022, V.z)); }
   update(dt) {
-    this.picking.update(dt); this.sweep?.update(dt); this.grill?.update(dt); this.stove?.update(dt); { const H = this.game.body.head, m = this.tag.mesh, d = Math.hypot(H.x - m.position.x, H.z - m.position.z); if (d < 9) { if (this.tagged !== this.bag.seen) { this.tagged = this.bag.seen; this.tag.dirty = true; } this.tag.update(); } }
+    this.picking.update(dt); this.sweep?.update(dt); this.wash?.update(dt); this.grill?.update(dt); this.stove?.update(dt); { const H = this.game.body.head, m = this.tag.mesh, d = Math.hypot(H.x - m.position.x, H.z - m.position.z); if (d < 9) { if (this.tagged !== this.bag.seen) { this.tagged = this.bag.seen; this.tag.dirty = true; } this.tag.update(); } }
     const g = this.game, H = g.body.head; let here = null; for (const s of Object.values(this.list)) { const inn = this.inside(s, H); if (inn) here = s; s.keeper?.update(dt, inn); } for (const s of Object.values(this.list)) { this.guards[s.id]?.update(dt); if (s.till) { const n = Math.abs(H.x - s.till.t.x) < 14 && Math.abs(H.z - s.till.t.z) < 22; s.till.update(dt, n); s.till.late(dt); s.till.carry(); } } this.here = here; const by = s => { const [a, b, c, e] = s.room; return Math.hypot(Math.max(a - H.x, 0, H.x - b), Math.max(c - H.z, 0, H.z - e)); }; this.shelves.update(dt, H, r => H.y < 3.2 && (!this.here || r.r.shop === this.here.id) && by(this.list[r.r.shop]) < 14 && (r.r.shop !== 'gas' || g.range.lot.street.basin.look));
     for (const st of this.tills) if (by(st) < 10) { if ((st.t = (st.t ?? 0) + dt) > .15) { st.t = 0; this.sum(st); }  st.since = (st.since ?? 0) + dt; if (st.on.length && st.since > 1.1 && st.said !== st.key) { st.said = st.key; st.keeper?.tell(`That’s ${money(st.total)}.`); } if (g.time > (st.done ?? 0) && st.was) st.pay.dirty = true; st.was = g.time < (st.done ?? 0) || g.time < (st.short ?? 0); st.pay.update(); }
     if ((this.x = (this.x ?? 0) + dt) > .2) { this.x = 0; for (const s of Object.values(this.list)) this.exits(s); }

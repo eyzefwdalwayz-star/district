@@ -7,6 +7,7 @@ import { house, awning, fireEscape, R, reseed, pick } from './facade.js';
 import { tree, litter, FALL } from './homes.js';
 import { motors } from './motors.js';
 import { salon } from './salon.js';
+import { wash } from './wash.js';
 import { deck } from './deck.js';
 import { smooth } from '../core/spring.js';
 
@@ -14,14 +15,14 @@ const UP = .12, W = -74, E = 80, N = 238, S_ = 250;
 export const SOUTH = { road: [W, E, N, S_], z1: 280 };
 /** driven on: the avenues, the street, the way onto the car lot, the garage */
 const LOW = [[-74, -62, 180, 250], [66, 80, 180, 250], [W, E, N, S_], [31, 37, 232, 240], [26.4, 43.8, 217.4, 233.7], [16, 30, 248, 256], [10.3, 35.7, 254.2, 275.7]];
-const FREE = [[-78, -58, 190, 254], [62, 84, 195, 254], [-78, 84, 234, 254], [26.3, 61.9, 211, 234.6], [10.2, 35.8, 253, 275.8], [-7.8, .8, 253, 265.9]];
+const FREE = [[-78, -58, 190, 254], [62, 84, 195, 254], [-78, 84, 234, 254], [26.3, 61.9, 211, 234.6], [10.2, 35.8, 253, 275.8], [-7.8, .8, 253, 265.9], [-32.3, -20.2, 253, 265.9]];
 export const inSouth = (x, z) => z > 212 || z > 206 && x > 62 || z > 196 && x > -79 && x < -57;
 export const southAt = (x, z) => { let d = 9; for (const [a, b, c, e] of LOW) d = Math.min(d, Math.max(a - x, x - b, c - z, z - e)); return UP * smooth(-.07, .07, d); };
 export const southHold = (p, r) => { let best = null, d0 = 1e9; for (const [a, b, c, e] of FREE) { const x = Math.min(b - r, Math.max(a + r, p.x)), z = Math.min(e - r, Math.max(c + r, p.z)), d = Math.hypot(p.x - x, p.z - z); if (d < d0) { d0 = d; best = [x, z]; } } p.x = best[0]; p.z = best[1]; return p; };
 export class South {
   constructor(st) {
-    this.st = st; const S = this.signs = new Signs(4096), K = this.kits = { west: new Kit(0, 1e4), mid: new Kit(0, 1e4), east: new Kit(0, 1e4), motors: new Kit(0, 1e4), deck: new Kit(0, 1e4), salon: new Kit(0, 1e4) }; reseed(131);
-    this.ground(); this.northSide(); this.southSide(); this.avenues(); this.things(); motors(st, K.motors, S); deck(st, K.deck, S); salon(st, K.salon, S, house);
+    this.st = st; const S = this.signs = new Signs(4096), K = this.kits = { west: new Kit(0, 1e4), mid: new Kit(0, 1e4), east: new Kit(0, 1e4), motors: new Kit(0, 1e4), deck: new Kit(0, 1e4), salon: new Kit(0, 1e4), wash: new Kit(0, 1e4) }; reseed(131);
+    this.ground(); this.northSide(); this.southSide(); this.avenues(); this.things(); motors(st, K.motors, S); deck(st, K.deck, S); salon(st, K.salon, S, house); wash(st, K.wash, S, house);
   }
   kit(x) { return x < -28 ? this.kits.west : x < 22 ? this.kits.mid : this.kits.east; }
   shop(h, o) { this.st.shop.call(h.q ?? this.st, h, this.signs, { shut: true, ...o }); }
@@ -67,7 +68,6 @@ export class South {
     { const h = B(-60, -48.5, { floors: 2, color: '#c39a6a', cols: 4, ground: true, sides: 'WE', cornice: '#5a4636' }); this.shop(h, { text: 'BLUE HERON FISH MARKET', bg: '#235a72', ink: '#f2efe2', frame: '#235a72', door: .3, look: 2, piers: '#c39a6a' }); awning(h.F, .6, 10.9, UP + 3, 1.1, '#235a72', '#e6e2d2'); }
     { const h = B(-48.5, -40.5, { floors: 2, mat: 'stone', color: '#bfb59c', cols: 2, bay: [4.4, 7.4], low1: 1.35, sides: 'WE' }); st.stoop(k(-44), h.F, 1.4, 3.1, 1.05, '#b9b1a0', '#2f4a63'); }
     { const h = B(-40.5, -32.5, { floors: 2, color: '#8a4b38', cols: 2, bay: [4.4, 7.4], low1: 1.35, sides: 'WE', cornice: '#d0c8b4' }); st.stoop(k(-36), h.F, 1.4, 3.1, 1.05, '#b9b1a0', '#7a2f28'); }
-    { const h = B(-32.5, -20, { floors: 1, gh: 4.4, mat: 'flat', color: '#b9ad92', cols: 4, ground: true, sides: 'WE', cornice: '#7a4a34' }); this.shop(h, { text: 'LUCKY STRIDE SHOE REPAIR', bg: '#d8a32c', ink: '#1c1b1a', frame: '#3a2618', door: .6, look: 7, piers: '#b9ad92' }); }
     { const h = B(-20, -8, { floors: 3, color: '#a0573f', cols: 4, ground: true, sides: 'WE', band: true, cornice: '#3f4a48' }); this.shop(h, { text: 'EASTMAN MUSIC  ·  LESSONS', bg: '#4a2348', ink: '#f0d6e8', frame: '#4a2348', door: .5, look: 5, piers: '#a0573f' }); fireEscape(h.F, 1, 4, [4.6, 7.75, 10.9]); }
     { const h = B(1, 10, { floors: 2, mat: 'stone', color: '#c6bca6', cols: 3, ground: true, sides: 'WE', cornice: '#5e6a5a' }); this.shop(h, { text: 'TWO STEPS CAFE', bg: '#254a3c', ink: '#f2e6c4', frame: '#254a3c', door: .4, look: 0, piers: '#c6bca6' }); }
     { const h = B(36, 48, { floors: 2, color: '#8d5a44', cols: 4, ground: true, sides: 'WE', band: true, cornice: '#c9c0ac' }); this.shop(h, { text: 'BRIDGE AUTO PARTS', bg: '#c4472a', ink: '#fff2d8', frame: '#2b2d2f', door: .8, look: 7, piers: '#8d5a44' }); }
@@ -103,13 +103,13 @@ export class South {
   }
   // ----------
   make(M) {
-    const map = this.signs.texture(), own = m => { m = m.clone(); m.map = map; return m; }, IN = { ...M.in, sign: own(M.in.sign) }; IN.sign.onBeforeCompile = M.in.sign.onBeforeCompile; IN.sign.customProgramCacheKey = M.in.sign.customProgramCacheKey; M = { ...M, sign: own(M.sign), neon: own(M.neon), in: IN }; IN.neon = M.neon; this.signs = null; this.parts = {}; this.rooms = [];
+    const map = this.signs.texture(), own = m => { m = m.clone(); m.map = map; return m; }, IN = { ...M.in, sign: own(M.in.sign) }; IN.sign.onBeforeCompile = M.in.sign.onBeforeCompile; IN.sign.customProgramCacheKey = M.in.sign.customProgramCacheKey; M = { ...M, sign: own(M.sign), neon: own(M.neon), in: IN }; IN.neon = M.neon; this.signs = null; this.st.mats = M; this.parts = {}; this.rooms = [];
     for (const n in this.kits) { const g = this.parts[n] = new THREE.Group(); for (const m of this.kits[n].meshes(M, M.in)) { m.receiveShadow = !/neon|glow|shadow|glass|ceil|far/.test(m.name); if (/shadow|paint/.test(m.name)) m.renderOrder = 1; g.add(m); if (m.userData.inside) this.rooms.push(m); } this.st.lot.group.add(g); } this.kits = null;
   }
   update(game) {
     const H = game.body.head, P = this.parts, x = H.x, z = H.z, on = z > 209, wa = !on && x < -44 && (x < -56 ? z > 118 : z > 176), ea = !on && x > 44 && (x > 61 ? z > 118 : z > 176), back = !on && z > 158 && x > 8 && x < 95; this.on = on;
-    P.west.visible = on || wa; P.mid.visible = on || (wa || ea) && z > 200; P.east.visible = on || ea; P.motors.visible = on || ea || back; P.deck.visible = on && x > -46; P.salon.visible = P.mid.visible;
-    const inn = this.look = on && x > 24 && z > 209.5 && z < 254; const jo = this.jo = on && x > -26 && x < 19 && z > 234, back2 = z > 261.5; for (const m of this.rooms) { const n = m.userData.inside; m.visible = n === 'salon' ? jo : n === 'salon2' ? jo && back2 || jo && Math.hypot(x + 4.1, z - 262) < 5 : n === 'motorsfar' ? !inn : inn; }
+    P.west.visible = on || wa; P.mid.visible = on || (wa || ea) && z > 200; P.east.visible = on || ea; P.motors.visible = on || ea || back; P.deck.visible = on && x > -46; P.salon.visible = P.wash.visible = P.mid.visible;
+    const inn = this.look = on && x > 24 && z > 209.5 && z < 254; const tt = on && x > -45 && x < -8 && z > 234, jo = this.jo = on && x > -26 && x < 19 && z > 234, back2 = z > 261.5; for (const m of this.rooms) { const n = m.userData.inside; m.visible = n === 'wash' ? tt : n === 'wash2' ? tt && back2 || tt && Math.hypot(x + 28.6, z - 262) < 5 : n === 'salon' ? jo : n === 'salon2' ? jo && back2 || jo && Math.hypot(x + 4.1, z - 262) < 5 : n === 'motorsfar' ? !inn : inn; }
   }
   map(c) { c.fillRect(-74, 194, 12, 56); c.fillRect(66, 200, 14, 50); c.fillRect(W, N, E - W, S_ - N); c.fillRect(31, 233, 6, 5); c.fillRect(26.4, 217.4, 17.4, 16.3); c.fillRect(16, 249, 14, 6); }
 }

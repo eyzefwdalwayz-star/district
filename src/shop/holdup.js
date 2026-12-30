@@ -12,6 +12,7 @@ export const TILLS = {
   pawn: { x: 26.4, z: 122.7, k: [0, 1], a: [1, 0], y: UP + 1, cash: ['20', '20', '20', '10', '5'] },
   arms: { x: -47.3, z: 119.85, k: [0, 1], a: [-1, 0], y: UP + 1, cash: ['20', '20', '20', '20', '10'] },
   salon: { x: -6.35, z: 260.22, k: [0, 1], a: [-1, 0], y: UP + 1, cash: ['20', '20', '10', '10', '5'] },
+  wash: { x: -30.85, z: 260.22, k: [0, 1], a: [-1, 0], y: UP + 1, cash: ['20', '10', '10', '5', '5'] },
   motors: { x: 57.35, z: 221.25, k: [0, -1], a: [-1, 0], y: UP + 1, cash: ['20', '20', '20', '20', '10', '10'] },
   gas: { x: 102.55, z: 118.3, k: [0, -1], a: [-1, 0], y: UP + 1, cash: ['20', '10', '10', '5'] },
 };
@@ -22,6 +23,7 @@ const SAYS = {
   pawn: { up: ['Easy. Easy with that.', 'You’re robbing me? With my own wall behind you?'], open: ['Fine. Watch my hands.', 'You know I know your face, right?'], end: ['That’s it. Now get out of my shop.', 'You happy? That’s the drawer.'], none: ['You cleaned me out. What more do you want?'], slow: ['I’m doing it.'] },
   arms: { up: ['In here? You’re doing this in HERE?', 'Son, look at the wall behind you.'], open: ['Fine. The drawer. Slowly.', 'I’m opening it. Keep that finger straight.'], end: ['That’s the drawer. Now walk out.', 'That’s it. You were never good at this.'], none: ['Empty. Somebody was faster than you.'], slow: ['Don’t rush an old man.'] },
   salon: { up: ['Baby, no. Put that down.', 'Okay! Okay. My hands are up, honey.'], open: ['I’m opening it. I’m opening it.', 'It’s mostly fives. You know what a fade costs?'], end: ['That’s all of it. Go on now.', 'That’s it, honey. Get out of my shop.'], none: ['Drawer’s empty. So is your head.'], slow: ['Don’t rush me, I’ve got nails on.'] },
+  wash: { up: ['Easy! It’s quarters. It’s mostly quarters.', 'Hands are up! Hands are up.'], open: ['Okay. Drawer’s open. Take it.', 'You know how heavy this is going to be?'], end: ['That’s everything. Please go.', 'That’s it. Take the lint too.'], none: ['It’s empty. You were here already.'], slow: ['It sticks! The drawer sticks!'] },
   motors: { up: ['Whoa, whoa! We can talk about the price!', 'Okay! Hands up, look, hands up!'], open: ['There’s not much. People pay by card.', 'The drawer. I’m going to the drawer.'], end: ['That’s every bill in here, I swear.', 'That’s it. Please don’t scratch the red one.'], none: ['It’s empty! Somebody beat you to it!'], slow: ['Easy. My hands are shaking.'] },
   gas: { up: ['Okay! Okay! Don’t!', 'Not again. Please, not again.'], open: ['I only get tens and fives here. Look.', 'It’s opening. It sticks. Wait.'], end: ['That’s it. That’s the whole night.', 'There’s no more. Just go.'], none: ['Somebody already took it all!'], slow: ['Don’t point it at my face, okay?'] },
 };

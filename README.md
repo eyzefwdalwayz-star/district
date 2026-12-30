@@ -42,6 +42,7 @@ An open-world game for VR headsets that runs in the browser. One stretch of a co
 - **The Wendell.** An apartment block on Vine Street with an elevator, seven floors and 28 homes at $500 each, furnished in four styles. A home is yours for as long as you stay in the city. Next time you buy one again, and everything you left in the last one is waiting in it.
 - **Mercer Motors.** A car lot on Mercer Street with six models from $900. Pick one and a color on the counter screen, pay, and it is yours: up to three, kept for next time, and sold back for 60%.
 - **Miss Jo's Hair.** Take the middle chair, look in the mirror, pick one of 16 cuts and 12 colors on the screen, and she cuts it. From $12. It is kept, and everybody online sees it.
+- **Tumble Town Laundry.** A job on Mercer Street: four bags from the cart into the washers, then the dryers, then onto the table, where you pat them until they are folded. $40 cash, more as your job level goes up.
 - **Your key.** The Keyring app on the phone locks and opens your car, lifts the trunk, honks so you find it, and decides whether friends may drive it. Walk away and it locks itself.
 - **A trunk** you open by hand and put things in. They stay there. The pickup has a steel box behind the cab.
 - **Mercer Garage** across the street brings any of your cars to a bay for $5.
