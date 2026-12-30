@@ -97,9 +97,9 @@ export class Supply {
     const l = this.spots.find(s => s.id === 'lighter'); l.spot.pose.multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)); for (const s of this.spots) this.fill(s);
   }
   make(id) { const g = this.game; return id === 'molotov' ? new Molotov(g) : id === 'lighter' ? new Lighter(g) : id === 'bottle' || id === 'brick' ? g.melee(id) : new Charge(g, id); }
-  fill(s) { const it = s.it = this.make(s.id); it.home = s.key; it.park(s.spot); }
+  fill(s) { const it = s.it = this.make(s.id); this.game.armory?.shelf(it, s.id); it.home = s.key; it.park(s.spot); }
   /** a place on the table is filled again a few seconds after what lay there is used up, or far away */
-  update(dt) { if ((this.next = (this.next ?? 0) - dt) > 0) return; this.next = .5; for (const s of this.spots) { if (s.spot.item) { s.wait = 0; continue; } const it = s.it, away = !it || it.gone; if (away && (s.wait += .5) > 3) { s.wait = 0; this.fill(s); } } }
+  update(dt) { if ((this.next = (this.next ?? 0) - dt) > 0) return; this.next = .5; for (const s of this.spots) { if (s.spot.item) { s.wait = 0; continue; } const it = s.it, shop = this.game.armory?.on, away = !it || it.gone || shop && !it.of; if (away && (s.wait += .5) > (shop ? 20 : 3)) { s.wait = 0; this.fill(s); } } }
   /** everything back as it was */
   reset() { for (const s of this.spots) { if (s.it && !s.it.gone && !s.it.held && s.it.parked !== s.spot && !(s.it.parked && s.it.parked.kind)) s.it.remove(); if (!s.spot.item && (!s.it || s.it.gone)) this.fill(s); } }
 }

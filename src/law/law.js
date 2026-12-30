@@ -30,7 +30,7 @@ export class Law {
   get officers() { return this.game.people.on.filter(p => p.cop && p.hp > 0 && p.state !== 'gone' && !(p.asleep > 0)); }
   /** may they shoot */
   get lethal() { return this.stars >= 4 || this.stars === 3 && (this.armed || this.defy > 1) || this.hotT > 0 || this.stars === 2 && this.defy > 3.4; }
-  get armed() { return ['left', 'right'].some(s => { const k = this.game.hands[s].held?.kind; return k === 'weapon' || k === 'melee' || k === 'throw'; }); }
+  get armed() { return ['left', 'right'].some(s => { const i = this.game.hands[s].held, k = i?.of ? null : i?.kind; return k === 'weapon' || k === 'melee' || k === 'throw'; }); }
   /** both hands up and empty */
   get yields() { const g = this.game, H = g.body.head; return !g.garage.list.some(c => c.yours) && ['left', 'right'].every(s => { const h = g.hands[s]; return h.input.on && !h.held && h.palm.y > H.y - .1; }); }
   /** what they are looking for: somebody on foot, or a car of a certain colour */
@@ -83,7 +83,7 @@ export class Law {
   }
   /** the officer on the beat: a gun in your hand, or a face from a tape */
   beatEyes(dt) {
-    if ((this.watchT -= dt) > 0) return; this.watchT = .3; if (this.known > 0) { this.known = Math.max(0, this.known - .3); if ((this.keep = (this.keep ?? 0) + 1) % 30 === 0 || !this.known) this.save(); } if (this.heat) return; const g = this.game, H = g.body.head, gun = g.hands.left.held?.kind === 'weapon' || g.hands.right.held?.kind === 'weapon'; this.gunT = Math.max(0, (this.gunT ?? 0) - .1);
+    if ((this.watchT -= dt) > 0) return; this.watchT = .3; if (this.known > 0) { this.known = Math.max(0, this.known - .3); if ((this.keep = (this.keep ?? 0) + 1) % 30 === 0 || !this.known) this.save(); } if (this.heat) return; const g = this.game, H = g.body.head, gun = ['left', 'right'].some(s => g.hands[s].held?.kind === 'weapon' && !g.hands[s].held.of); this.gunT = Math.max(0, (this.gunT ?? 0) - .1);
     for (const p of this.officers) { if (!p.up || p.foe.on || !city(H)) continue; const d = Math.hypot(H.x - p.pos.x, H.z - p.pos.z); if (d > 11 || !g.people.witness.sees(p, H, 2)) continue; if (this.known > 0 && d < 9 && !g.garage.list.some(c => c.yours)) { this.knownT = (this.knownT ?? 0) + .3; p.lookT = 0; if (this.knownT > 1.6) { this.knownT = 0; this.know('known', H, true); this.shout(p, 'known'); } } else this.knownT = 0; if (gun && d < 9) { this.gunT += .4; if (this.gunT > .5 && !this.warned) { this.warned = true; this.shout(p, 'away'); p.turnTo = Math.atan2(-(H.x - p.pos.x), -(H.z - p.pos.z)); p.wait = 2; } if (this.gunT > 5) { this.gunT = 0; this.know('gun', H, true); } } } if (!this.gunT) this.warned = false;
   }
   /** a tape nobody erased ends up at the station */
@@ -93,7 +93,7 @@ export class Law {
   clear() { this.heat = 0; this.met = false; this.mode = null; this.t = this.r = this.hotT = this.defy = 0; this.left = 1; this.sent = 0; this.hang(); this.tips.length = 0; this.line = null; for (const p of this.game.people.on) if (p.cop && p.foe.on) p.foe.stop(2); for (const c of this.cars) c.goHome(); }
   /** cuffed: a fine, and what was stolen goes back */
   arrest() {
-    const g = this.game, n = this.stars, have = g.wallet.cash + g.wallet.bank, fine = Math.min(have, FINE[n] ?? 40), back = Math.min(have - fine, this.loot), B = g.shops.bag, hot = Object.keys(g.shops.list).some(k => B.hot(k).length) || Object.keys(this.goods).length > 0; for (const id in this.goods) for (const s of B.list) if (s.id === id && !s.hot) { const k = Math.min(s.n, this.goods[id]); s.n -= k; this.goods[id] -= k; } B.list = B.list.filter(s => s.n > 0); this.goods = {}; for (const i of [...g.items]) if (i.stolen && i.held) { for (const h of Object.values(g.hands)) if (h.held?.item === i || h.held === i) h.drop?.(); i.remove(); } g.wallet.seize(fine + back, 'Police fine'); for (const k in g.shops.list) { g.shops.bag.settle(k, true); g.shops.list[k].owed = 0; } this.loot = 0; this.known = 0; this.save();
+    const g = this.game, n = this.stars, have = g.wallet.cash + g.wallet.bank, fine = Math.min(have, FINE[n] ?? 40), back = Math.min(have - fine, this.loot), B = g.shops.bag, hot = Object.keys(g.shops.list).some(k => B.hot(k).length) || Object.keys(this.goods).length > 0; for (const id in this.goods) for (const s of B.list) if (s.id === id && !s.hot) { const k = Math.min(s.n, this.goods[id]); s.n -= k; this.goods[id] -= k; } B.list = B.list.filter(s => s.n > 0); this.goods = {}; for (const i of [...g.items]) if (i.stolen && (i.held || i.parked?.kind)) { for (const h of Object.values(g.hands)) if (h.held?.item === i || h.held === i) h.drop?.(); i.remove(); } g.wallet.seize(fine + back, 'Police fine'); for (const k in g.shops.list) { g.shops.bag.settle(k, true); g.shops.list[k].owed = 0; } this.loot = 0; this.known = 0; this.save();
     for (const s of ['left', 'right']) { const i = g.hands[s].held; if (i && (i.kind === 'weapon' || i.kind === 'melee')) { g.hands[s].drop?.(); if (!g.toWall(i)) i.remove(); } } g.sound.play('cuffs', g.body.head, .9, 1, 1); g.health.taken('You were arrested', `Fine $${Math.round(fine)}` + (back > 0 || hot ? '. What you stole went back' : '')); this.clear();
   }
 }

@@ -9,11 +9,15 @@ import { mountPose } from '../weapons/attachment.js';
 import { known } from '../shop/good.js';
 import { GOODS } from '../shop/goods.js';
 import { noted } from '../shop/money.js';
+import { WEAPONS } from '../weapons/defs.js';
+import { MELEE } from '../weapons/melee.js';
 import { clamp, ease } from '../core/spring.js';
 
 const v = () => new THREE.Vector3(), q = () => new THREE.Quaternion(), [A, C, D, E, F, P] = Array.from({ length: 6 }, v), [Q, Q2, Q3] = [q(), q(), q()], M = new THREE.Matrix4(), N = new THREE.Matrix4(), X = v(), Y = v().set(0, 1, 0), Z = v(), ONE = v().set(1, 1, 1), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), no = () => {};
 /** the hand's root points its fingers along -z with the thumb side up; the hand of a figure hangs down along -y. s: -1 left, 1 right */
 const TURN = [-1, 1].map(s => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(v().set(0, s, 0), v().set(0, 0, 1), v().set(s, 0, 0))));
+/** how a gun hangs on them */
+const HIP = new THREE.Euler(-Math.PI / 2 + .12, 0, 0), [BACK_R, BACK_L] = [1, -1].map(s => new THREE.Euler(-Math.PI / 2 - .1, 0, s * .22, 'ZXY'));
 /** nobody thinks for them */
 const calm = p => ({ p, mode: null, scared: false, after: 0, reach: 0, hide: false, fists: false, bold: 1, update: no, steer: no, hit: no, reset: no, shot: no, run: no, drop: no, struck: no, touched: no, grabbed: no, freed: no, safe: no, wrestle: no, jerk: no, js: 0, go: no });
 
@@ -24,7 +28,7 @@ export class Other extends Person {
   }
   // ---------- coming and going
   come(id, name) { this.id = id; this.name = name; this.buf.length = 0; this.lat = []; this.base = 0; this.clk = this.raw = this.err = this.lastV0 = null; this.step_ = 66; this.wait = 130; this.first = true; this.mute = false; this.loud = 0; this.down_ = false; this.car_ = null; this.write(name); }
-  go() { this.unseat(); this.shown = false; this.fig.mesh.visible = false; this.tag.visible = false; for (const i of [0, 1]) this.hold(i, 0); this.dispose(); }
+  go() { this.unseat(); this.shown = false; this.fig.mesh.visible = false; this.tag.visible = false; for (const i of [0, 1]) this.hold(i, 0); this.now.slung = null; this.sling(); this.dispose(); }
   reset() { super.reset(); this.paid = true; }
   // ---------- what comes in
   /** one moment of theirs. t = their clock in ms. They come in uneven bursts, out of order, or not at all */
@@ -44,7 +48,7 @@ export class Other extends Person {
     /* what turned out differently is made up softly, not in one frame */ const err = this.err ??= v(); if (jump > 2.2 || cut) { err.set(0, 0, 0); this.lastV0 = null; } else { const V0 = this.lastV0 ??= E.clone().divideScalar(dt); F.copy(V0).multiplyScalar(dt); if (E.distanceTo(F) > .035 + 14 * dt * dt) { err.add(F).sub(E); } else V0.lerp(D.copy(E).divideScalar(dt), ease(16, dt)); err.multiplyScalar(Math.exp(-6.5 * dt)); if (E.distanceTo(F) > .035 + 14 * dt * dt) V0.multiplyScalar(.8); } was.copy(X); o.h.copy(X).add(err);
     turn(s, e, 3, Q3); if (this.first || cut) o.hq.copy(Q3); else o.hq.slerp(Q3, ease(30, dt)); o.foot = s[7] + (e[7] - s[7]) * w; const y = s[8] + wrap(e[8] - s[8]) * w; o.yaw = this.first || cut ? y : o.yaw + wrap(y - o.yaw) * ease(20, dt);
     for (const i of [0, 1]) { const x = s[9 + i], y = e[9 + i], h = o.hand[i], was = h.on; h.on = !!(x && y); if (!h.on) continue; const p = P?.s[9 + i], q = N?.s[9 + i]; C.set(curve(x[0], y[0], p ? p[0] : null, q ? q[0] : null), curve(x[1], y[1], p ? p[1] : null, q ? q[1] : null), curve(x[2], y[2], p ? p[2] : null, q ? q[2] : null)); turn(x, y, 3, Q3); if (!was || this.first) { h.p.copy(C); h.q.copy(Q3); } else { h.p.lerp(C, ease(45, dt)); h.q.slerp(Q3, ease(32, dt)); } h.fist = x[7]; h.id = x[8]; h.on_ = x[9]; }
-    o.flags = s[11]; o.stand = s[12]; const ca = s[13], cb = e[13]; o.car = ca || null; if (ca && cb && ca[0] === cb[0] && Math.hypot(ca[1] - cb[1], ca[3] - cb[3]) < 14) { const p = P?.s[13]?.[0] === ca[0] ? P.s[13] : null, q = N?.s[13]?.[0] === ca[0] ? N.s[13] : null; o.car = ca.map((x, i) => i === 0 || i > 9 ? x : i > 3 && i < 7 ? x + wrap(cb[i] - x) * Math.min(1.5, u) : i < 4 ? curve(x, cb[i], p ? p[i] : null, q ? q[i] : null) : x + (cb[i] - x) * w); } return true;
+    o.flags = s[11]; o.stand = s[12]; o.slung = Array.isArray(s[14]) ? s[14] : null; const ca = s[13], cb = e[13]; o.car = ca || null; if (ca && cb && ca[0] === cb[0] && Math.hypot(ca[1] - cb[1], ca[3] - cb[3]) < 14) { const p = P?.s[13]?.[0] === ca[0] ? P.s[13] : null, q = N?.s[13]?.[0] === ca[0] ? N.s[13] : null; o.car = ca.map((x, i) => i === 0 || i > 9 ? x : i > 3 && i < 7 ? x + wrap(cb[i] - x) * Math.min(1.5, u) : i < 4 ? curve(x, cb[i], p ? p[i] : null, q ? q[i] : null) : x + (cb[i] - x) * w); } return true;
   }
   under(p) { const g = this.people.ground(p), f = this.now.foot; return Math.abs(g - f) > .3 ? f : g; }
   // ---------- a frame
@@ -55,7 +59,7 @@ export class Other extends Person {
     if (this.state === 'down') { this.asleep = 9; this.floorT = 1e9; this.hurtAt = null; this.t = Math.min(this.t, 8); this.lie(dt); if (this.state !== 'down') this.state = 'down'; this.stand(false); }
     else if (this.state === 'ride') { this.aboard.quit = 9; this.aboard.update(dt); this.look_(); this.fig.draw(); this.stand(false); }
     else { this.walk(dt); this.pose(dt); this.body(dt); this.fig.draw(); this.stand(true); }
-    if (this.fadeIn) { this.fadeIn = Math.max(0, this.fadeIn - dt / .5); this.fig.U.uFade.value = 1 - this.fadeIn; } this.mouth = this.loud > .02 ? .08 + Math.min(.32, this.loud * 1.6) : 0; this.expression(dt); this.fists(dt); for (const i of [0, 1]) this.carry_(i); this.remember(); this.over(dt);
+    if (this.fadeIn) { this.fadeIn = Math.max(0, this.fadeIn - dt / .5); this.fig.U.uFade.value = 1 - this.fadeIn; } this.mouth = this.loud > .02 ? .08 + Math.min(.32, this.loud * 1.6) : 0; this.expression(dt); this.fists(dt); for (const i of [0, 1]) this.carry_(i); this.sling(); this.remember(); this.over(dt);
   }
   /** suddenly somewhere else: they have just come in, got up at home, or taken a cab */
   appear() { const o = this.now; this.off.set(0, 0, 0); this.place.x = o.h.x; this.place.z = o.h.z; this.place.yaw = o.yaw; const b = this.buf.slice(); this.reset(); this.buf = b; this.hips = 0; this.yaw = o.yaw; this.gy = o.foot; this.gait.place(this.pos, this.yaw); this.fadeIn = 1; this.asleep = 0; }
@@ -85,6 +89,13 @@ export class Other extends Person {
   }
   hold(i, id, on) { const t = this.things[i]; if ((t?.key ?? 0) === (id ? id + JSON.stringify(on || 0) : 0)) return; if (t) { t.m.root.removeFromParent(); this.things[i] = null; } if (id && typeof id === 'string') this.things[i] = this.make(id, on || null) ?? { key: id + JSON.stringify(on || 0), m: { root: new THREE.Group() }, none: true }; }
   carry_(i) { const h = this.now.hand[i], f = this.fig, on = this.state === 'up' && h.on; this.hold(i, on ? h.id : 0, h.on_); const t = this.things[i]; if (!t || t.none) return; t.m.root.visible = this.fig.mesh.visible; M.compose(f.wp[B.haL + i], h.q, ONE).multiply(t.inv[i]); t.m.root.matrix.copy(M); t.m.root.updateMatrixWorld(true); }
+  /** what hangs on their hips and their back: the right hip, the left, the right shoulder, the left */
+  sling() {
+    const L = this.state === 'up' ? this.now.slung : null, f = this.fig; for (let i = 0; i < 4; i++) {
+      const x = L?.[i], id = Array.isArray(x) ? x[0] : x, on = Array.isArray(x) && x[1] && typeof x[1] === 'object' ? x[1] : null, key = typeof id === 'string' ? id + JSON.stringify(on ?? 0) : 0, t = (this.slings ??= [])[i]; if ((t?.key ?? 0) !== key) { t?.m?.root.removeFromParent(); const d = key ? WEAPONS[id] ?? MELEE[id] : null, m = d && d.holster === (i < 2 ? 'hip' : 'back') ? this.make(id, on) : null; this.slings[i] = key ? { key, m: m?.m, d } : null; }
+      const s = this.slings[i]; if (!s?.m) continue; const sd = i % 2 ? -1 : 1, hip = i < 2, b = hip ? B.pelvis : B.chest, R = this.look.rest[b], g = s.m.at.grip; s.m.root.visible = f.mesh.visible; if (hip) A.set(sd * .19, .985 - R.y, .0); else A.set(sd * .13, 1.36 - R.y, .185); A.applyQuaternion(f.wq[b]).add(f.wp[b]); Q.setFromEuler(s.d.tilt?.(sd) ?? (hip ? HIP : sd > 0 ? BACK_R : BACK_L)).premultiply(f.wq[b]); M.compose(A, Q, ONE).multiply(N.makeTranslation(-g.x, -g.y, -g.z)); s.m.root.matrix.copy(M); s.m.root.updateMatrixWorld(true);
+    }
+  }
   drops() { for (const i of [0, 1]) this.hold(i, 0); }
   // ---------- in a car
   /** the car they ride along in, if there is room beside the driver */

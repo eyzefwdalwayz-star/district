@@ -35,7 +35,7 @@ const leaf = () => canvas(256, 256, (x, w) => { for (let i = 0; i < 46; i++) { c
 const pickC = a => a[R() * a.length | 0];
 /** letters: every sign has its own corner of one big picture */
 export class Signs {
-  constructor(high = 6144) { this.high = high; this.c = canvas(2048, high, (x, w, h) => { x.fillStyle = '#888'; x.fillRect(0, 0, w, h); }); this.x = this.c.getContext('2d'); this.sky = new Uint16Array(512); /* how far down each strip of 4 pixels is used */ }
+  constructor(high = 6656) { this.high = high; this.c = canvas(2048, high, (x, w, h) => { x.fillStyle = '#888'; x.fillRect(0, 0, w, h); }); this.x = this.c.getContext('2d'); this.sky = new Uint16Array(512); /* how far down each strip of 4 pixels is used */ }
   /** draws w by h pixels, gives back the uv of its corners */
   put(w0, h0, draw) { const k = .8, w = Math.round(w0 * k), h = Math.round(h0 * k), n = Math.ceil((w + 6) / 4), K = this.sky; let X = 0, Y = 1e5; for (let i = 0; i + n <= 513; i++) { let m = 0; for (let j = i; j < Math.min(512, i + n); j++) if (K[j] > m) m = K[j]; if (m < Y) { Y = m; X = i; } } K.fill(Y + h + 6, X, X + n); X *= 4; if (Y + h > this.high) console.warn('signs are full ' + (Y + h)); const c = this.x; c.save(); c.translate(X, Y); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.scale(k, k); draw(c, w0, h0); c.restore(); const u = v => v / 2048, v = y => 1 - y / this.high; return [[u(X + 1), v(Y + h - 1)], [u(X + w - 1), v(Y + h - 1)], [u(X + w - 1), v(Y + 1)], [u(X + 1), v(Y + 1)]]; }
   /** lines of words on a board: [text, size, colour, font] */

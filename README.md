@@ -1,6 +1,6 @@
 # DISTRICT
 
-An open-world game for VR headsets that runs in the browser. One stretch of a cold Midwestern city so far: a street under the elevated tracks, shops and a flat you can walk into, people, cars, and a pawn shop where your things hang on the wall.
+An open-world game for VR headsets that runs in the browser. One stretch of a cold Midwestern city so far: a street under the elevated tracks, shops and a flat you can walk into, people, cars, and a gun store where everything can be taken off the wall and tried in your hands.
 
 - **Six weapons**, each with its own model, sound, recoil and way of loading: pistol, revolver, submachine gun, carbine, pump shotgun, bolt rifle
 - **Real handling**: two hands, magazines you pull out and push in, shells one at a time, a swing-out cylinder, a bolt you lift and pull
@@ -8,7 +8,9 @@ An open-world game for VR headsets that runs in the browser. One stretch of a co
 - **Grenades, smoke, petrol bottles, bottles and bricks** to throw. Pull the ring with your other hand (or press A), let go and the lever flies off. Hold a lighter to the rag before you throw the petrol
 - **Another car, with people in it.** They drive rounds until you shoot at them or ram them. Then they come after you and shoot out of the window. Shoot the tyres flat, or open the door and pull the driver out
 - **A motorcycle and a pickup.** Lean your head or turn the bars to steer the bike. Tap the horn in the pickup and people climb in the back, or climb in yourself and somebody will drive you
-- **You start in Lakeside Loan & Trade**, a pawn shop on Lake Street. Everything you can take is on the wall, the shelf and the table by the door
+- **You start in Lakeside Loan & Trade**, a pawn shop on Lake Street, with one loaded pistol in the holster on your right hip and nothing else
+- **Park Hill Arms, the gun store** on the corner of Lake Street and Orchard Avenue. Take any gun, blade or attachment off the wall and try it: it is empty until you pay on the screen on the counter. Paid things are loaded and yours. Walk out without paying and it is yours too, but empty, and the shop knows
+- **What you own stays with you.** Holsters, back and hands are remembered between visits; something you drop finds its way back to a free holster after a while; an arrest only costs you what is in your hands. Other players see what hangs on you
 - **Map, clock, money, health and breath** in the corners of your sight, a picture of what is in your hand, and the name of every place you walk into. The menu can switch them off
 - **Money**: whoever is knocked out drops what was in their pocket. Reach down for it or walk over it. It is kept between visits
 - **People who see what you do**. Hit somebody in front of others and they shout, step in, back away or run, depending on who they are, and one of them helps whoever is down

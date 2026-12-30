@@ -47,7 +47,7 @@ One small batch at a time: finished, tested and kept stable before the next one 
 Headquarters designed by the community come later: every property is described by its own data file, so that one can be reviewed, credited and swapped without touching the rest.
 
 ## Phase 2, the first piece
-The range is gone from the game: you start in a pawn shop on the street, with the weapon wall inside. Running with limited breath, displays for map, clock, money, health and breath, money from people who are knocked out.
+The range is gone from the game: you start in a pawn shop on the street. The weapon wall is in a gun store of its own where guns are bought (v56). Running with limited breath, displays for map, clock, money, health and breath, money from people who are knocked out.
 
 One street of the city, behind the lot: brick and greystone fronts, a grocery, a diner, a two-flat with stairs, back porch and alley, elevated tracks with a train now and then, a plant at the end. Eight people live there. Both ends are closed for road works; that is where the next blocks join on.
 

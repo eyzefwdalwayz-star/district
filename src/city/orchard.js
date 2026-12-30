@@ -5,6 +5,7 @@ import { Put, home, fence, tree, shrub, litter, FALL } from './homes.js';
 import { house, reseed, R, pick } from './facade.js';
 import { church } from './church.js';
 import { park } from './park.js';
+import { arms } from './arms.js';
 import { smooth } from '../core/spring.js';
 
 const UP = .12;
@@ -20,15 +21,15 @@ export class Orchard {
   constructor(st, S) {
     this.st = st; this.floors = []; this.g = new THREE.Group(); st.lot.group.add(this.g); this.part = {}; for (const n of ['park', 'aveN', 'aveS', 'vineW', 'vineE']) { this.part[n] = { k: new Kit(0, 1e4), g: new THREE.Group() }; this.g.add(this.part[n].g); } const P = this.part, k = n => P[n].k; reseed(91);
     st.deck = (a, b, c, d, h, to = h, axis = 'z') => { st.floor(a, b, c, d, h, to, axis); this.floors.push(st.floors.pop()); }; st.wheels = (...r) => st.rects.push(r);
-    this.ground(P); this.corners(k('aveN'), k('aveS'), S); this.lots(P, S); church(st, k('aveS'), S, -80.5, 180.5); park(st, k('park'), S); this.eastEnd(k('vineE'), S); this.things(P, S); this.beyond(P);
+    this.ground(P); this.corners(k('aveN'), k('aveS'), S); this.lots(P, S); church(st, k('aveS'), S, -80.5, 180.5); park(st, k('park'), S); this.eastEnd(k('vineE'), S); this.things(P, S); this.beyond(P); reseed(57); arms(st, k('aveS'), S, house);
   }
-  make(M) { for (const n in this.part) { const { k, g } = this.part[n]; for (const m of k.meshes(M, M.in)) { g.add(m); m.receiveShadow = !/neon|glow|shadow|glass|far|ceil/.test(m.name); if (/shadow|paint/.test(m.name)) m.renderOrder = 1; } delete this.part[n].k; } }
+  make(M) { for (const n in this.part) { const { k, g } = this.part[n]; for (const m of k.meshes(M, M.in)) { g.add(m); m.receiveShadow = !/neon|glow|shadow|glass|far|ceil/.test(m.name); if (/shadow|paint/.test(m.name)) m.renderOrder = 1; if (m.userData.inside) (this.rooms ??= []).push(m); } delete this.part[n].k; } }
   height(x, z) { for (const [x0, x1, z0, z1, h, to, axis] of this.floors) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) return h === to ? h : h + (to - h) * (axis === 'x' ? (x - x0) / (x1 - x0) : (z - z0) / (z1 - z0)); return ground(x, z); }
   hold(p, r) { let best = null, d0 = 1e9; for (const [a, b, c, e] of FREE) { const x = Math.min(b - r, Math.max(a + r, p.x)), z = Math.min(e - r, Math.max(c + r, p.z)), d = Math.hypot(p.x - x, p.z - z); if (d < d0) { d0 = d; best = [x, z]; } } p.x = best[0]; p.z = best[1]; return p; }
   /** what you can see from where you are */
   update(game) {
-    const H = game.body.head, P = this.part, vine = H.z > 158, ave = H.x < -56, lake = H.z > 94 && H.z < 115, on = this.near = ave || vine || H.x < -31 && H.z < 90 || lake && H.x < 24 || H.x > 58 && H.z > 104 || H.z > 126 && H.z < 132 && H.x < 10; this.g.visible = on; if (!on) return;
-    P.park.g.visible = H.x < -31 && H.z < 130 || ave; P.aveN.g.visible = ave || lake || H.z < 96; P.aveS.g.visible = ave || lake || vine || H.z > 124; P.vineW.g.visible = vine || ave && H.z > 96; P.vineE.g.visible = vine || H.x > 58 || ave && H.z > 176;
+    const H = game.body.head, P = this.part, store = this.store = Math.hypot(H.x + 52, H.z - 118) < 17 && (H.z < 114.4 || H.x > -58 && H.x < -46), vine = H.z > 158, ave = H.x < -56, lake = H.z > 94 && H.z < 115, on = this.near = ave || vine || H.x < -31 && H.z < 90 || lake && H.x < 24 || H.x > 58 && H.z > 104 || H.z > 126 && H.z < 132 && H.x < 10 || store; this.g.visible = on; if (!on) return;
+    P.park.g.visible = H.x < -31 && H.z < 130 || ave; P.aveN.g.visible = ave || lake || store || H.z < 96; P.aveS.g.visible = ave || lake || vine || store || H.z > 124; P.vineW.g.visible = vine || ave && H.z > 96; P.vineE.g.visible = vine || H.x > 58 || ave && H.z > 176; /* the gun store: seen through its glass front, the office only from inside or from the alley */ const near = store, alley = H.z > 126 && H.z < 132 && H.x > -62.5 && H.x < -40; for (const m of this.rooms) m.visible = m.userData.inside === 'arms' ? near || alley : alley || near && H.z > 114.4;
   }
   // ---------- what you walk and drive on
   ground(P) {
@@ -49,7 +50,7 @@ export class Orchard {
   // ---------- the two corners on Lake Street
   corners(n, s, S) {
     const st = this.st; { const h = house(n, { x0: -58, x1: -46, z0: 84, z1: 95, front: 'N', base: UP, floors: 2, color: '#a4614a', cols: 4, ground: true, sides: 'WE', cornice: '#40514c', band: true }); st.solid(-58, -46, 84, 95, h.H); st.shop(h, S, { text: 'ORCHARD CLEANERS', bg: '#26495c', ink: '#f0e6c8', frame: '#26495c', door: .3, look: 1, piers: '#a4614a' }); const W = new Side(n, -58, 84, 'W'); for (const a of [2.6, 7.6]) for (const y of [5.1, 8.25]) this.window(W, a, y); }
-    { const h = house(s, { x0: -58, x1: -46, z0: 114.2, z1: 126.2, front: 'S', base: UP, floors: 2, mat: 'stone', color: '#c6bda6', cols: 4, ground: true, sides: 'WE', cornice: '#6a5a48' }); st.solid(-58, -46, 114.2, 126.2, h.H); st.shop(h, S, { text: 'PARK HILL PHARMACY', bg: '#2d5a41', ink: '#f4efdc', frame: '#2d5a41', door: .68, look: 6, shut: true, piers: '#c6bda6' });
+    { /* the gun store is on this corner (arms.js); its side wall is painted */
       const W = new Side(s, -58, 114.2, 'W'); W.face('sign', 1.3, 10.7, UP + 2.4, UP + 8.6, .02, '#f4efe4', S.put(1100, 720, (x, w, h2) => { /* a painted wall: a tree with a street in it */ x.fillStyle = '#b3a48e'; x.fillRect(0, 0, w, h2); const g = x.createLinearGradient(0, 0, 0, h2); g.addColorStop(0, '#e9b45a'); g.addColorStop(.6, '#d9714a'); g.addColorStop(1, '#8a3f4a'); x.fillStyle = g; x.fillRect(18, 18, w - 36, h2 - 36); x.fillStyle = 'rgba(255,238,190,.9)'; x.beginPath(); x.arc(w * .5, h2 * .6, 170, 0, 7); x.fill(); x.fillStyle = '#2c4a56'; for (let i = 0; i < 16; i++) { const a = 18 + i * 67, q = 60 + (i * 53 % 7) * 17; x.fillRect(a, h2 - 18 - q, 62, q); if (i % 3 === 1) { x.beginPath(); x.moveTo(a, h2 - 18 - q); x.lineTo(a + 31, h2 - 56 - q); x.lineTo(a + 62, h2 - 18 - q); x.fill(); } x.fillStyle = 'rgba(255,220,140,.8)'; x.fillRect(a + 14, h2 - q + 6, 9, 13); x.fillRect(a + 36, h2 - q + 6, 9, 13); x.fillStyle = '#2c4a56'; } x.strokeStyle = '#3a2a28'; x.lineCap = 'round'; const br = (px, py, a, l, w2, n2) => { const qx = px + Math.cos(a) * l, qy = py + Math.sin(a) * l; x.lineWidth = w2; x.beginPath(); x.moveTo(px, py); x.lineTo(qx, qy); x.stroke(); if (n2) for (const d of [-.5, .08, .55]) br(qx, qy, a + d + (R() - .5) * .2, l * .74, w2 * .62, n2 - 1); else { x.fillStyle = pick(['#5f8a4a', '#87a552', '#3f7048', '#c9a43c']); x.beginPath(); x.arc(qx, qy, 15 + R() * 13, 0, 7); x.fill(); } }; br(w * .5, h2 - 60, -1.57, 165, 34, 4); x.font = '900 82px Arial Narrow, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#fbf3dc'; x.fillText('ORCHARD PARK GREW HERE', w / 2, h2 - 40, w - 90); for (let i = 0; i < 380; i++) { x.fillStyle = `rgba(179,164,142,${R() * .5})`; x.fillRect(R() * w, R() * h2, 3 + R() * 22, 2 + R() * 7); } }), true); }
   }
   window(F, a, y, w = 1, h = 1.6) { F.box('flat', a - w / 2 - .08, a + w / 2 + .08, y - .1, y, 0, .09, '#c9c4b6'); F.box('flat', a - w / 2 - .05, a + w / 2 + .05, y, y + h + .06, 0, .03, '#cfcabd'); F.face('pane', a - w / 2 + .03, a + w / 2 - .03, y + .04, y + h, .035, '#ffffff', [[.253, .506], [.497, .506], [.497, .994], [.253, .994]]); F.box('flat', a - w / 2, a + w / 2, y + h / 2 - .02, y + h / 2 + .02, .035, .055, '#cfcabd'); }

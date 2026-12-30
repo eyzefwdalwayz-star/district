@@ -38,7 +38,7 @@ export class People {
     if (dt > 0) { this.barrels(); for (const p of this.on) { if (p.up) p.nerve.update(dt, this.aimed(p) ?? this.raised(p)); p.update(dt); } this.witness.update(dt); this.touch.update(dt); } this.voice.update(dt); this.fx.update(dt); if (dt > 0) for (const p of this.on) this.fx.bleed(p, dt); this.shadows();
   }
   // ---------- who has a gun pointed at them
-  barrels() { let n = 0; for (const h of Object.values(this.game.hands)) { const w = h.held; if (w?.kind !== 'weapon') continue; const g = (this.guns ??= [])[n] ??= { from: v(), dir: v() }; n++; w.muzzle(g.from); w.line(g.from, g.dir); } this.barrel = n; if (this.pretend) { (this.guns ??= [])[n] = this.pretend; this.barrel = ++n; } }
+  barrels() { let n = 0; for (const h of Object.values(this.game.hands)) { const w = h.held; if (w?.kind !== 'weapon' || w.of) continue; const g = (this.guns ??= [])[n] ??= { from: v(), dir: v() }; n++; w.muzzle(g.from); w.line(g.from, g.dir); } this.barrel = n; if (this.pretend) { (this.guns ??= [])[n] = this.pretend; this.barrel = ++n; } }
   /** something heavy or sharp in a hand that means it, close by and in plain sight */
   raised(p) {
     const H = this.game.body.head; if (Math.hypot(H.x - p.pos.x, H.z - p.pos.z) > 2.7) return null; for (const s of ['right', 'left']) { const it = this.game.hands[s].held; if (it?.kind !== 'melee') continue; const e = it.end, w = p.fig.wp[2]; A.set(0, 1, 0).applyQuaternion(it.quat); const d = C.subVectors(w, e.w).length(), up = e.w.y > w.y + .12 && A.y > .1, point = it.id === 'knife' && d < 1.3 && A.dot(C) / d > .72, wild = e.vel.length() > 3; if (up || point || wild) { const g = this.club ??= { from: v(), dir: v(), club: true }; g.from.copy(H); return g; } } return null;
