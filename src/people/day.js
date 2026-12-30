@@ -11,7 +11,7 @@ const TALK = [
 const LINE = [['Yeah. No. Yeah, I’m on Lake Street.', 'I told you, the blue one.', 'Okay. Love you too. Bye.'], ['Hey, it’s me again.', 'No, he never called back.', 'Fine, I’ll ask him myself.'], ['What do you mean, sold out?', 'Then get the other kind.', 'I don’t know. Surprise me.'], ['I’m five minutes away.', 'Okay, ten.', 'Start without me.']];
 const HI = { early: ['Morning.', 'Good morning!', 'Morning. Cold one.'], day: ['Hey there.', 'How’s it going?', 'Afternoon.'], late: ['Evening.', 'Good evening.', 'Take care tonight.'], armed: ['I didn’t see anything.', 'Nice day for it, I guess.'] };
 /** where you stand to pay, which goods they walk out with, and the way out */
-const TRIP = { store: { pay: [-10.25, 117.4], face: -Math.PI / 2, out: [-12, 112.4], buy: ['cola', 'water', 'chips', 'apple', 'moons', 'milk'] }, diner: { pay: [1.7, 119.15], face: Math.PI, out: [0, 112.4], buy: ['cup', 'cup', 'shake'] }, gas: { pay: [101.2, 119.5], face: 0, out: [94.6, 119], buy: ['cola', 'water', 'chips', 'nut'] } };
+const TRIP = { store: { pay: [-10.25, 117.4], face: -Math.PI / 2, out: [-12, 112.4], buy: ['cola', 'water', 'chips', 'apple', 'moons', 'milk'] }, diner: { pay: [1.7, 119.15], face: Math.PI, out: [0, 112.4], buy: ['cup', 'cup', 'shake'] }, wear: { pay: [-37.55, 118.4], face: -Math.PI / 2, out: [-40, 112.4], buy: ['jeans', 'work', 'jeansblack', 'lowwhite'] }, gas: { pay: [101.2, 119.5], face: 0, out: [94.6, 119], buy: ['cola', 'water', 'chips', 'nut'] } };
 export class Day {
   constructor(game) { this.game = game; this.on = []; this.t = 4; this.hello = new Map(); const ph = this.phone = game.law.phone.clone(); ph.visible = false; game.scene.add(ph); }
   free(p) { return this.game.events.free(p); }

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { fresh } from '../core/fresh.js';
 import { HandRig, POSES, lerpPose } from './hand-rig.js';
+import { VERT, PUSH, FRAG, PAINT, uniforms } from './clothes-shader.js';
 
 const T = { f4: Float32Array, i1: Int8Array, u1: Uint8Array, u2: Uint16Array };
 /** a baked skinned mesh: name.json says where everything is in name.bin */
@@ -12,18 +13,22 @@ export async function loadSkinned(base, name) {
 let shared = null; export const skinMaterial = () => shared ??= bodyMaterial();
 export async function loadHandData(base) { const { json, geometry } = await loadSkinned(base, 'hand'); return { rig: new HandRig(json.joints), geometry, material: skinMaterial() }; }
 
-function bodyMaterial() {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, side: THREE.DoubleSide }); m.name = 'skin';
+/** the same skin and cloth, for a body whose clothes can be changed */
+export const wearMaterial = () => bodyMaterial(true);
+function bodyMaterial(wear) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, side: THREE.DoubleSide }); m.name = 'skin'; if (wear) { m.userData.wear = uniforms(); m.customProgramCacheKey = () => 'wear'; }
   m.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 tint;attribute vec4 kind;varying vec4 vTint;varying vec3 vBp;varying float vKind;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTint=vec4(tint.rgb*tint.rgb,tint.a);vBp=position;vKind=kind.x*0.01;');
+    if (wear) Object.assign(s.uniforms, m.userData.wear);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 tint;attribute vec4 kind;varying vec4 vTint;varying vec3 vBp;varying float vKind;' + (wear ? VERT : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvTint=vec4(tint.rgb*tint.rgb,tint.a);vBp=position;vKind=kind.x*0.01;' + (wear ? PUSH : ''));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec4 vTint;varying vec3 vBp;varying float vKind;
+varying vec4 vTint;varying vec3 vBp;varying float vKind;${wear ? FRAG : ''}
 float h3(vec3 p){p=fract(p*0.3183+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
       .replace('#include <map_fragment>', `float px=length(fwidth(vBp));float fade=smoothstep(0.0011,0.0003,px);
-/* skin has fine pores, cloth a weave, shoes a grain */bool skin=vKind>2.25;vec3 bp=vBp*(skin?760.0:vKind>1.5?900.0:520.0);float weave=skin?(vn(bp)-0.5)*0.5:vKind>1.5?sin(bp.x+bp.y)*sin(bp.z):vn(bp)*2.0-1.0;
-float big=vn(vBp*70.0);diffuseColor.rgb=vTint.rgb*(1.0+weave*0.22*fade)*(skin?1.0:0.86+0.28*big);if(skin)diffuseColor.rgb*=vec3(0.74,0.69,0.68);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vTint.a+(vKind>2.25?0.0:(big-0.5)*0.12),0.05,1.0);')
+vec3 base=vTint.rgb;float kind=vKind;${wear ? PAINT : ''}
+/* skin has fine pores, cloth a weave, shoes a grain */bool skin=kind>2.25;vec3 bp=vBp*(skin?760.0:kind>1.5?900.0:520.0);float weave=skin?(vn(bp)-0.5)*0.5:kind>1.5?sin(bp.x+bp.y)*sin(bp.z):vn(bp)*2.0-1.0;
+float big=vn(vBp*70.0);diffuseColor.rgb=base*(1.0+weave*0.22*fade)*(skin?1.0:0.86+0.28*big);if(skin)diffuseColor.rgb*=vec3(0.74,0.69,0.68);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp((kind<2.25&&vKind>2.25?0.88:vTint.a)+(kind>2.25?0.0:(big-0.5)*0.12),0.05,1.0);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec2 dh=vec2(dFdx(weave),dFdy(weave))*0.00016*fade;vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(max(abs(dt),1e-12)*normal-sign(dt)*(dh.x*r1+dh.y*r2));}`);
   };

@@ -45,7 +45,7 @@ export class Notes extends Item {
   flat(x, y, z, yaw = 0) { return M.compose(V.set(x, y + Math.max(this.t, .008) / 2 + .0006, z), Q.setFromEuler(E.set(-Math.PI / 2, yaw, 0, 'YXZ')), ONE); }
   lie(x, y, z, yaw) { this.place(this.flat(x, y, z, yaw)); this.game.physics.put(this.body); return this; }
   onGrab(hand) { this.game.sound.play(this.id === 'cash-gold' ? 'grab' : 'bills', hand.palm, .7, 1, 1.1); if (!Notes.told) { Notes.told = true; this.game.hud.note('A puts it in your pocket'); } }
-  pocket(hand) { const g = this.game, at = hand?.palm.clone() ?? this.root.position.clone(); g.wallet.add(this.worth, false, 'A bundle of cash'); g.sound.play('pocket-cash', at, .85, 1, 1.2); g.hud.note(`+$${this.worth}`); hand?.input.buzz(.4, 35); this.remove(); }
+  pocket(hand) { const g = this.game, at = hand?.palm.clone() ?? this.root.position.clone(); g.wallet.add(this.worth, false, this.why ?? 'A bundle of cash'); g.sound.play('pocket-cash', at, .85, 1, 1.2); g.hud.note(`+$${this.worth}`); hand?.input.buzz(.4, 35); this.remove(); }
   letGo(hand) { const H = this.game.body.head, p = hand.palm, last = Object.keys(this.holds).length === 1; super.letGo(hand); if (last && !this.gone && Math.hypot(p.x - H.x, p.z - H.z) < .27 && p.y < H.y - .25 && p.y > H.y - 1.05) this.pocket(hand); }
   update() { super.update(); for (const s of ['right', 'left']) if (this.holds[s]) { const h = this.game.hands[s]; if (h.input.a.hit || h.input.trigger.hit) { this.pocket(h); return; } } }
   knock() { return false; }

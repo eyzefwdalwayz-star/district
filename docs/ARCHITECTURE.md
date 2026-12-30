@@ -116,3 +116,7 @@ To add a product: one line in `goods.js`, and its id in a rack in `src/city/room
 `src/city/events.js` starts what happens in the street, one thing at a time and only near you, and runs the deliveries. Somebody who has a part in it carries `task_`, so nothing else gives them something to do. `src/people/day.js` is what people do on their own (shop, chat, call). `src/people/carry.js` puts a thing into a person's hand and lets it fall when they do. A hand that holds goods or the phone never counts as a punch.
 
 Money: `Wallet` in `src/core/player.js` holds cash and bank, the list and the totals per day. To charge somebody use `wallet.can(n)` and `wallet.pay(n, what)`, never `cash` directly; `seize` is for fines, `add` for cash that comes in. `src/ui/apps/money.js` only draws it and calls those.
+
+Clothes: `src/shop/clothes.js` lists them, each with `w`: where it goes (`top`, `legs`, `feet`), its colours, pattern, sleeve and print. `src/core/outfit.js` keeps what you have on and swaps a piece for the one you wear. `src/xr/clothes-shader.js` colours the body by zones, so a new piece needs no new model: a line in the list and a cell in the picture of `src/shop/goods.js` is enough.
+
+Work: `src/core/work.js` is one level for every job. A job asks `work.pay(base)` for the wage at your level and calls `work.done(kind, points)` when it is finished. `src/shop/sweep.js` is the first one: the dirt, the broom and the notice on the wall.

@@ -22,6 +22,7 @@ In this order, each step playable before the next one starts:
    **Police (done, v36)**: witnesses who phone, four levels, an officer on the beat and two cars that drive in from the end of a road, searching, chasing on foot and by car, arrest with a fine, shooting from level three. Later: what you wear matters, road blocks, a station
 4. **More city (second part done, v38)**: the river district; Orchard Park with about thirty houses, a park, corner shops and Vine Street; one round to drive with other cars on it. Still to come: more places to go into on the new streets, traffic lights, more neighbourhoods
 5. **People with a day of their own (done, v39)**: shopping, talk, phone calls; a stolen handbag, a lost wallet, somebody who feels faint; deliveries; a phone with map, messages, calls and money. Still to come: more kinds of events, fixed homes and working hours
+   **Starting from nothing (done, v42)**: $0 at the start, a clothing store with things to wear, sweeping its floor for money, a job level that raises the pay. Next: a delivery truck with boxes to carry, and a jobs app on the phone
 6. **Homes**: flats and houses to buy, furniture you place, storage, a wardrobe
 7. **Hidden compounds**: found by exploring and following clues, no two alike, each with its own things to collect, then marked on your map
 8. **Day and night, weather**, and a map with filters

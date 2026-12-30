@@ -16,6 +16,7 @@ import { smooth } from '../core/spring.js';
 
 const V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), M = new THREE.Matrix4(), N = new THREE.Matrix4(), KEY = 'district.phone', CALLS = 'district.calls';
 
+const FIRST = 'district.first';
 export class Phone extends Item {
   constructor(game) {
     super(game, 'phone', known(game, 'phone')); this.id = 'good-phone'; this.def = {}; this.handle('main', game.assets.grips['good-phone'].main, { reach: .1, bias: -.03, ok: () => !this.held }); this.screen = new Screen(game, .0724, .1564, W, q => this.draw(q), { reach: .8, round: .01 }); this.screen.tick = 'phone-tap'; this.screen.mesh.position.z = .0049; this.H = this.screen.H; this.root.add(this.screen.mesh);
@@ -26,6 +27,13 @@ export class Phone extends Item {
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.msgs.map(({ from, text, at, read, mine, done }) => ({ from, text, at, read, mine, done })))); } catch { /* same */ } }
   /** a message arrives. o.acts: [[label, what it does], ...], o.open(): is that still possible */
   message(from, text, o = {}) { const m = { from, text, at: Date.now(), read: false, ...o }; this.msgs.unshift(m); this.msgs.length = Math.min(this.msgs.length, 14); this.save(); this.fresh = m; this.freshT = 9; const g = this.game; g.sound.play('phone-in', g.body.belt.getWorldPosition(V), .75, 1, 1); g.sound.play('phone-buzz', V, .35, 1, 1); for (const h of Object.values(g.hands)) h.input.buzz(.35, 60); this.count = (this.count ?? 0) + 1; g.hud.note(this.count < 3 ? 'Message. The phone is on your belt' : `Message from ${from}`); this.screen.dirty = true; return m; }
+  reset() { this.msgs = []; this.calls = []; this.fresh = null; this.freshT = 0; this.count = 0; this.marker = null; this.call = null; this.app = 'home'; this.save(); try { localStorage.setItem(CALLS, '[]'); localStorage.setItem(FIRST, ''); } catch { /* same */ } this.screen.dirty = true; }
+  /** somebody with no money hears about work, once */
+  first() {
+    try { if (localStorage.getItem(FIRST)) return; } catch { /* same */ } clearTimeout(this.told); this.told = setTimeout(() => {
+      try { localStorage.setItem(FIRST, '1'); } catch { /* same */ } const p = PLACES.find(q => q[3] === 'Second Shift'); this.message('Second Shift', `Mira here, from the clothing store on Lake Street. My floor needs sweeping. $${this.game.work.pay(25)} cash, today. Interested?`, { acts: [['Show me', () => { this.mark(p[1], p[2], p); return 'It’s on your map'; }], ['Maybe later', () => 'You said maybe']] });
+    }, 14000);
+  }
   // ---------- taking it out and putting it away
   onGrab() { this.game.sound.play('pocket', this.root.position, .5, 1.1); this.back = null; this.show(true); if (this.freshT > 0 && this.fresh && !this.fresh.read) this.read(this.fresh); else if (this.app === 'call' && !this.call) this.app = 'home'; this.screen.dirty = true; }
   /** let go: it does not fall, it goes home */

@@ -6,9 +6,9 @@ export const clock = (t = Date.now()) => { const d = new Date(t); return String(
 export const dollars = n => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** the time today, the day before that */
 export const when = t => new Date(t).toDateString() === new Date().toDateString() ? clock(t) : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-export const COLOR = { 'Nora’s Diner': '#b5362f', 'Lakeshore Grocery': '#1f7a52', 'Foundry Body': '#cf6a2c', 'Lake City Cabs': '#e0a800' };
+export const COLOR = { 'Nora’s Diner': '#b5362f', 'Lakeshore Grocery': '#1f7a52', 'Foundry Body': '#cf6a2c', 'Lake City Cabs': '#e0a800', 'Second Shift': '#27555c' };
 /** which of the little map pictures stands for them */
-const PICTURE = { 'Nora’s Diner': 3, 'Lakeshore Grocery': 2, 'Foundry Body': 8, 'Lake City Cabs': 4 };
+const PICTURE = { 'Nora’s Diner': 3, 'Lakeshore Grocery': 2, 'Foundry Body': 8, 'Lake City Cabs': 4, 'Second Shift': 15 };
 
 export function wrap(q, s, k, w, wt = 500) { q.x.font = `${wt} ${k}px ${SANS}`; const L = ['']; for (const u of s.split(' ')) { const t = L.at(-1) ? L.at(-1) + ' ' + u : u; if (q.x.measureText(t).width > w && L.at(-1)) L.push(u); else L[L.length - 1] = t; } return L; }
 /** one line, cut off with dots */

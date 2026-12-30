@@ -6,11 +6,13 @@ const BOOKS = 'district.money', cents = n => Math.round(n * 100) / 100, day = t 
 /** your money: what is in your pocket (cash), what is in the bank, and a list of where it came from and went. seen = what the counter shows while it runs up or down */
 export class Wallet {
   constructor() {
-    this.log = []; this.days = {}; this.bank = 0; let n = 200; try { const v = localStorage.getItem(KEY); if (v !== null && Number.isFinite(+v)) n = Math.max(0, +v); const b = JSON.parse(localStorage.getItem(BOOKS) ?? '{}'); if (Number.isFinite(b.bank)) this.bank = Math.max(0, b.bank); if (Array.isArray(b.log)) this.log = b.log.filter(e => typeof e[0] === 'string' && Number.isFinite(e[1]) && Number.isFinite(e[2])).slice(0, 40); if (b.days && typeof b.days === 'object') for (const k in b.days) if (b.days[k]?.every?.(Number.isFinite)) this.days[k] = b.days[k]; } catch { /* a private window has no storage */ } this.cash = this.seen = n;
+    this.log = []; this.days = {}; this.bank = 0; let n = 0; try { const v = localStorage.getItem(KEY); if (v !== null && Number.isFinite(+v)) n = Math.max(0, +v); const b = JSON.parse(localStorage.getItem(BOOKS) ?? '{}'); if (Number.isFinite(b.bank)) this.bank = Math.max(0, b.bank); if (Array.isArray(b.log)) this.log = b.log.filter(e => typeof e[0] === 'string' && Number.isFinite(e[1]) && Number.isFinite(e[2])).slice(0, 40); if (b.days && typeof b.days === 'object') for (const k in b.days) if (b.days[k]?.every?.(Number.isFinite)) this.days[k] = b.days[k]; } catch { /* a private window has no storage */ } this.cash = this.seen = n;
   }
   /** the bank does not answer while the police want you. Set by the game */
   get locked() { return !!this.frozen?.(); }
   save() { try { localStorage.setItem(KEY, String(this.cash)); localStorage.setItem(BOOKS, JSON.stringify({ bank: this.bank, log: this.log, days: this.days })); } catch { /* same */ } }
+  /** from nothing again */
+  reset() { this.cash = this.seen = this.bank = 0; this.log = []; this.days = {}; this.save(); }
   /** a line for the list. how: 'card' from the bank, 'move' between pocket and bank */
   note(what, n, how) { const t = Date.now(); this.log.unshift(how ? [what, n, t, how] : [what, n, t]); this.log.length = Math.min(this.log.length, 40); if (how === 'move') return; const d = this.days[day(t)] ??= [0, 0]; if (n > 0) d[0] = cents(d[0] + n); else d[1] = cents(d[1] - n); const K = Object.keys(this.days).sort((a, b) => a - b); while (K.length > 8) delete this.days[K.shift()]; }
   /** cash. n: how much, up or down. what: a word for the list on your phone */

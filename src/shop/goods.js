@@ -2,6 +2,7 @@
 // All labels are painted into one picture at the start, so a whole shop is drawn with one material.
 import * as THREE from 'three';
 import { STRIP, SHAPES, shape } from './shapes.js';
+import { clothes } from './clothes.js';
 
 const B = '900', SANS = '"Arial Narrow", "Roboto Condensed", Arial, sans-serif', FAT = '"Arial Black", Roboto, Arial, sans-serif', SERIF = 'Georgia, "Noto Serif", serif';
 // c: body, lid, metal, inside. art(x) paints 256 wide, 232 high
@@ -70,28 +71,31 @@ export const GOODS = {
   shake: g('Cherry Malt', 'shake', 5, 'meal', ['#fbf4ec', '#c81e2c', '#dfe8ea', '#e8a0ae'], null, { heal: 18, air: .6, cook: 4, drink: true, says: 'Hurts your forehead.' }),
   pick: g('Lock Pick', 'pick', 25, 'find', ['#8e2f22', '#d2b45c', '#c4cacd', '#1b1d1f'], x => { bg(x, '#8e2f22'); }, { stack: 5, says: 'Opens a back door without a sound. Force it and it snaps.' }),
   sack: g('Paper Bag', 'sack', 0, 'bag', ['#b98f5e', '#a87e4e', '#d8a552', '#8a663c'], x => { bg(x, '#bd935f', '#b0854f'); word(x, 'LAKESHORE', 104, 36, '#7a4a22', { f: SERIF }); word(x, 'thank you', 146, 26, '#7a4a22', { f: SERIF, w: 'italic 700' }); }),
+  ...clothes(g, word, SANS, SERIF),
   // ---------- not for sale
+  broom: g('Broom', 'broom', 0, 'own', ['#c9a24e', '#8a5a32', '#9ea4a6', '#a88238'], null),
   phone: g('Your phone', 'phone', 0, 'own', ['#23272c', '#07080a', '#8b9095', '#15181b'], null),
   order: g('Nora’s to go', 'sack', 0, 'job', ['#efe9da', '#e2dac6', '#d9b98a', '#cfc6b0'], x => { bg(x, '#f2ecdd', '#e4dcc8'); word(x, 'Nora’s', 104, 66, '#a5302a', { f: SERIF, w: 'italic 900' }); word(x, 'TO GO', 156, 24, '#a5302a', { f: SANS }); }),
   parcel: g('Lakeshore delivery', 'sack', 0, 'job', ['#b98f5e', '#a87e4e', '#d8a552', '#8a663c'], x => { bg(x, '#bd935f', '#b0854f'); word(x, 'LAKESHORE', 96, 36, '#1f4a35', { f: SERIF }); x.fillStyle = '#f4f1e8'; x.fillRect(66, 128, 124, 62); word(x, 'DELIVERY', 146, 20, '#1f4a35', { f: SANS }); word(x, 'to the door', 172, 18, '#3a3a3a', { f: SERIF, w: 'italic 700' }); }),
   wallet: g('A wallet', 'wallet', 0, 'job', ['#5a3520', '#d8d2c0', '#7f9a74', '#3a2114'], x => { bg(x, '#6a4027', '#4f2e1b'); x.strokeStyle = 'rgba(226,190,140,.55)'; x.lineWidth = 2; x.setLineDash([7, 5]); x.strokeRect(12, 12, 232, 208); x.setLineDash([]); for (let i = 0; i < 160; i++) { x.fillStyle = i % 2 ? 'rgba(20,10,5,.12)' : 'rgba(230,180,130,.08)'; x.beginPath(); x.ellipse(i * 97 % 256, i * 61 % 232, 3 + i % 9, 1.5 + i % 4, i, 0, 7); x.fill(); } }),
   purse: g('A handbag', 'purse', 0, 'job', ['#8a2f33', '#8a2f33', '#d8b45a', '#5a1c20'], x => { bg(x, '#93343a', '#7c282d'); x.strokeStyle = 'rgba(240,200,170,.5)'; x.lineWidth = 2.5; x.setLineDash([8, 6]); x.strokeRect(10, 10, 236, 212); x.setLineDash([]); }),
 };
-export const KINDS = { food: 'Food', drink: 'Drink', meal: 'Food', health: 'Health', find: 'Finds' };
-const IDS = Object.keys(GOODS), N = 8, CELL = 256; IDS.forEach((id, i) => { GOODS[id].id = id; GOODS[id].i = i; });
+export const KINDS = { food: 'Food', drink: 'Drink', meal: 'Food', health: 'Health', find: 'Finds', wear: 'Clothes' };
+const IDS = Object.keys(GOODS), N = 8, ROWS = 10, CELL = 256; IDS.forEach((id, i) => { GOODS[id].id = id; GOODS[id].i = i; });
 /** which square of the picture belongs to it: left, bottom */
-export const cell = id => { const i = GOODS[id].i; return [i % N / N, 1 - ((i / N | 0) + 1) / N]; };
+export const SHEET = [N, ROWS];
+export const cell = id => { const i = GOODS[id].i; return [i % N / N, 1 - ((i / N | 0) + 1) / ROWS]; };
 export const money = n => '$' + n.toFixed(2);
-let mat = null, pict = null;
+let mat = null, pict = null, soft;
 export function picture() {
-  if (pict) return pict; const c = document.createElement('canvas'); c.width = c.height = N * CELL; const x = c.getContext('2d'); IDS.forEach((id, i) => { const q = GOODS[id], X = i % N * CELL, Yy = (i / N | 0) * CELL, h = CELL * (1 - STRIP); x.save(); x.translate(X, Yy); x.beginPath(); x.rect(0, 0, CELL, CELL); x.clip(); x.fillStyle = q.c[0]; x.fillRect(0, 0, CELL, CELL); if (q.art) { x.save(); x.scale(1, h / 232); q.art(x); x.restore(); } q.c.forEach((k, j) => { x.fillStyle = k; x.fillRect(j * CELL / 4, h, CELL / 4, CELL - h); }); x.restore(); });
+  if (pict) return pict; const c = document.createElement('canvas'); c.width = N * CELL; c.height = ROWS * CELL; const x = c.getContext('2d'); IDS.forEach((id, i) => { const q = GOODS[id], X = i % N * CELL, Yy = (i / N | 0) * CELL, h = CELL * (1 - STRIP); x.save(); x.translate(X, Yy); x.beginPath(); x.rect(0, 0, CELL, CELL); x.clip(); x.fillStyle = q.c[0]; x.fillRect(0, 0, CELL, CELL); if (q.art) { x.save(); x.scale(1, h / 232); q.art(x); x.restore(); } q.c.forEach((k, j) => { x.fillStyle = k; x.fillRect(j * CELL / 4, h, CELL / 4, CELL - h); }); x.restore(); });
   const t = pict = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 /** one material for all of it; rows on a shelf say per piece which square they use */
-export function material(rows) {
-  if (!rows) return mat ??= new THREE.MeshStandardMaterial({ map: picture(), roughness: .42, envMapIntensity: .9 }); const m = new THREE.MeshStandardMaterial({ map: picture(), roughness: .5, envMapIntensity: .7 }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 cell;').replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv=cell.xy+uv*${(1 / N).toFixed(6)};`).replace('#include <color_vertex>', '#include <color_vertex>\nvDim=cell.z;').replace('#include <common>', '#include <common>\nvarying float vDim;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDim;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=vDim;'); }; return m;
+export function material(rows, rough) {
+  if (!rows) return rough ? soft ??= new THREE.MeshStandardMaterial({ map: picture(), roughness: rough }) : mat ??= new THREE.MeshStandardMaterial({ map: picture(), roughness: .42, envMapIntensity: .9 }); const m = new THREE.MeshStandardMaterial({ map: picture(), roughness: rough ?? .5, envMapIntensity: .7 }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 cell;').replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv=cell.xy+uv*vec2(${(1 / N).toFixed(6)},${(1 / ROWS).toFixed(6)});`).replace('#include <color_vertex>', '#include <color_vertex>\nvDim=cell.z;').replace('#include <common>', '#include <common>\nvarying float vDim;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDim;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=vDim;'); }; return m;
 }
 const made = {};
 /** its form with its own label, for the hand */
-export function geometry(id) { return made[id] ??= (() => { const q = shape(GOODS[id].form, true).clone(), u = q.attributes.uv, [a, b] = cell(id); for (let i = 0; i < u.count; i++) u.setXY(i, a + u.getX(i) / N, b + u.getY(i) / N); q.computeBoundingBox(); q.computeBoundingSphere(); return q; })(); }
+export function geometry(id, form = GOODS[id].form) { return made[id + form] ??= (() => { const q = shape(form, true).clone(), u = q.attributes.uv, [a, b] = cell(id); for (let i = 0; i < u.count; i++) u.setXY(i, a + u.getX(i) / N, b + u.getY(i) / ROWS); q.computeBoundingBox(); q.computeBoundingSphere(); return q; })(); }
 export const SIZE = id => SHAPES[GOODS[id].form].size;

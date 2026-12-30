@@ -9,6 +9,7 @@ import { Bag } from '../core/bag.js';
 import { Holdup } from './holdup.js';
 import { Guard } from './guard.js';
 import { Picking } from '../city/pick.js';
+import { Sweep } from './sweep.js';
 
 const V = new THREE.Vector3(), M = new THREE.Matrix4(), UP = .12;
 /** where each shop is: the room, its counter, who works there (which look), where the screens stand */
@@ -16,6 +17,7 @@ export const SHOPS = {
   store: { name: 'Lakeshore Grocery', room: [-17.75, -6.25, 114.4, 126.05], top: UP + 1, counter: [-9.72, -8.86, 115.85, 119.66], screen: [-9.36, UP + 1, 118.32, -Math.PI / 2], look: 6, sack: [-9.3, 116.75], brand: 'LAKESHORE', tint: '#1f4a35' },
   diner: { name: 'Nora’s Diner', room: [-5.75, 5.75, 114.4, 122.4], top: UP + 1.03, counter: [-4.1, 4.6, 119.8, 120.5], look: 2, menus: [[-2.05, -2.55], [1.72, 2.3]], pass: [-.05, UP + 1.15, 122.36], back: 120.72 },
   pawn: { name: 'Lakeside Loan & Trade', room: [20.25, 31.75, 114.4, 125.95], look: 3 },
+  wear: { name: 'Second Shift', room: [-45.75, -34.25, 114.4, 126.05], top: UP + 1, counter: [-37.02, -36.16, 116.25, 120.06], screen: [-36.66, UP + 1, 119.02, -Math.PI / 2], look: 18, sack: [-36.6, 117.0], brand: 'SECOND SHIFT', tint: '#27555c' },
   gas: { name: 'Basin Gas', room: [97.25, 107.75, 114.75, 128.25], top: UP + 1, counter: [99.35, 103, 117.95, 118.6], screen: [101.35, UP + 1, 118.46, 0], look: 14, sack: [100.3, 118.3, 0], hand: [0, -.25], side: 'W', brand: 'BASIN GAS', tint: '#1f6f70' },
 };
 export class Shops {
@@ -26,7 +28,7 @@ export class Shops {
     const d = this.list.diner; d.cards = d.menus.map(([x, put]) => { const c = new Screen(game, .3, .38, 600, q => this.drawMenu(d, q, c), { glow: false }); c.put = put; c.mesh.position.set(x, d.top + .19, 119.99); c.mesh.rotation.set(-.3, Math.PI, 0, 'YXZ'); c.want = {}; st.inner.add(c.mesh); return c; }); for (const c of [...this.tills.map(s => s.pay), ...d.cards]) { c.mesh.updateMatrixWorld(true); }
     this.picking = new Picking(game, st); { const c = this.tag = new Screen(game, .2, .15, 400, q => this.drawTag(q), { glow: false }); c.mesh.position.set(25.35, UP + 1.082, 122.62); c.mesh.rotation.set(-.3, Math.PI, 0, 'YXZ'); st.inner.add(c.mesh); c.mesh.updateMatrixWorld(true); }
     this.guards = {}; for (const s of Object.values(this.list)) { if (st.secure?.[s.id]) this.guards[s.id] = new Guard(this, s, st, st.secure[s.id]); if (s.keeper) s.till = new Holdup(this, s, st); }
-    this.offers = {}; for (const s of ['left', 'right']) this.offers[s] = { pouch: true, shelf: true, side: s, reach: .09, point: out => out.copy(this.offers[s].p), p: new THREE.Vector3(), ok: () => true, take: h => this.pick(h) };
+    if (st.sweep) this.sweep = new Sweep(this, this.list.wear, st.sweep); this.offers = {}; for (const s of ['left', 'right']) this.offers[s] = { pouch: true, shelf: true, side: s, reach: .09, point: out => out.copy(this.offers[s].p), p: new THREE.Vector3(), ok: () => true, take: h => this.pick(h) };
   }
   inside(s, p) { const [a, b, c, d] = s.room; return p.x > a && p.x < b && p.z > c && p.z < d && p.y < 3.3; }
   guard(s) { return this.guards[s.id]; }
@@ -76,7 +78,7 @@ export class Shops {
   /** what they carry sits on the hand, upright */
   carry() { const p = this.list.diner.keeper?.p, it = p?.carrying; if (!it || it.gone) return; const h = p.fig.wp[9], e = p.fig.wq[9]; V.set(0, -.085, 0).applyQuaternion(e).add(h); it.place(M.makeRotationY(p.yaw).setPosition(V.x, V.y + it.size[1] / 2 + .022, V.z)); }
   update(dt) {
-    this.picking.update(dt); { const H = this.game.body.head, m = this.tag.mesh, d = Math.hypot(H.x - m.position.x, H.z - m.position.z); if (d < 9) { if (this.tagged !== this.bag.seen) { this.tagged = this.bag.seen; this.tag.dirty = true; } this.tag.update(); } }
+    this.picking.update(dt); this.sweep?.update(dt); { const H = this.game.body.head, m = this.tag.mesh, d = Math.hypot(H.x - m.position.x, H.z - m.position.z); if (d < 9) { if (this.tagged !== this.bag.seen) { this.tagged = this.bag.seen; this.tag.dirty = true; } this.tag.update(); } }
     const g = this.game, H = g.body.head; let here = null; for (const s of Object.values(this.list)) { const inn = this.inside(s, H); if (inn) here = s; s.keeper?.update(dt, inn); } for (const s of Object.values(this.list)) { this.guards[s.id]?.update(dt); if (s.till) { const n = Math.abs(H.x - s.till.t.x) < 14 && H.z > 108 && H.z < 142; s.till.update(dt, n); s.till.late(dt); s.till.carry(); } } this.here = here; const by = s => { const [a, b, c, e] = s.room; return Math.hypot(Math.max(a - H.x, 0, H.x - b), Math.max(c - H.z, 0, H.z - e)); }; this.shelves.update(dt, H, r => H.y < 3.2 && (!this.here || r.r.shop === this.here.id) && by(this.list[r.r.shop]) < 14 && (r.r.shop !== 'gas' || g.range.lot.street.basin.look));
     for (const st of this.tills) if (by(st) < 10) { if ((st.t = (st.t ?? 0) + dt) > .15) { st.t = 0; this.sum(st); }  st.since = (st.since ?? 0) + dt; if (st.on.length && st.since > 1.1 && st.said !== st.key) { st.said = st.key; st.keeper?.tell(`That’s ${money(st.total)}.`); } if (g.time > (st.done ?? 0) && st.was) st.pay.dirty = true; st.was = g.time < (st.done ?? 0) || g.time < (st.short ?? 0); st.pay.update(); }
     if ((this.x = (this.x ?? 0) + dt) > .2) { this.x = 0; for (const s of Object.values(this.list)) this.exits(s); }

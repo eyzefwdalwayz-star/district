@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GOODS, KINDS, geometry, material, money, SIZE } from '../shop/goods.js';
 
 const PX = 160, INK = '#f2f0ea', DIM = '#9da3aa', HOT = '#ff6b2c', V = new THREE.Vector3(), Q = new THREE.Quaternion();
-const SHOW = [['all', 'All'], ['food', 'Food'], ['drink', 'Drinks'], ['health', 'Health'], ['find', 'Finds']];
+const SHOW = [['all', 'All'], ['food', 'Food'], ['drink', 'Drinks'], ['health', 'Health'], ['wear', 'Clothes'], ['find', 'Finds']];
 export class BagTab {
   constructor(panel) {
     this.p = panel; this.game = panel.game; this.pics = {}; this.show = 'all'; this.sel = null;
@@ -18,12 +18,14 @@ export class BagTab {
   }
   draw() {
     const p = this.p, c = p.x, bag = this.game.shops.bag, L = bag.list.filter(s => this.show === 'all' || (GOODS[s.id].kind === 'meal' ? 'food' : GOODS[s.id].kind) === this.show); if (!L.includes(this.sel)) this.sel = L[0] ?? null;
-    SHOW.forEach(([k, t], i) => p.btn('bag-' + k, t, 48 + i * 146, 140, 136, 56, this.show === k, () => { this.show = k; }, 24)); p.text(`${bag.list.length} of ${bag.slots}`, 770, 226, 22, DIM, 500, 'right');
+    SHOW.forEach(([k, t], i) => p.btn('bag-' + k, t, 48 + i * 121, 140, 113, 56, this.show === k, () => { this.show = k; }, 22)); p.text(`${bag.list.length} of ${bag.slots}`, 770, 226, 22, DIM, 500, 'right');
     for (let i = 0; i < 24; i++) { const x = 48 + i % 6 * 121, y = 244 + (i / 6 | 0) * 121, s = L[i], on = s && s === this.sel, id = 'slot' + i; p.rect(x, y, 113, 113, 12, on ? '#3b3029' : s && p.hot === id ? '#3a3f45' : '#22252a', on ? HOT : null); if (!s) continue; c.drawImage(this.pic(s.id), x + 6, y + 4, 101, 101); if (s.n > 1) { p.rect(x + 72, y + 76, 36, 32, 9, '#0f1113'); p.text(String(s.n), x + 90, y + 93, 23, INK, 700, 'center'); } if (s.hot) { p.rect(x + 7, y + 8, 14, 14, 7, '#d8402c'); } p.hits.push({ id, x, y, w: 113, h: 113, f: () => { this.sel = s; } }); }
     const s = this.sel, X = 816; if (!s) { p.text('Your bag is empty', X, 300, 32, INK, 600); this.lines('Hold something and press A or X to put it away.', X, 350, 400, 26, DIM); return; }
     const g = GOODS[s.id], does = []; if (g.heal) does.push(g.heal >= 100 ? 'Full health' : `+${g.heal} health`); if (g.air) does.push('Breath back'); if (g.boost) does.push('Run longer'); c.drawImage(this.pic(s.id), X + 90, 146, 220, 220); let y = 398; y = this.lines(g.name, X, y, 408, 36, INK, 700); p.text(KINDS[g.kind] + (g.price ? ` · ${money(g.price)}` : ''), X, y + 4, 24, DIM); y += 50; y = this.lines(g.says ?? '', X, y, 408, 26, INK); if (does.length) { p.text(does.join(' · '), X, y + 10, 25, '#7fd08a', 600); y += 40; } if (s.hot) p.text('Not paid for', X, y + 10, 25, '#ff7a68', 600);
-    p.btn('takeout', 'Take out', X, 640, 408, 84, true, () => this.out(s), 32); p.btn('toss', this.sure === s ? 'Tap again to throw away' : 'Throw away', X, 740, 408, 68, false, () => { if (this.sure === s) { bag.take(s); this.sure = null; } else this.sure = s; }, 26); if (this.sure && this.sure !== s) this.sure = null;
+    if (g.w) { p.text(`On you: ${GOODS[this.game.outfit.on[g.w.slot]].name}`, X, 600, 24, DIM, 500); p.btn('puton', 'Put on', X, 640, 198, 84, !s.hot, () => this.put(s), 32); } p.btn('takeout', 'Take out', g.w ? X + 210 : X, 640, g.w ? 198 : 408, 84, !g.w, () => this.out(s), 32); p.btn('toss', this.sure === s ? 'Tap again to throw away' : 'Throw away', X, 740, 408, 68, false, () => { if (this.sure === s) { bag.take(s); this.sure = null; } else this.sure = s; }, 26); if (this.sure && this.sure !== s) this.sure = null;
   }
+  /** change clothes straight from the bag */
+  put(s) { const g = this.game, bag = g.shops.bag, id = s.id; if (s.hot) { g.hud.note('Pay for it first'); return; } if (g.outfit.on[GOODS[id].w.slot] === id) { g.hud.note('You already wear one'); return; } bag.take(s); if (g.outfit.wear(id)) g.outfit.felt(this.p.root.position, GOODS[id]); else bag.add(id); }
   lines(s, x, y, w, k, col, wt = 500) { const c = this.p.x; let l = ''; for (const q of s.split(' ')) { c.font = `${wt} ${k}px system-ui, "Segoe UI", Roboto, sans-serif`; if (l && c.measureText(l + ' ' + q).width > w) { this.p.text(l, x, y, k, col, wt); y += k * 1.28; l = q; } else l = l ? l + ' ' + q : q; } this.p.text(l, x, y, k, col, wt); return y + k * 1.28; }
   out(s) {
     const spot = this.spots.find(q => !q.item); if (!spot) { this.game.hud.note('The tray is full'); return; } const z = SIZE(s.id); spot.pose.makeRotationY(.25).setPosition(spot.x, .005 + z[1] / 2, 0); this.game.shops.bring(s, spot); this.game.sound.play('pouch', this.tray.position, .5);

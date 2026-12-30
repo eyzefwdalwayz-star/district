@@ -4,6 +4,7 @@ export class Bag {
   constructor(goods) { this.goods = goods; this.list = []; this.seen = 0; try { const l = JSON.parse(localStorage.getItem(KEY) ?? '[]'); if (Array.isArray(l)) this.list = l.filter(s => goods[s?.id] && s.n > 0).slice(0, SLOTS).map(s => ({ id: s.id, n: Math.min(this.most(s.id), s.n | 0), ...(s.hot ? { hot: s.hot } : {}) })); } catch { /* a private window has no storage */ } this.gift(); }
   /** three lock picks to begin with, once */
   gift() { try { if (localStorage.getItem('district.picks')) return; localStorage.setItem('district.picks', '1'); } catch { /* same */ } if (this.goods.pick) for (let i = 0; i < 3; i++) this.add('pick'); }
+  reset() { this.list = []; try { localStorage.removeItem('district.picks'); } catch { /* same */ } this.gift(); this.save(); }
   /** how many of one thing go in one place */
   most(id) { const m = { bar: 8, fruit: 6, banana: 6, can: 6, pop: 6 }[this.goods[id].form]; return this.goods[id].stack ?? m ?? 3; }
   get slots() { return SLOTS; }

@@ -8,6 +8,7 @@ const FILES = {
   store: [['ORDERS', ['Soup, four cases', 'Lemons, not the soft ones', 'Paper bags: all out']], ['SHIFTS', ['Early: me', 'Late: me again', 'Sunday: ask my cousin']], ['TO DO', ['Freezer light flickers', 'Oil the back door', 'Count the tins again']]],
   diner: [['PRICES', ['Coffee up ten cents', 'Pie stays where it is', 'Print new cards']], ['SUPPLIER', ['Buns come at six', 'He never has onions', 'Pay him on Friday']], ['TO DO', ['Clean the fryer', 'Fix stool number four', 'Call about the hood']]],
   gas: [['TANKS', ['Three is low again', 'Truck comes Thursday', 'Pump two prints blank']], ['NIGHTS', ['Lock the back by ten', 'No bills over twenty', 'Ladder stays inside']], ['TO DO', ['Mop under the cooler', 'Order wiper blades', 'Fix the sign, the G is out']]],
+  wear: [['ORDERS', ['12 black tees: Nora’s kitchen', 'Hem 3 pairs for the bodyshop', 'Curtain, booth: still ripped']], ['SEWING', ['Left machine eats thread', 'Buy needles, size 90', 'Coat for Walt: Friday']], ['TO DO', ['Find somebody to sweep', 'Count the hangers again', 'Turn the neon off at night']]],
   pawn: [['LOANS', ['Guitar, red: ten days left', 'Watch: he is not coming back', 'Radio: sold']], ['WANTED', ['Good cameras', 'No more accordions', 'Tools, any kind']], ['TO DO', ['Wind the clocks', 'Dust the top shelf', 'Buy a new lamp']]],
 };
 const V = new THREE.Vector3(), W = new THREE.Vector3(), HAND = '"Segoe Print", "Comic Sans MS", "Bradley Hand", cursive';

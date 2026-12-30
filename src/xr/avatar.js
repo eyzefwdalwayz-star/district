@@ -1,6 +1,7 @@
 // Your own body: it stands under your head, steps when you move, and its arms always reach your hands.
 import * as THREE from 'three';
-import { skinMaterial } from './hand-model.js';
+import { wearMaterial } from './hand-model.js';
+import { zones } from './clothes-shader.js';
 import { ease, clamp, smooth } from '../core/spring.js';
 
 const v = () => new THREE.Vector3(), [S, W, D, P, E, F, U, X, Y, Z, A, H, a1, a2, a3, a4, a5, a6] = Array.from({ length: 18 }, v), M = new THREE.Matrix4(), N = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), Q3 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -9,7 +10,7 @@ export class Avatar {
   constructor(game, data) {
     this.game = game; const j = data.json, nodes = this.nodes = j.nodes.map(n => { const o = new THREE.Bone(); o.position.fromArray(n.t); o.userData.p0 = o.position.clone(); return o; }); this.k = {}; j.nodes.forEach((n, i) => { if (n.k) this.k[n.k] = nodes[i]; if (n.p >= 0) nodes[n.p].add(nodes[i]); });
     const tw = [new THREE.Bone(), new THREE.Bone()], inv = j.inv.map(m => new THREE.Matrix4().fromArray(m)); inv.push(inv[j.nodes.findIndex(n => n.k === 'elL')].clone(), inv[j.nodes.findIndex(n => n.k === 'elR')].clone()); this.twist = { left: tw[0], right: tw[1] };
-    this.yoke = j.yoke.map(y => ({ s: y.s, k: v().fromArray(y.k), k2: v().fromArray(y.k2), sh: nodes[y.sh], a: nodes[y.a], b: nodes[y.b] })); const m = this.mesh = new THREE.SkinnedMesh(data.geometry, skinMaterial()); m.bindMode = THREE.DetachedBindMode; m.bind(new THREE.Skeleton([...nodes, ...tw], inv), new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = true; m.matrixAutoUpdate = false; m.visible = false; m.skeleton.computeBoneTexture();
+    this.yoke = j.yoke.map(y => ({ s: y.s, k: v().fromArray(y.k), k2: v().fromArray(y.k2), sh: nodes[y.sh], a: nodes[y.a], b: nodes[y.b] })); const m = this.mesh = new THREE.SkinnedMesh((zones(data.geometry, j.nodes.map(n => n.k)), data.geometry), wearMaterial()); m.bindMode = THREE.DetachedBindMode; m.bind(new THREE.Skeleton([...nodes, ...tw], inv), new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = true; m.matrixAutoUpdate = false; m.visible = false; m.skeleton.computeBoneTexture();
     this.root = new THREE.Group(); this.root.add(this.k.root); game.scene.add(this.root, m); for (const s of ['shL', 'shR', 'elL', 'elR']) this.k[s].matrixAutoUpdate = this.k[s].matrixWorldAutoUpdate = false; this.tall = 1.62; this.drop = 0; this.phase = 0; this.walk = 0; this.vel = v(); this.last = v(); this.turn = { left: 0, right: 0 }; this.low = { left: 0, right: 0 }; this.belt = new THREE.Matrix4();
   }
   update(dt, on) {

@@ -15,6 +15,8 @@ https://creativecommons.org/publicdomain/zero/1.0/
 
 `phone-*.mp3`, `job-done-*.mp3`, `pocket-*.mp3`, `wallet-*.mp3`, `doorbell-*.mp3` and `zip-*.mp3` are made by `tools/bake-phone-sounds.py`, in part from CC0 recordings in @fastmotion/sfx.
 
+`sweep-*.mp3`, `cloth-*.mp3`, `box-up-*.mp3` and `box-down-*.mp3` contain no recordings: `tools/bake-work-sounds.py` works them out from scratch.
+
 `car-*.mp3` contain no recordings: `tools/bake-car-sounds.py` works them out from scratch.
 
 ## Voices
