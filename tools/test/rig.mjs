@@ -9,7 +9,7 @@ export async function rig({ W = 900, H = 900, stub = true, fast = false, query =
   const [s, u] = await serve(), b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage({ viewport: { width: W, height: H } }), errs = [];
   p.on('console', m => /error|warn/.test(m.type()) && !/GL Driver|GPU stall/.test(m.text()) && errs.push(m.text().slice(0, 900))); p.on('pageerror', e => errs.push('ERR ' + e.stack.slice(0, 900)));
   await p.addInitScript({ content: fs.readFileSync(IWER, 'utf8') + `;const I=window.IWER??IWER;window.xr=new I.XRDevice(I.metaQuest3,{stereoEnabled:false});xr.installRuntime({forceInstall:true});xr.ipd=0;` });
-  if (fast || process.env.FAST) await p.addInitScript({ content: FAST });
+  await p.addInitScript('window.testing=true'); /* tests stay out of the real city */ if (fast || process.env.FAST) await p.addInitScript({ content: FAST });
   p.setDefaultTimeout(8000); await p.goto(u + '/index.html' + query); await p.waitForFunction(() => window.game?.ready || !document.getElementById('error').hidden, null, { timeout: 60000, polling: 100 }).catch(() => {}); if (errs.length) console.log(errs.splice(0).join('\n'));
   await p.addScriptTag({ type: 'module', content: LIB }); await p.waitForFunction(() => window.T, null, { polling: 50 }); if (stub) await p.evaluate(() => T.manual()); await p.evaluate(() => document.getElementById('enter').click()); await p.waitForTimeout(400);
   if (process.env.FAST) await p.evaluate(() => { game.renderer.render = () => {}; }); // FAST=1: nothing is drawn, for tests without pictures
