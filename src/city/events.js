@@ -4,6 +4,7 @@ import { place } from '../shop/good.js';
 import { Found } from '../people/carry.js';
 import { far, way } from '../vehicle/roads.js';
 import { overlap } from '../vehicle/garage.js';
+import { FREIGHT } from '../shop/haul.js';
 
 const v = () => new THREE.Vector3(), [A, V] = [v(), v()], rnd = (a, b) => a + Math.random() * (b - a), any = l => l[Math.random() * l.length | 0], flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 /** where bags go: a spot on the pavement and what to call it */
@@ -22,7 +23,7 @@ export class Events {
   free(p) { return this.game.people.witness.free(p) && !p.desk && !p.place.shop && !p.place.stay && !p.called && !p.errand && !p.task_ && !p.nerve.mode && !p.saw && p.shown && p.pos.z > 84 - (Math.abs(p.pos.x + 68) < 28 ? 60 : 0) && !(p.grudge && this.game.time < p.grudge.until); }
   near(a, b, at = this.game.body.head) { return this.game.people.on.filter(p => this.free(p) && flat(p.pos, at) > a && flat(p.pos, at) < b).sort((p, q) => flat(p.pos, at) - flat(q.pos, at)); }
   get quiet() { const g = this.game; return !g.law?.stars && !g.health.down && !g.car.seated && !g.garage.deck && g.people.witness.calm > 12; }
-  marks() { const L = [], e = this.now, j = this.job; if (e?.mark) { const p = e.mark(); if (p) L.push([14, p.x, p.z, .0185, true]); } if (j) { const p = this.goal(); L.push([13, p.x, p.z, .0195, true]); } return L; }
+  marks() { const L = [], e = this.now, j = this.job; if (e?.mark) { const p = e.mark(); if (p) L.push([14, p.x, p.z, .0185, true]); } if (j) { const p = this.goal(); L.push([13, p.x, p.z, .0195, true]); } L.push(...this.game.haul.marks()); return L; }
   update(dt) {
     const g = this.game; if (!(dt > 0)) return; if (this.now) { const e = this.now; e.t += dt; if (e.update(dt) === false || e.t > 170) this.end(); } else if (this.quiet && (this.next -= dt) < 0) { this.next = 6; const k = any(['snatch', 'wallet', 'faint'].filter(k => k !== this.last)); if (this.start(k)) { this.last = k; this.next = rnd(60, 130); } }
     if (this.job) this.haul(dt); else if (!g.law?.stars && (this.offerT -= dt) < 0) { this.offerT = rnd(200, 320); this.ask(); } if (this.tow) this.towing(dt);
@@ -65,8 +66,12 @@ export class Events {
     e.over = () => { p.hunch = p.crouch = 0; p.pain = Math.min(p.pain, .2); }; return e;
   }
   // ---------- deliveries
-  offer(id) { const g = this.game, s = g.shops.list[id], f = FROM[id], H = { x: f.at(s)[0], z: 104.6 }, to = any(DROPS.filter(d => d !== this.lastTo)); const m = far(H, to); return { id, name: f.name, to, pay: Math.round(14 + m * .17), sec: Math.round((95 + m * .75) / 10) * 10 }; }
-  ask() { const g = this.game, id = any(['diner', 'store']), k = g.shops.list[id].keeper; if (!k?.up || g.shops.guard(id)?.shut || g.shops.list[id].owed > 0) return; const o = this.offer(id), until = g.time + 150, m = g.phone.message(o.name, `Got a bag that has to go to ${o.to.n}. $${o.pay} if you’re quick. Interested?`, { jobbed: true, open: () => !this.job && g.time < until && !g.shops.list[id].owed, acts: [['I’ll take it', () => { this.accept(o); return 'It’s on the counter'; }], ['Not now', () => 'You said no']] }); return m; }
+  offer(id) { const g = this.game, s = g.shops.list[id], f = FROM[id], H = { x: f.at(s)[0], z: 104.6 }, to = any(DROPS.filter(d => d !== this.lastTo)); const m = far(H, to); return { id, name: f.name, to, base: Math.round(14 + m * .17), pay: g.work.pay(Math.round(14 + m * .17)), sec: Math.round((95 + m * .75) / 10) * 10 }; }
+  ask(bag = Math.random() > .4) { const g = this.game; if (g.haul.job) return; if (!bag && !g.haul.why) return this.freight(); const id = any(['diner', 'store']), k = g.shops.list[id].keeper; if (!k?.open || g.shops.guards[id]?.shut || g.shops.list[id].owed > 0) return; const o = this.offer(id), until = g.time + 150, m = g.phone.message(o.name, `Got a bag that has to go to ${o.to.n}. $${o.pay} if you’re quick. Interested?`, { jobbed: true, open: () => !this.job && !g.haul.job && g.time < until && !g.shops.list[id].owed, acts: [['I’ll take it', () => { this.accept(o); return 'It’s on the counter'; }], ['Not now', () => 'You said no']] }); return m; }
+  /** the freight company has a loaded truck */
+  freight() { const g = this.game, h = g.haul, r = h.route, until = g.time + 150; return g.phone.message(FREIGHT, `Truck’s loaded and my driver is out sick. ${r.stops.length} stops, ${r.boxes} boxes, $${h.pay(r)}. Can you drive?`, { jobbed: true, open: () => !h.why && g.time < until && h.offer === r, acts: [['I’ll drive', () => { h.accept(); return 'Truck is in Hollis Yard'; }], ['Not now', () => 'You said no']] }); }
+  /** what you are working on, for the first page of the phone */
+  get card() { const j = this.job; return j ? [j.name, j.got ? `To ${j.to.n}` : `Pick up at ${j.name}`, `${this.left()} left. Pays $${j.pay}`, 'map', 13] : this.game.haul.card; }
   accept(o) { const g = this.game, s = g.shops.list[o.id], f = FROM[o.id], it = new Found(g, f.good); place(it, ...f.at(s), Math.PI); this.lastTo = o.to; this.job = { ...o, it, got: false, t: o.sec }; g.hud.note(`Pick up the bag at ${o.name}`); }
   goal() { const j = this.job; return !j ? null : j.it.held || j.got && flat(j.it.root.position, this.game.body.head) < 12 ? j.who?.up ? j.who.pos : j.to : j.it.root.position; }
   left() { const t = Math.max(0, this.job?.t ?? 0); return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; }
@@ -75,7 +80,7 @@ export class Events {
     const d = flat(j.to, H); if (!j.got || d > 46) return; if (!j.who || !this.free2(j.who) || !j.who.shown) { if (j.who) j.who.task_ = null; j.who = null; const p = d < 40 && this.near(5, 60, j.to).find(p => flat(p.pos, H) > 6) || (d < 14 ? this.near(0, 60, j.to)[0] : null); if (p) { j.who = p; p.task_ = 'event'; p.errand = { t: 0, near: .6, run: 2.4, to: () => V.set(j.to.x, 0, j.to.z).clone(), done: () => { j.here = true; }, off: () => { j.here = true; } }; } }
     const p = j.who; if (p && d < 14) { if (!p.errand) this.face(p); if (!j.said && flat(p.pos, H) < 10) { j.said = true; this.say(p, 'mine'); p.arm(p.arms[0], 'wave', 1.6, 7); } if (this.offered(p, i => i === it)) { this.take(p, it, 30); this.say(p, 'tip'); return this.paid(p); } } if (d < 3 && !it.held && flat(it.root.position, j.to) < 2.6 && !p) { it.keep = 30; this.paid(null); }
   }
-  paid(p) { const g = this.game, j = this.job, tip = j.t > j.sec * .4 ? Math.round(rnd(4, 11)) : 0; if (p) this.reward(p, j.pay + tip, j.name); else { g.wallet.add(j.pay, false, j.name); g.sound.play('job-done', g.body.head, .45); } g.hud.note(tip ? `+$${j.pay + tip}, with a tip` : `+$${j.pay}`); this.offerT = Math.min(this.offerT, 160); this.drop(); }
+  paid(p) { const g = this.game, j = this.job, tip = j.t > j.sec * .4 ? Math.round(rnd(4, 11)) : 0; if (p) this.reward(p, j.pay + tip, j.name); else { g.wallet.add(j.pay, false, j.name); g.sound.play('job-done', g.body.head, .45); } g.hud.note(tip ? `+$${j.pay + tip}, with a tip` : `+$${j.pay}`); this.offerT = Math.min(this.offerT, 160); g.work.done('bag', 14); this.drop(); }
   drop() { const j = this.job; this.job = null; if (j.who) { j.who.task_ = null; } if (this.game.phone.marker?.n === j.to.n) this.game.phone.marker = null; if (!j.it.gone && !j.it.taken) j.it.keep = 20; }
   // ---------- the body shop brings your car round
   bring() { this.tow = { t: 0 }; }

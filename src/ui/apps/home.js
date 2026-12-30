@@ -1,7 +1,8 @@
-// The first page: the lake at night behind it, the time, two live little windows (the map round you, your bank) and the four apps along the bottom.
+// The first page: the lake at night behind it, the time, two live little windows (the map round you, your bank) and the apps you use most along the bottom.
 import { W, clock, dollars, wrap, circle, lift, lines, face, pic, handset } from './kit.js';
 import { SANS } from '../touch.js';
 import { sheet } from './map.js';
+import * as Jobs from './jobs.js';
 
 export const ink = '#fff';
 /** the skyline over the water, drawn once */
@@ -25,9 +26,10 @@ export function draw(ph, q) {
   card(q, 14, 202, 160, 160, () => sheet(ph, q, 160, 160, 80, 84, 1.5, true), 'w-map', () => ph.go('map'));
   card(q, 186, 202, 160, 160, () => { const G = x.createLinearGradient(0, 0, 160, 160); G.addColorStop(0, '#10a871'); G.addColorStop(1, '#035c41'); x.fillStyle = G; x.fillRect(0, 0, 160, 160); q.text('Lake City Bank', 16, 28, 18, 'rgba(255,255,255,.85)', 'left', 700); q.text(dollars(w.bank), 16, 74, 33, '#fff', 'left', 800, SANS, 128); q.text('Cash', 16, 112, 17, 'rgba(255,255,255,.75)', 'left', 600); q.text(dollars(w.cash), 16, 136, 22, '#fff', 'left', 700, SANS, 128); }, 'w-money', () => ph.go('money'));
   // the newest message, or the job you are on
-  const m = ph.freshT > 0 && ph.fresh && !ph.fresh.read ? ph.fresh : null, job = E?.job, note = (id, n, a, b, act) => { const hot = q.btn(id, 14, 380, W - 28, 104, act); lift(q, 14, 380, W - 28, 104, 26, hot ? '#ffffff' : 'rgba(246,246,250,.94)', 18, .4); if (id === 'job') pic(q, ph, 13, 54, 432, 27); else face(q, ph, n, 54, 432, 26); q.text(a, 92, 406, 22, '#15171c', 'left', 700, SANS, 244); wrap(q, b, 19, 236).slice(0, 2).forEach((l, i, L) => q.text(i === 1 && wrap(q, b, 19, 236).length > 2 ? l + '…' : l, 92, 434 + i * 24, 19, '#4a4d57', 'left', 500, SANS, 244)); };
-  if (m) note('news', m.from, m.from, m.text, () => ph.read(m)); else if (job) note('job', job.name, job.got ? `To ${job.to.n}` : `Pick up at ${job.name}`, `${E.left()} left. Pays ${dollars(job.pay)}`, () => ph.go('map'));
-  // the four apps
+  const m = ph.freshT > 0 && ph.fresh && !ph.fresh.read ? ph.fresh : null, job = E?.card, note = (id, n, a, b, act) => { const hot = q.btn(id, 14, 380, W - 28, 104, act); lift(q, 14, 380, W - 28, 104, 26, hot ? '#ffffff' : 'rgba(246,246,250,.94)', 18, .4); if (id === 'job') pic(q, ph, job[4], 54, 432, 27); else face(q, ph, n, 54, 432, 26); q.text(a, 92, 406, 22, '#15171c', 'left', 700, SANS, 244); wrap(q, b, 19, 236).slice(0, 2).forEach((l, i, L) => q.text(i === 1 && wrap(q, b, 19, 236).length > 2 ? l + '…' : l, 92, 434 + i * 24, 19, '#4a4d57', 'left', 500, SANS, 244)); };
+  if (m) note('news', m.from, m.from, m.text, () => ph.read(m)); else if (job) note('job', job[0], job[1], job[2], () => ph.go(job[3]));
+  // jobs, with its name below; the other four in the bar
+  { const X = 26, Y = H - 252, hot = q.btn('jobs', X - 10, Y - 6, 96, 108, () => ph.go('jobs')); x.save(); x.translate(X, Y); if (hot) { x.translate(38, 38); x.scale(1.08, 1.08); x.translate(-38, -38); } x.beginPath(); x.roundRect(0, 0, 76, 76, 19); x.save(); x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 10; x.shadowOffsetY = 3; x.fillStyle = '#333'; x.fill(); x.restore(); x.clip(); Jobs.icon(q); x.restore(); x.save(); x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = 5; q.text('Shift', X + 38, Y + 91, 17, '#fff', 'center', 600); x.restore(); }
   x.save(); x.fillStyle = 'rgba(235,236,250,.26)'; x.beginPath(); x.roundRect(8, H - 134, W - 16, 106, 36); x.fill(); x.strokeStyle = 'rgba(255,255,255,.2)'; x.lineWidth = 1.5; x.stroke(); x.restore();
   Object.keys(ICON).forEach((id, i) => { const X = 19 + i * 82, Y = H - 119, hot = q.btn(id, X - 3, Y - 8, 82, 96, () => ph.go(id)); x.save(); x.translate(X, Y); if (hot) { x.translate(38, 38); x.scale(1.08, 1.08); x.translate(-38, -38); } x.beginPath(); x.roundRect(0, 0, 76, 76, 19); x.save(); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 10; x.shadowOffsetY = 3; x.fillStyle = '#333'; x.fill(); x.restore(); x.clip(); ICON[id](q); x.restore(); if (id === 'messages' && ph.unread) { circle(q, X + 72, Y + 4, 17, '#f0372d'); q.text(String(ph.unread), X + 72, Y + 5, 21, '#fff', 'center', 800); } });
 }

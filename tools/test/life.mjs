@@ -14,7 +14,7 @@ if (part === 'phone') {
   const c = await r.run(async () => { await tap('clear'); const t = await tap('plan'); return { t, m: game.phone.marker }; }); ok('tap the map for a marker', !!c.m && !c.m.n, c);
 } else if (part === 'apps') {
   await r.run(async () => { await go(6, 96, 0, 104); await out(); });
-  const d = await r.run(async () => { const p = game.phone; E.ask(); const n = p.unread; await T.step(.2); await tap('news'); const L = p.app; await T.step(.2); return { n, L, hits: p.screen.hits.map(h => h.id), text: p.open?.text }; }); ok('a message comes in and opens', d.n === 1 && d.L === 'letter' && d.hits.includes('a0'), d); await pic('ph-letter');
+  const d = await r.run(async () => { const p = game.phone; E.ask(true); const n = p.unread; await T.step(.2); await tap('news'); const L = p.app; await T.step(.2); return { n, L, hits: p.screen.hits.map(h => h.id), text: p.open?.text }; }); ok('a message comes in and opens', d.n === 1 && d.L === 'letter' && d.hits.includes('a0'), d); await pic('ph-letter');
   const e = await r.run(async () => { await tap('a0'); return { job: E.job && [E.job.name, E.job.to.n, E.job.pay, E.job.sec], done: game.phone.open.done }; }); ok('take the job from the message', !!e.job, e);
 } else if (part === 'more') {
   await r.run(async () => { await go(6, 96, 0, 104); game.phone.message('Nora’s Diner', 'Got a bag for you.'); game.wallet.add(-9, false, 'Lake City Cabs'); game.wallet.add(47, false, 'Nora’s Diner'); await out(); });

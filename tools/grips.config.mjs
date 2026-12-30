@@ -85,4 +85,6 @@ export const GRIPS = {
   }).map(([k, g]) => ['good-' + k, { main: g }])),
   // the broom: one hand near the top, the other lower down
   'good-broom': { main: haft([-5, 480, 13]), low: haft([-5, 90, 13]) },
+  // a box with a hand hole at each end (src/shop/parcel.js): fingers through the hole and up behind the wall, thumb on the outside
+  'good-parcel': { main: { at: [0, 48, 262], fingers: [0, .45, -1], palm: [0, 1, .3], reach: 110, start: { 0: [-.3, 0, 0], 1: [.1, 0, 0], 2: [.1, 0, 0], 3: [.1, 0, 0], 4: [.1, 0, 0] }, stay: .6 } },
 };

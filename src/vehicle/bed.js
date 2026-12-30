@@ -11,7 +11,7 @@ class Gate extends Fixture {
   angle(p) { V.copy(p).applyMatrix4(this.car.inv).sub(this.node.position); return Math.atan2(V.z, V.y); }
 }
 export class Bed {
-  constructor(car) { this.car = car; this.game = car.game; this.node = car.parts.gate; this.spec = car.spec.bed; this.a = 0; this.v = 0; this.want = 0; this.rest = 0; this.gate = new Gate(this, this.node); this.gate.root.traverse(o => { if (o.isMesh) o.castShadow = false; }); this.claim = [null, null, null, null]; this.you = false; this.rel = new THREE.Matrix4(); this.call = 0; this.t = 0; }
+  constructor(car) { this.car = car; this.game = car.game; this.node = car.parts.gate; this.spec = car.spec.bed; this.a = 0; this.v = 0; this.want = 0; this.rest = 0; this.gate = new Gate(this, this.node); this.gate.root.traverse(o => { if (o.isMesh) o.castShadow = false; }); this.claim = [null, null, null, null]; this.you = false; this.rel = new THREE.Matrix4(); this.call = 0; this.t = 0; this.load = 0; this.serve = false; }
   home() { this.a = this.v = 0; this.want = 0; this.node.rotation.x = 0; }
   get riders() { return [2, 3].map(i => this.car.crew[i]).filter(Boolean); }
   /** somebody is on the way, climbing in, or climbing out */
@@ -28,20 +28,20 @@ export class Bed {
   /** everybody out */
   empty() { for (const p of this.riders) if (p.aboard.awake) p.aboard.out = true; for (const p of this.claim) if (p?.errand) { p.errand.off(); p.errand = null; } }
   horn() {
-    const c = this.car; if (c.speed > .6) return; if (this.riders.length) { this.empty(); c.dash.say('Letting them out'); return; } const n = this.invite([2, 3]); c.dash.say(n ? (n > 1 ? 'Two are coming along' : 'Somebody is coming') : 'Nobody wants a ride');
+    const c = this.car; if (c.speed > .6) return; if (this.load) return c.dash.say('The back is full of boxes'); if (this.riders.length) { this.empty(); c.dash.say('Letting them out'); return; } const n = this.invite([2, 3]); c.dash.say(n ? (n > 1 ? 'Two are coming along' : 'Somebody is coming') : 'Nobody wants a ride');
   }
   // ---------- a frame
   update(dt) {
     const c = this.car, h = !!c.wheel.honk; if (h && c.seated) { this.call += dt; } else { if (this.call > .02 && this.call < 1.5) this.horn(); this.call = 0; }
     // the tailgate opens for whoever needs it, and shuts when you pull away
-    const need = this.claim[2] || this.claim[3] || this.way || this.riders.some(p => p.aboard.phase !== 'in' || p.aboard.out); if (need) this.want = 1;
+    const need = this.serve || this.claim[2] || this.claim[3] || this.way || this.riders.some(p => p.aboard.phase !== 'in' || p.aboard.out); if (need) this.want = 1;
     const G = this.gate, a0 = this.a; if (G.held_) { this.a = clamp(G.angle(G.held_.palmOf()) - G.grip, 0, DOWN); this.v = (this.a - a0) / Math.max(dt, .004); this.want = this.a > .5 ? 1 : 0; if (G.held_.palmOf().distanceTo(G.root.getWorldPosition(V)) > .4) G.held_.drop(); } else { if (c.speed > 1.2 && !need) this.want = 0; const to = this.want ? DOWN : 0; this.v += ((to - this.a) * 60 - this.v * (this.want ? 9 : 13)) * dt; this.a += this.v * dt; if (this.a > DOWN) { this.a = DOWN; if (this.v > 1) this.thud(.5); this.v *= -.2; } if (this.a < 0) { this.a = 0; if (this.v < -.6) this.thud(.7); this.v = 0; } } if (a0 === 0 && this.a > 0) this.game.sound.play('car-latch', this.node.getWorldPosition(V), .6, .9); this.node.rotation.x = this.a; this.node.updateMatrixWorld(true);
     if (this.you) this.riding(dt); else this.done = !!c.crew[0] && !c.seated;
   }
   thud(g) { this.game.sound.play('car-door', this.node.getWorldPosition(V), g, .82); }
   // ---------- you in the back
   /** can you climb in from here? p in the car's own space */
-  near(p) { return !this.you && p.z > .95 && Math.abs(p.x) < this.car.half[0] + 1 && this.car.speed < 1.2; }
+  near(p) { return !this.you && !this.load && p.z > .95 && Math.abs(p.x) < this.car.half[0] + 1 && this.car.speed < 1.2; }
   climb() { this.way = true; this.car.seat.blink(() => { const c = this.car, { rig, headL } = this.game, e = headL.elements, y = c.move.yaw; rig.rotation.set(0, y - Math.atan2(e[8], e[10]), 0); this.floor(); rig.updateMatrixWorld(true); V.setFromMatrixPosition(M.multiplyMatrices(rig.matrixWorld, headL)); W.set(0, 0, 1.75).applyMatrix4(c.root.matrixWorld); rig.position.x += W.x - V.x; rig.position.z += W.z - V.z; rig.updateMatrixWorld(true); this.game.body.yaw = y; this.you = true; this.way = false; this.t = 0; this.last = c.root.matrixWorld.clone(); this.yaw = y; this.done = false; c.seat.calm(); }); }
   /** the floor of the bed under your feet, also on the ramp */
   floor() { const r = this.game.rig, c = this.car; V.set(0, this.spec.floor, 1.7).applyMatrix4(c.root.matrixWorld); r.position.y = V.y; }

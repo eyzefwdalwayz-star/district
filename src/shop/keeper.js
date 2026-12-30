@@ -13,6 +13,8 @@ export const MANNERS = {
 export class Keeper {
   constructor(shops, shop, who) { this.shops = shops; this.game = shops.game; this.shop = shop; this.p = who; this.m = MANNERS[shop.id]; this.seenAt = -999; this.inside = false; this.quiet = 0; this.wait = 12; }
   /** can talk and work */
+  /** somebody is at work, whether you can see them or not */
+  get open() { const p = this.p; return p.shown ? this.up : p.up && p.hp > 40; }
   get up() { const p = this.p; return p.shown && p.up && !p.nerve.scared && !p.foe.on && !p.grips.length && p.hp > 40; }
   say(k, o = {}) { const g = this.game; if (!this.up || !this.m[k]?.length) return false; if (o.soft && (g.time < this.quiet || g.talk.busy(this.p))) return false; let s = any(this.m[k].filter(q => q !== this.last)) ?? this.m[k][0]; this.last = s; this.quiet = g.time + 4; if (o.add) s += ' ' + o.add; g.talk.say(this.p, s); return true; }
   tell(s) { if (this.up) { this.game.talk.say(this.p, s); this.quiet = this.game.time + 4; } }
