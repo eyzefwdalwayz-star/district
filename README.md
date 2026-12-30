@@ -36,6 +36,10 @@ An open-world game for VR headsets that runs in the browser. One stretch of a co
 - **Cook at home.** Every home in The Wendell has a refrigerator with food, a stove with knobs, a pan you can flip food in and a turner. What you cook well heals you more.
 - **Fits you.** A short card measures how tall you are (or that you sit), how long your arms are and where you want your holsters. Start it again in Settings. Side arms go on either hip, long guns on your back: let go anywhere near and they stay.
 - **The Wendell.** An apartment block on Vine Street with an elevator, seven floors and 28 homes at $500 each, furnished in four styles. A home is yours for as long as you stay in the city. Next time you buy one again, and everything you left in the last one is waiting in it.
+- **Mercer Motors.** A car lot on Mercer Street with six models from $900. Pick one and a color on the counter screen, pay, and it is yours: up to three, kept for next time, and sold back for 60%.
+- **Your key.** The Keyring app on the phone locks and opens your car, lifts the trunk, honks so you find it, and decides whether friends may drive it. Walk away and it locks itself.
+- **A trunk** you open by hand and put things in. They stay there. The pickup has a steel box behind the cab.
+- **Mercer Garage** across the street brings any of your cars to a bay for $5.
 - **Make it yours.** The panel beside the door sells furniture: grab a piece to move it, pull the trigger to turn it. Take out the old living room and start empty, switch the lights, lock the door. What you leave lying about stays where you put it. The wardrobe keeps your clothes and three outfits, the safe your guns and money.
 - **Visitors.** Other players see your furniture, ring your bell or knock, and come in when you unlock the door. Your safe stays shut for them.
 - **Shift, the jobs app.** Your job level, what it adds to your pay, and every job you can do right now: the truck, the floor to sweep, bags to carry

@@ -39,7 +39,7 @@ const MAX = 1.16;
 export class Door extends Fixture {
   constructor(car, side, node) {
     super(car.game, 'door', 'pull', node, .11); this.car = car; this.s = side === 'L' ? -1 : 1; this.node = node; this.a = 0; this.v = 0; this.shut = true; this.zone = {}; const g = car.game.assets.grips.pull.main, inner = this.game.assets.make('pull').root; node.add(inner); inner.traverse(o => { if (o.isMesh) { o.castShadow = false; } }); this.nodes = { out: this.root, in: inner };
-    this.handle('out', g, { ok: () => !car.seated }); this.handle('in', g, { ok: () => true });
+    this.handle('out', g, { ok: () => !car.seated && !this.game.fleet?.why(car) }); this.handle('in', g, { ok: () => true });
   }
   /** the outer pull stands out from the door, the inner one into the cabin */
   mount(out, inn) { this.root.position.copy(out); this.root.rotation.y = this.s < 0 ? PI : 0; this.nodes.in.position.copy(inn); this.nodes.in.rotation.y = this.s < 0 ? 0 : PI; }
@@ -47,7 +47,7 @@ export class Door extends Fixture {
   handMatrix(h, side, out) { return out.copy(this.nodes[h.id].matrixWorld).multiply(h.m[side]); }
   /** where a point is, seen from the hinge: how far round, how far out */
   polar(p, o) { V.copy(p).applyMatrix4(this.car.inv).sub(this.node.position); o.y = V.y; o.a = Math.atan2(this.s * V.x, V.z); o.r = Math.hypot(V.x, V.z); return o; }
-  onGrab(hand) { this.held_ = hand; this.grip = this.polar(hand.palmOf(), {}).a - this.a; }
+  onGrab(hand) { if (!this.car.seated) this.car.unlock?.(); this.held_ = hand; this.grip = this.polar(hand.palmOf(), {}).a - this.a; }
   onLetGo() { this.off = this.held_?.side; this.offAt = this.game.time; this.held_ = null; } /* the hand that just let go does not push */
   open() { if (this.shut) { this.shut = false; this.game.sound.play('car-latch', this.node.getWorldPosition(W), .7); } }
   slam(v) { this.a = 0; this.v = 0; this.shut = true; this.wide = false; this.auto = null; this.game.sound.play('car-door', this.root.getWorldPosition(W), Math.min(1, .3 + v * .24), 1.06 - Math.min(.14, v * .03)); this.held_?.input.buzz(.7, 40); if (this.car.seated) for (const h of Object.values(this.game.hands)) h.input.buzz(.25, 30); }

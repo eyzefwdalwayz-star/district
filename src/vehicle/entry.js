@@ -16,7 +16,7 @@ export class Entry {
     const H = this.game.body.head; let best = null, d = .95; for (const c of this.garage.list) { if (c.seat.job || c.speed > 1.6) continue; V.copy(H).applyMatrix4(c.place_); const [x, z] = c.half, e = Math.hypot(Math.max(0, Math.abs(V.x) - x), Math.max(0, Math.abs(V.z) - z)); if (e < d && Math.abs(H.y - c.root.position.y) < 2.6) { d = e; best = c; this.bed = !!c.bed?.near(V); this.side = V.x < 0 ? 'L' : 'R'; } } return best;
   }
   /** what the button would do there */
-  word(c, h) { const taken = c.crew[0]; if (c.net) return this.along(c) ? h + '|Ride along' : ''; if (c.fallen) return c.lift ? '' : h + '|Pick it up'; if (this.bed) return h + '|Ride in the back'; return taken ? (taken.hp <= 0 ? 'Pull the driver out' : '') : h + (c.doors ? '|Get in' : '|Get on'); }
+  word(c, h) { const no = this.game.fleet?.why(c); if (no) return no; const taken = c.crew[0]; if (c.net) return this.along(c) ? h + '|Ride along' : ''; if (c.fallen) return c.lift ? '' : h + '|Pick it up'; if (this.bed) return h + '|Ride in the back'; return taken ? (taken.hp <= 0 ? 'Pull the driver out' : '') : h + (c.doors ? '|Get in' : '|Get on'); }
   /** another player drives, and the seat beside them is free */
   along(c) { return !!c.doors && !c.crew[1]; }
   update(dt) {
@@ -26,7 +26,7 @@ export class Entry {
     else if ((c = this.reach())) { const F = this.hands(false); word = F.length ? this.word(c, F[0].side === 'right' ? 'A' : 'X') : ''; if (word.includes('|')) { const h = F.find(h => h.input.a.hit); if (h) { h.input.buzz(.4, 25); this.start(c, this.bed); word = ''; } } }
     this.hint(c, word, dt);
   }
-  start(c, bed = false) { if (c.net) { if (this.way || c.seat.job || !this.along(c)) return; this.way = { c, t: 0, s: 'R', along: true }; c.doors.R.swing(1); return; } if (this.way || c.seat.job || c.crew[0] && !bed) return; if (c.fallen) return c.raise(); if (bed) return c.bed.climb(); this.way = { c, t: 0, s: this.side ?? 'L' }; c.doors?.[this.way.s].swing(1); }
+  start(c, bed = false) { if (this.game.fleet?.why(c)) return; c.unlock?.(); if (c.net) { if (this.way || c.seat.job || !this.along(c)) return; this.way = { c, t: 0, s: 'R', along: true }; c.doors.R.swing(1); return; } if (this.way || c.seat.job || c.crew[0] && !bed) return; if (c.fallen) return c.raise(); if (bed) return c.bed.climb(); this.way = { c, t: 0, s: this.side ?? 'L' }; c.doors?.[this.way.s].swing(1); }
   enter(w) { const c = w.c; if (c.doors && w.t < .3) return false; if (!w.sat && w.along && (!c.net || !this.along(c) || c.speed > 2.5)) { c.doors.R.swing(0); return true; } if (!w.sat) { w.sat = true; c.seat.sit(w.along ? 1 : 0); } if (w.t < .62) return false; for (const s in c.doors) c.doors[s].swing(0); return true; }
   leave(w) {
     const c = w.c, H = Object.values(this.game.hands); if (!c.seated && !w.gone) return true;

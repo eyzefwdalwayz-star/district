@@ -19,7 +19,7 @@ export class Car extends Vehicle {
     // doors and windows
     this.doors = {}; this.panes = {}; this.root.updateMatrixWorld(true); const ray = new THREE.Raycaster(), at = (x, y, z, dir) => { ray.set(V.set(x, y, z), W.set(dir, 0, 0)); return ray; }, { out: [oy, oz], inn: [iy, iz, ix] } = spec.pulls;
     for (const s of ['L', 'R']) { const n = P['door' + s], k = s === 'L' ? -1 : 1, d = this.doors[s] = new Door(this, s, n); d.parked.car = true; const out = at(k * 2, oy, oz, -k).intersectObject(n, false)[0]?.point, inn = at(0, iy, iz, k).intersectObject(n, false)[0]?.point; d.mount((out ?? V.set(k * .95, oy, oz)).clone().sub(n.position), (inn ?? V.set(k * ix, iy, iz)).clone().sub(n.position)); n.attach(P['window' + s]); this.panes[s] = { node: P['window' + s], y0: P['window' + s].position.y, down: 0, want: 0, gone: false }; }
-    this.wheel = this.helm = new Wheel(this, m.at.steer); this.dash = new Dash(this); this.fine = [P.body, P.doorL, P.doorR, P.glass, this.wheel.root, this.dash.mesh]; if (spec.bed) { this.bed = new Bed(this); this.fine.push(P.gate); this.metal.push(P.gate); }
+    this.wheel = this.helm = new Wheel(this, m.at.steer); this.dash = new Dash(this); this.fine = [P.body, P.doorL, P.doorR, P.glass, this.wheel.root, this.dash.mesh]; if (P.lid) { this.fine.push(P.lid); this.metal.push(P.lid); } if (spec.bed) { this.bed = new Bed(this); this.fine.push(P.gate); this.metal.push(P.gate); }
     this.home();
   }
   get steer() { return this.wheel.turn; }
@@ -32,7 +32,7 @@ export class Car extends Vehicle {
   /** after the hands: doors, windows, people, noise */
   update(dt, real) {
     if (this.seated) this.root.updateMatrixWorld(); this.windows(dt); this.people(dt); this.noise(dt, real); this.smoke(dt); this.bed?.update(dt); if (this.seated || this.lamp === LAMP) this.dash.update(real); this.seat.update(real); this.lamp.value = this.on && this.brake > .08 ? 1.6 : 0;
-    this.seen(this.crew.some(p => p?.grips.length) || Object.values(this.doors).some(d => d.held_) || this.bed?.busy);
+    this.seen(this.crew.some(p => p?.grips.length) || Object.values(this.doors).some(d => d.held_) || this.bed?.busy || this.trunk?.busy);
   }
   zoneOff(s) { for (const d of Object.values(this.doors)) d.zone[s] = 0; }
   pedals(dt) { const g = this.feet(dt); if (g > .3 && this.speed > .5) for (const d of Object.values(this.doors)) if (d.a > .05 && !d.held_ && d.auto == null) d.swing(0); /* driving off shuts the doors */ }

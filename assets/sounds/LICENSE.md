@@ -33,3 +33,5 @@ Changes made: the takes were trimmed, levelled, tuned to eleven different voices
 `bag-hit`, `speed-hit`, `ring-bell`, `ring-tick`: made for this game by `tools/bake-gym-sounds.py`.
 
 `sizzle`, `fryer`, `sear`, `egg-crack`, `turner`, `plate`, `pan-down`, `basket`, `gas-on`, `food-down`, `pass-bell`: made for this game by `tools/bake-cook-sounds.py`.
+
+`car-lock`, `car-unlock`, `trunk-open`, `trunk-shut`, `car-keys`: made for this game by `tools/bake-key-sounds.py`.

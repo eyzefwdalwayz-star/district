@@ -11,7 +11,7 @@ const v3 = () => new THREE.Vector3(), [V, W, C] = [v3(), v3(), v3()], M = new TH
 /** one end of the handlebar */
 class Bar extends Fixture {
   constructor(car, side, parent, at) {
-    super(car.game, 'bar', 'bar', parent, .15); this.car = car; this.side = side; this.helm = true; const left = side === 'left'; this.root.position.copy(at); this.root.rotation.y = left ? BACK : -BACK; if (left) this.parts.grip.scale.x = -1; this.handle(side, car.game.assets.grips.bar.main, { ok: s => s === side && (car.seated || car.free) });
+    super(car.game, 'bar', 'bar', parent, .15); this.car = car; this.side = side; this.helm = true; const left = side === 'left'; this.root.position.copy(at); this.root.rotation.y = left ? BACK : -BACK; if (left) this.parts.grip.scale.x = -1; this.handle(side, car.game.assets.grips.bar.main, { ok: s => s === side && (car.seated || car.free && !car.game.fleet?.why(car)) });
   }
   onGrab(hand) { this.car.took(hand, this); }
   onLetGo() { this.car.zero = null; }
