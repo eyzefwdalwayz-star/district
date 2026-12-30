@@ -38,7 +38,7 @@ One small batch at a time: finished, tested and kept stable before the next one 
 | 2 | Knocking, doorbells, intercoms, locks, visitors, light switches, cupboards, seats | doors, locks and picks, elevator |
 | 3 | Car keys, who may drive, trunks, locks, passenger seats, garages, buying and selling | cars, truck, motorcycle, body shop |
 | 4 | Bank accounts, cash machines, receipts, payments between players, rent | wallet, bank balance, money app |
-| 5 | Homes of several kinds and sizes, furniture you place, saved rooms | The Wendell, home safe |
+| 5 | Homes of several kinds and sizes, drawers and cupboards that open | The Wendell, home safe, furniture you place, things that stay, lights, lock, visitors, wardrobe (v54) |
 | 6 | Phone: contacts, messages, groups, calls, posts, listings, wallpapers, ringtones | phone, map, messages, calls, money, Shift |
 | 7 | Groups with a name, a logo, ranks, a headquarters, shared resources and a history | |
 | 8 | Hair, shoes, chains, watches, saved outfits, barber, laundromat, car wash, gym | clothing store, food and drink |

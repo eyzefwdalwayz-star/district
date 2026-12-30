@@ -18,14 +18,14 @@ export const LOOKS = [
   { wall: '#e0bd78', bed: '#c98f72', floor: '#93613f', tile: '#efe4cc', bathW: '#d9958a', sofa: '#c2622e', cush: ['#2f6b66', '#efe0bd'], wood: '#8a5636', cab: '#6fa59a', top: '#f0e6d0', metal: GOLD, quilt: '#2f6b66', rug: ['#efe0bd', '#c2622e', '#2f6b66'], drape: '#2f6b66', chair: '#c2622e', dado: '#2f6b66' },
 ];
 /** something soft to sit on. way: where its back is, x X z Z */
-function sofa(H, x0, x1, z0, z1, way, c, cush, metal, one) {
+export function sofa(H, x0, x1, z0, z1, way, c, cush, metal, one) {
   const X = way.toLowerCase() === 'x', s = way === way.toUpperCase(), a = X ? [x0, x1] : [z0, z1], l = X ? [z0, z1] : [x0, x1], D = a[1] - a[0], put = (l0, l1, d0, d1, y0, y1, col, r, p, q) => { const [m, n] = s ? [a[1] - d1, a[1] - d0] : [a[0] + d0, a[0] + d1]; X ? H.pad(m, n, y0, y1, l0, l1, col, r, p, q) : H.pad(l0, l1, y0, y1, m, n, col, r, p, q); };
   H.under(x0, x1, z0, z1, .16, .6); const L = l[1] - l[0], n = one ? 1 : Math.max(2, Math.round((L - .36) / .72)), w = (L - .36) / n; put(l[0] + .02, l[1] - .02, .02, D - .03, .1, .3, c, .04); put(l[0] + .02, l[1] - .02, 0, .2, .12, .84, c, .08); for (const [p, q] of [[l[0], l[0] + .19], [l[1] - .19, l[1]]]) put(p, q, .03, D - .02, .12, .6, c, .075);
   for (let i = 0; i < n; i++) { const p = l[0] + .18 + i * w; put(p + .008, p + w - .008, .2, D, .29, .455, c, .055, .015, .03); put(p + .015, p + w - .015, .15, .36, .42, .86, c, .085, .01); }
   if (!one) { put(l[0] + .22, l[0] + .62, .33, .5, .45, .82, cush[0], .07, .015); put(l[1] - .66, l[1] - .24, .34, .5, .45, .8, cush[1], .07, .015); }
   for (const p of [l[0] + .08, l[1] - .12]) for (const d of [.08, D - .13]) { const [m] = s ? [a[1] - d - .04] : [a[0] + d]; X ? H.b(m, m + .04, 0, .12, p, p + .04, metal) : H.b(p, p + .04, 0, .12, m, m + .04, metal); } H.solid(x0, x1, z0, z1, .46, true, 'soft');
 }
-const rug = (H, x0, x1, z0, z1, [a, b, c], kind) => H.print(x0, x1, .02, z0, z1, 280, (x, w, h) => {
+export const rug = (H, x0, x1, z0, z1, [a, b, c], kind) => H.print(x0, x1, .02, z0, z1, 280, (x, w, h) => {
   x.fillStyle = a; x.fillRect(0, 0, w, h);
   if (kind === 0) { x.strokeStyle = b; x.lineWidth = 6; x.strokeRect(14, 14, w - 28, h - 28); x.lineWidth = 2; x.strokeRect(24, 24, w - 48, h - 48); for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const u = 60 + i * (w - 120) / 2, v = 56 + j * (h - 112) / 3; for (const [s, q] of [[30, c], [19, b], [8, a]]) { x.fillStyle = q; x.beginPath(); x.moveTo(u, v - s); x.lineTo(u + s, v); x.lineTo(u, v + s); x.lineTo(u - s, v); x.fill(); } } }
   if (kind === 1) for (let j = 0; j < h; j += 3) { x.fillStyle = j % 60 < 6 ? b : j % 60 > 26 && j % 60 < 33 ? c : rr() < .5 ? 'rgba(0,0,0,.05)' : 'rgba(255,255,255,.07)'; x.fillRect(0, j, w, 3); }
@@ -43,7 +43,8 @@ const ART = [
 /** white wood round an opening in a wall along x or z */
 export function trim(k, x0, x1, z0, z1, h, c) { const o = .012, w = .06, X = x1 - x0 > z1 - z0, B = (a, b, y0, y1) => X ? k.box('flat', a, b, y0, y1, z0 - o, z1 + o, c, 'xXYyzZ', true) : k.box('flat', x0 - o, x1 + o, y0, y1, a, b, c, 'xXYyzZ', true), [a, b] = X ? [x0, x1] : [z0, z1]; B(a - w, a + .012, 0, h + w); B(b - .012, b + w, 0, h + w); B(a + .012, b - .012, h - .001, h + w); }
 
-export function flat(k, S, i) {
+/** live: another kit, for what stands in the living room: it can be taken out */
+export function flat(k, S, i, live) {
   const P = LOOKS[i], out = [], st = { range: { tops: [] }, solid: (x0, x1, z0, z1, h, { y0 = 0, kind = 'wood' } = {}) => out.push([x0, x1, z0, z1, y0, h, kind]) }, H = new Home(st, k, S, 0), b = (...q) => H.b(...q), t = (...q) => H.t(...q), W = '#efe9da', side = (x, z, w) => new Side(k, x, z, w), odd = i % 2;
   const hole = (L, a0) => L.map(([a, e, y0, y1]) => [a - a0, e - a0, y0, y1]), dado = P.dado ? [1, P.dado] : undefined, wood = ['wood', P.floor], o = { wall: P.wall, dado, ceil: '#dcd8cc', floor: wood };
   // ---- floors, walls, ceilings
@@ -58,7 +59,7 @@ export function flat(k, S, i) {
   for (const [a, e, y0, y1] of FRONT) { look(S0, a, e, y0, y1, .1); const m = (a + e) / 2; for (let q = -5; q < 6; q++) H.pad(m + q * .09 - .035, m + q * .09 + .035, .1, .56, .28, .41, '#e3dfd2', .025); H.rod([m - .5, .14, .345], [m + .5, .14, .345], .014, '#cfcabb'); H.solid(m - .52, m + .52, .25, .42, .56); H.rod([a - .34, 2.47, .35], [e + .34, 2.47, .35], .012, P.metal, 8); for (const q of [a - .35, e + .35]) t(q, 2.44, 2.5, .35, .022, .022, P.metal, 8); if (i !== 1) { H.drape(S0, a - .3, a + .1, .12, 2.47, .1, P.drape, .03); H.drape(S0, e - .1, e + .3, .12, 2.47, .1, P.drape, .03); } else H.pad(a + .02, e - .02, 1.98, 2.3, .22, .235, '#d8d2c2', .007); }
   look(E0, V1 - END[0][1], V1 - END[0][0], END[0][2], END[0][3], .1); look(E0, V1 - END[1][1], V1 - END[1][0], END[1][2], END[1][3], .1);
   if (P.brick) { const M = side(4.2, CUT[1], 'E'); const L = CUT[1] - .25; for (const [a, e, y0, y1] of [[0, .79, .11, HIGH], [1.81, L, .11, HIGH], [.79, 1.81, 2.17, HIGH]]) M.face('brick', a, e, y0, y1, .006, P.brick); }
-  living(H, P, i, side); cook(H, P, i, side); bed(H, P, i, side); nook(H, P, i, side); bath(H, P, i);
+  { const from = out.length; H.k = live; living(H, P, i, (x, z, w) => new Side(live, x, z, w)); H.k = k; for (const q of out.slice(from)) q.push(true); } cook(H, P, i, side); bed(H, P, i, side); nook(H, P, i, side); bath(H, P, i);
   // ---- lamps in the ceilings
   const lamp = (x, z, r = .17) => { t(x, HIGH - .1, HIGH, z, r, r * .82, '#ffeccb', 18, '0', 'glow'); t(x, HIGH - .022, HIGH, z, r + .025, r + .025, P.metal, 18, ''); }; lamp(2.1, 2.3); lamp(3.4, 5.1, .11); lamp(1.4, 5.4, .13); lamp(8, 5.7, .13);
   if (odd) { lamp(7.2, 2.7); } else { const x = 5.75, z = 4.15; H.rod([x, HIGH, z], [x, 1.9, z], .006, INK, 5); t(x, 1.72, 1.92, z, .2, .07, P.metal, 20, '1'); t(x, 1.73, 1.9, z, .185, .06, '#fff0d2', 20, '', 'glow'); t(x, 1.735, 1.74, z, .05, .05, '#fff7e4', 10, '01', 'glow'); }
