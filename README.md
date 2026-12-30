@@ -12,6 +12,8 @@ An open-world game for VR headsets that runs in the browser. One stretch of a co
 - **Map, clock, money, health and breath** in the corners of your sight, a picture of what is in your hand, and the name of every place you walk into. The menu can switch them off
 - **Money**: whoever is knocked out drops what was in their pocket. Reach down for it or walk over it. It is kept between visits
 - **People who see what you do**. Hit somebody in front of others and they shout, step in, back away or run, depending on who they are, and one of them helps whoever is down
+- **Hollis Street and Canal Street**. Brick blocks, crossings, an alley with a courtyard, a yard to park in, and the way through to Foundry Avenue
+- **Hollis Boxing Club**. Three heavy bags and a speed bag that swing on their chains when you punch them, a minute against the clock on the wall screen, and more breath for running with every good round
 - **The first street of the city**. Elevated tracks with trains, a grocery, a diner and a second-floor flat with a bedroom, living room, kitchen and bathroom, an alley, people on the sidewalks, parked cars you can take, shop windows that break
 - **The river district**, east of the first street: Foundry Avenue with a gas station and its shop, a closed truck plant you can walk through, a basketball court, a body shop and a walk along the water
 - **Orchard Park**, west and south of the first street: a park with a bandstand and swings, about thirty houses, some lived in and some boarded up, corner shops, and Vine Street, which joins up with Foundry Avenue so you can drive all the way round

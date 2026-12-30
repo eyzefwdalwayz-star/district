@@ -1,6 +1,6 @@
 // The roads of the city as lines that meet: how to get from one place to another by car, and the lanes everybody else drives in.
 export const LAKE = 104.6, FOUNDRY = 73, VINE = 188, ORCHARD_AVE = -68, GATE = [6, LAKE];
-const N = { west: [ORCHARD_AVE, LAKE], gate: GATE, east: [FOUNDRY, LAKE], south: [FOUNDRY, VINE], church: [ORCHARD_AVE, VINE], park: [ORCHARD_AVE, 77], bridge: [FOUNDRY, 48] }, E = [['park', 'west'], ['west', 'gate'], ['gate', 'east'], ['bridge', 'east'], ['east', 'south'], ['south', 'church'], ['church', 'west']];
+const N = { west: [ORCHARD_AVE, LAKE], gate: GATE, east: [FOUNDRY, LAKE], south: [FOUNDRY, VINE], church: [ORCHARD_AVE, VINE], park: [ORCHARD_AVE, 77], bridge: [FOUNDRY, 48], yard: [6, 17], hollis: [6, 57.6], canal: [FOUNDRY, 57.6] }, E = [['park', 'west'], ['west', 'gate'], ['gate', 'east'], ['bridge', 'canal'], ['canal', 'east'], ['gate', 'hollis'], ['hollis', 'yard'], ['hollis', 'canal'], ['east', 'south'], ['south', 'church'], ['church', 'west']];
 const near = (x, z) => { let best = null, d0 = 1e9; for (const e of E) { const [a, b] = [N[e[0]], N[e[1]]], ux = b[0] - a[0], uz = b[1] - a[1], l = Math.hypot(ux, uz), t = Math.min(1, Math.max(0, ((x - a[0]) * ux + (z - a[1]) * uz) / l / l)), p = [a[0] + ux * t, a[1] + uz * t], d = Math.hypot(p[0] - x, p[1] - z); if (d < d0) { d0 = d; best = { e, p }; } } return best; };
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 /** the corners on the shortest way by road */

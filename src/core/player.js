@@ -36,6 +36,6 @@ export class Stamina {
   update(dt, input, moving, walking) {
     this.boost = Math.max(0, this.boost - dt);
     if (input.stick.hit && moving > .3 && walking && !this.spent) this.on = !this.on; if (moving < .3 || !walking || this.v <= 0) this.on = false; if (this.v <= 0) { this.spent = true; this.v = 0; } if (this.spent && this.v > .25) this.spent = false;
-    if (this.on) { this.v = clamp(this.v - dt / (this.boost > 0 ? 20 : 10)); this.rest = .9; } else if ((this.rest -= dt) < 0) this.v = clamp(this.v + dt / (this.spent ? 7 : 5.5)); this.k += ((this.on ? 1 : 0) - this.k) * ease(this.on ? 5 : 8, dt); return 1 + 1.55 * this.k;
+    if (this.on) { this.v = clamp(this.v - dt / ((this.boost > 0 ? 20 : 10) * (this.fit ?? 1))); this.rest = .9; } else if ((this.rest -= dt) < 0) this.v = clamp(this.v + dt / (this.spent ? 7 : 5.5)); this.k += ((this.on ? 1 : 0) - this.k) * ease(this.on ? 5 : 8, dt); return 1 + 1.55 * this.k;
   }
 }

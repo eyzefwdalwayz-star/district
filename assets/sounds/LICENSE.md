@@ -29,3 +29,5 @@ https://creativecommons.org/publicdomain/zero/1.0/
 - breaths and gasps, CC0 1.0
 
 Changes made: the takes were trimmed, levelled, tuned to eleven different voices and joined into one file per person. The resulting `voice-*.mp3` files are released under the same license, Creative Commons Attribution-ShareAlike 3.0.
+
+`bag-hit`, `speed-hit`, `ring-bell`, `ring-tick`: made for this game by `tools/bake-gym-sounds.py`.

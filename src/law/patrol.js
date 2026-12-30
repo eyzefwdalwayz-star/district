@@ -53,13 +53,11 @@ export class Patrol extends Driver {
     this.mode = 'come'; const road = this.spot(at, W), r = Math.hypot(road.x - s.x, road.z - s.z), near = you ? 9 : 13; if (this.there ? d < 30 : d < near || r < 5) { if (!this.there) { this.there = chase || L.t < 12 || !this.looked; if (!this.looked) this.came = this.game.time; this.looked = true; /* the first time they always get out and have a look */ if (!this.there) { /* nobody here: a slow round through the circle */ this.round = (this.round ?? 0) + 1; } } if (this.there) return [null, 0]; } else this.there = false; if (!chase && L.t >= 12 && d < 36 && this.looked) { const k = this.round ?? 0; return [G.set(clamp(at.x + (k % 2 ? 16 : -16), -70, 74), 0, at.z), 5.5]; } return [G.copy(road), 14.5];
   }
   /** the piece of road closest to a place */
-  spot(p, o) { const k = part(p); return k === 'lot' ? o.set(clamp(p.x, -24, 36), 0, clamp(p.z, 12, 76)) : k === 'ave' ? o.set(clamp(p.x, 68.5, 77.5), 0, clamp(p.z, 49, 194)) : k === 'west' ? o.set(clamp(p.x, -72, -64), 0, clamp(p.z, 76, 188)) : k === 'vine' ? o.set(clamp(p.x, -70, 75), 0, clamp(p.z, 184, 192)) : p.z < 92 || p.z > 114 ? o.set(clamp(p.x, -66, 60), 0, p.z < 92 ? 101 : 108.6) : o.set(clamp(p.x, -66, 60), 0, clamp(p.z, 100, 109.4)); }
+  spot(p, o) { const k = part(p); return k === 'lot' ? p.z < 26 ? o.set(clamp(p.x, -14, 38), 0, clamp(p.z, 12, 22)) : p.x > 14 && p.z > 44 ? o.set(p.x, 0, 57.6) : o.set(clamp(p.x, 2, 10), 0, p.z) : k === 'ave' ? o.set(clamp(p.x, 68.5, 77.5), 0, clamp(p.z, 49, 194)) : k === 'west' ? o.set(clamp(p.x, -72, -64), 0, clamp(p.z, 76, 188)) : k === 'vine' ? o.set(clamp(p.x, -70, 75), 0, clamp(p.z, 184, 192)) : p.z < 92 || p.z > 114 ? o.set(clamp(p.x, -66, 60), 0, p.z < 92 ? 101 : 108.6) : o.set(clamp(p.x, -66, 60), 0, clamp(p.z, 100, 109.4)); }
   /** along the roads; the lot has one way out */
   bounds(g, s) {
-    const a = part(s), b = part(g); this.spot(g, g); if (a === b) { if (a === 'lake') g.x = clamp(g.x, s.x - 13, s.x + 13); if (a === 'vine') g.x = clamp(g.x, s.x - 13, s.x + 13); if (a === 'ave' || a === 'west') g.z = clamp(g.z, s.z - 13, s.z + 13); return 99; }
-    if (a === 'lot') { const line = Math.abs(s.x - 6) < 3.4; g.set(6, 0, line || s.z > 78 ? 102 : 72); return line && Math.abs(Math.sin(s.yaw)) < .5 ? 12 : 5; }
-    if (a !== 'lake' || b !== 'lot') { /* by road, slower before a corner */ const p = way(s, b === 'lot' ? { x: 6, z: ROAD } : g), q = along(p, 11 + this.car.speed * .2); g.set(q.at[0], 0, q.at[1]); return q.turn < 22 ? 7.2 : 14.5; }
-    if (Math.abs(s.x - 6) < 7.5 || s.z < 94) { g.set(6, 0, s.z > 96 ? 92 : 76); return Math.abs(s.x - 6) < 3.4 ? 9 : 4.6; } g.set(s.x + clamp(6 - s.x, -8, 8), 0, ROAD); return Math.abs(s.x - 6) < 16 ? 5 : 13;
+    const a = part(s), b = part(g); this.spot(g, g); if (a === b && (a !== 'lot' || s.z < 27 && g.z < 27 || Math.hypot(g.x - s.x, g.z - s.z) < 12)) { if (a === 'lake') g.x = clamp(g.x, s.x - 13, s.x + 13); if (a === 'vine') g.x = clamp(g.x, s.x - 13, s.x + 13); if (a === 'ave' || a === 'west') g.z = clamp(g.z, s.z - 13, s.z + 13); return 99; }
+    const p = way(s, g), q = along(p, 11 + this.car.speed * .2); g.set(q.at[0], 0, q.at[1]); return q.turn < 22 ? 6.8 : 14.5; /* by road, slower before a corner */
   }
   // ---------- a frame, whether anybody drives or not
   tick(dt) {

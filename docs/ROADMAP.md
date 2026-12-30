@@ -22,11 +22,29 @@ In this order, each step playable before the next one starts:
    **Police (done, v36)**: witnesses who phone, four levels, an officer on the beat and two cars that drive in from the end of a road, searching, chasing on foot and by car, arrest with a fine, shooting from level three. Later: what you wear matters, road blocks, a station
 4. **More city (second part done, v38)**: the river district; Orchard Park with about thirty houses, a park, corner shops and Vine Street; one round to drive with other cars on it. Still to come: more places to go into on the new streets, traffic lights, more neighbourhoods
 5. **People with a day of their own (done, v39)**: shopping, talk, phone calls; a stolen handbag, a lost wallet, somebody who feels faint; deliveries; a phone with map, messages, calls and money. Still to come: more kinds of events, fixed homes and working hours
-   **Starting from nothing (done, v42)**: $0 at the start, a clothing store with things to wear, sweeping its floor for money, a job level that raises the pay. **Truck route and jobs app (done, v44)**: boxes to lift out of the pickup and carry to painted spots, two to four stops by job level; the Shift app with every job, your level and the pay. Next: homes to buy and furnish **Homes (first part done, v45)**: an apartment block with an elevator, homes to buy for the session, a safe that keeps its contents. Next: the lot turned into city, cooking at home, a cook's job at the diner; later a wardrobe and placing furniture.
+   **Starting from nothing (done, v42)**: $0 at the start, a clothing store with things to wear, sweeping its floor for money, a job level that raises the pay. **Truck route and jobs app (done, v44)**: boxes to lift out of the pickup and carry to painted spots, two to four stops by job level; the Shift app with every job, your level and the pay. Next: homes to buy and furnish **Homes (first part done, v45)**: an apartment block with an elevator, homes to buy for the session, a safe that keeps its contents. Next: the lot turned into city, cooking at home, a cook's job at the diner; later a wardrobe and placing furniture. **Hollis Street, Canal Street and the boxing club (done, v47)**: city where the empty lot was, bags to punch, rounds that build stamina.
 6. **Homes**: flats and houses to buy, furniture you place, storage, a wardrobe
 7. **Hidden compounds**: found by exploring and following clues, no two alike, each with its own things to collect, then marked on your map
 8. **Day and night, weather**, and a map with filters
 9. **Multiplayer**: saved things are already kept apart from the scene so they can be shared later
+
+## Phase 3: a city to live in with other people
+One small batch at a time: finished, tested and kept stable before the next one starts. Systems that are here are extended, never doubled. Jobs stay simple; players do not own businesses or pay wages. Nobody's body is ever moved for them to greet somebody: gestures are made with your own hands.
+
+| Batch | What is in it | Already here |
+|---|---|---|
+| 0 | Shared world: rooms, other players' bodies and hands, voice nearby, things and money that cannot be copied | saved data kept apart from the scene |
+| 1 | Cash handed over, counted, dropped and picked up; giving things; a trade both sides confirm | cash you hold and drop, bag |
+| 2 | Knocking, doorbells, intercoms, locks, visitors, light switches, cupboards, seats | doors, locks and picks, elevator |
+| 3 | Car keys, who may drive, trunks, locks, passenger seats, garages, buying and selling | cars, truck, motorcycle, body shop |
+| 4 | Bank accounts, cash machines, receipts, payments between players, rent | wallet, bank balance, money app |
+| 5 | Homes of several kinds and sizes, furniture you place, saved rooms | The Wendell, home safe |
+| 6 | Phone: contacts, messages, groups, calls, posts, listings, wallpapers, ringtones | phone, map, messages, calls, money, Shift |
+| 7 | Groups with a name, a logo, ranks, a headquarters, shared resources and a history | |
+| 8 | Hair, shoes, chains, watches, saved outfits, barber, laundromat, car wash, gym | clothing store, food and drink |
+| 9 | City offices, emergency services, licences, a character's history, reports and moderation | police, job level |
+
+Headquarters designed by the community come later: every property is described by its own data file, so that one can be reviewed, credited and swapped without touching the rest.
 
 ## Phase 2, the first piece
 The range is gone from the game: you start in a pawn shop on the street, with the weapon wall inside. Running with limited breath, displays for map, clock, money, health and breath, money from people who are knocked out.

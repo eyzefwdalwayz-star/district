@@ -1,10 +1,11 @@
 // Somebody else at the wheel: drives rounds, stops for people, hunts you, or gets away. Looks a second ahead along every way the car could turn, and takes the best one.
 import * as THREE from 'three';
 import { overlap } from './garage.js';
+import { way, along } from './roads.js';
 import { settings } from '../core/settings.js';
 import { clamp, ease } from '../core/spring.js';
 
-const V = new THREE.Vector3(), H = new THREE.Vector3(), G = new THREE.Vector3(), rnd = (a, b) => a + Math.random() * (b - a), TURNS = [-.6, -.42, -.26, -.14, -.06, 0, .06, .14, .26, .42, .6], STOP = { x: 6.5, z: 24 };
+const V = new THREE.Vector3(), H = new THREE.Vector3(), G = new THREE.Vector3(), rnd = (a, b) => a + Math.random() * (b - a), TURNS = [-.6, -.42, -.26, -.14, -.06, 0, .06, .14, .26, .42, .6], STOP = { x: 20.5, z: 15.5 };
 export class Driver {
   constructor(car, garage) { this.car = car; this.spec = car.spec; this.wide = [car.half[0] + .28, car.half[1] + .3]; car.pilot = this; this.garage = garage; this.game = car.game; this.reset(); }
   reset() { this.mode = 'wait'; this.t = 0; this.rest = rnd(2.5, 4.5); this.wheel = 0; this.turn = 0; this.gas = this.brake = 0; this.leg = -1; this.think = 0; this.go = 0; this.jam = 0; this.back = 0; this.angry = 0; this.ram = 0; this.honkT = 0; this.shy = 0; this.lostT = 0; this.dead = 0; }
@@ -52,6 +53,7 @@ export class Driver {
   aim(turn, dt) { this.turn = turn; const to = clamp(turn * this.spec.ratio, -this.spec.lock, this.spec.lock); this.wheel += clamp((to - this.wheel) * 7, -8, 8) * dt; }
   /** the lot and the street are two places with one opening between them; it goes through that */
   bounds(g, s) {
+    if (!this.car.lot.range.hall) { if (this.mode !== 'hunt') return 99; const yard = p => p.z < 27 && p.x > -20 && p.x < 40; if (yard(g) && yard(s) || Math.hypot(g.x - s.x, g.z - s.z) < 9) return 99; const p = way(s, g), q = along(p, 10 + this.car.speed * .2); if (q.left < 11 && p.length < 3) return 99; g.set(q.at[0], 0, q.at[1]); return q.turn < 20 ? 6.6 : 14; }
     const town = s.z > 86, to = this.mode === 'hunt' && g.z > 84, line = Math.abs(s.x - 6) < 3.4; if (!town && !to) { g.x = clamp(g.x, -26, 38); g.z = clamp(g.z, 11, 78); } else if (town && to) { g.x = clamp(s.x + clamp(g.x - s.x, -11, 11), -64, 66); g.z = clamp(g.z, 99.6, 109.6); }
     else { if (to) g.set(6, 0, line || s.z > 78 ? 102 : 72); else if (Math.abs(s.x - 6) < 7.5 || s.z < 94) g.set(6, 0, s.z > 96 ? 92 : 76); else /* first back onto the road, then along it */ g.set(s.x + clamp(6 - s.x, -8, 8), 0, 104.6); return line && Math.abs(Math.sin(s.yaw)) < .5 ? 13 : Math.abs(s.x - 6) < 14 ? 4.6 : 8.5; } return 99;
   }
