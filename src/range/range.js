@@ -1,4 +1,5 @@
 // The ground everything stands on: what is solid, what you can stand on, who lives where, and the wall the weapons hang on.
+import { Near } from '../core/pace.js';
 import * as THREE from 'three';
 import { mergeGeometries } from '../../vendor/three/utils/BufferGeometryUtils.js';
 import { Spring } from '../core/spring.js';
@@ -59,8 +60,10 @@ export class Range {
     this.places.push(...[{ look: 9, x: -60, z: 140, yaw: PI, path: [[-59.6, 134], [-59.8, 176]], rest: [2, 7], speed: 1.2, area: [-61, -58.2, 132.8, 177] }, { look: 12, x: -76, z: 150, yaw: 0, path: [[-76.1, 174], [-76.1, 118]], rest: [3, 9], speed: .95, area: [-77.1, -75.3, 115, 177] }, { look: 11, x: -61.5, z: 56, yaw: PI / 2, path: [[-61.5, 56], [-68, 49.5], [-74.5, 56], [-68, 62.9]], rest: [1, 6], speed: .8, area: [-75.5, -60.5, 48.5, 63.9] }, { look: 7, x: -84, z: 59.2, yaw: PI, path: [[-84, 59.4], [-78, 56], [-88, 56.4]], rest: [5, 14], speed: 1, area: [-90, -76, 55, 60.2] }, { look: 1, x: -58.9, z: 78, yaw: PI / 2, path: [[-59.7, 74], [-59.7, 92]], rest: [3, 8], speed: 1.1, area: [-61, -58.3, 72.6, 94] }].map(p => ({ ...p, zone: 'west' })), ...[{ look: 8, x: -20, z: 179.9, yaw: -PI / 2, path: [[-55, 180], [48, 180]], rest: [2, 7], speed: 1.3, area: [-57, 61, 179.2, 180.9] }, { look: 13, x: 20, z: 196.1, yaw: PI / 2, path: [[58, 196.1], [-72, 196.1]], rest: [2, 8], speed: 1.25, area: [-73, 61, 195.3, 196.9] }, { look: 10, x: 9.4, z: 176.6, yaw: -PI / 2, area: [9, 10, 176, 177.2] }, { look: 0, x: 10.7, z: 176.7, yaw: PI / 2, area: [10.4, 11.4, 176, 177.2] }, { look: 5, x: 57.6, z: 179.2, yaw: PI, path: [[57.6, 179.4], [52, 179.6]], rest: [6, 16], speed: 1, area: [50.6, 61, 178.8, 180.8] }].map(p => ({ ...p, zone: 'vine' })));
   }
   /** how high the floor is here */
-  heightAt(x, z) { let h = this.lot?.height(x, z) ?? 0; for (const t of this.tops) if (t[4] > h && x > t[0] && x < t[1] && z > t[2] && z < t[3]) h = t[4]; return h; }
+  heightAt(x, z) { let h = this.lot?.height(x, z) ?? 0; for (const t of (this.topsBy ??= new Near(this.tops)).at(x, z)) if (t[4] > h && x > t[0] && x < t[1] && z > t[2] && z < t[3]) h = t[4]; return h; }
   /** room to stand here? */
+  /** what could stop somebody standing at this point */
+  around(x, z) { return (this.blocksBy ??= new Near(this.blocks)).at(x, z); }
   free(p, r) { const b = this.lot.keep(V.copy(p), r, HALL); if (Math.hypot(b.x - p.x, b.z - p.z) > .01) return false; return !this.blocks.some(([x0, x1, z0, z1]) => p.x > x0 - r && p.x < x1 + r && p.z > z0 - r && p.z < z1 + r); }
   still(m) { m.matrixAutoUpdate = false; m.updateMatrix(); return m; }
   paint(g, c) { const k = new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); this.P.push(g); }

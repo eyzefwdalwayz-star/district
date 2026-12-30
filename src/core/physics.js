@@ -18,12 +18,14 @@ export class Physics {
   }
   /** start simulating from where the object is now */
   put(L, vel, spin) { L.obj.updateWorldMatrix(true, false); L.obj.matrixWorld.decompose(L.p1, L.q1, new THREE.Vector3()); L.p0.copy(L.p1); L.q0.copy(L.q1); const b = L.body; b.setEnabled(true); b.setTranslation(L.p1, true); b.setRotation(L.q1, true); b.setLinvel(vel ?? { x: 0, y: 0, z: 0 }, true); b.setAngvel(spin ?? { x: 0, y: 0, z: 0 }, true); L.on = true; }
+  /** one step of the world. The library's own step goes through every wall in the city each time to look for new ones; nothing is ever made during a step here */
+  go() { const w = this.world; w.physicsPipeline.step(w.gravity, w.integrationParameters, w.islands, w.broadPhase, w.narrowPhase, w.bodies, w.colliders, w.softBodies, w.impulseJoints, w.multibodyJoints, w.ccdSolver, this.events, this.filter); }
   take(L) { L.body.setEnabled(false); L.on = false; }
   step(dt) {
     this.acc = Math.min(this.acc + dt, .05); const h = this.world.timestep;
     while (this.acc >= h) {
       this.acc -= h; for (const L of this.loose) if (L.on) { L.p0.copy(L.p1); L.q0.copy(L.q1); L.speed = L.body.isSleeping() ? 0 : Math.hypot(...Object.values(L.body.linvel())); }
-      for (const k of this.hooks) k.pre(h); this.world.step(this.events, this.filter); for (const k of this.hooks) k.post(); for (const L of this.loose) if (L.on) { L.p1.copy(L.body.translation()); L.q1.copy(L.body.rotation()); }
+      for (const k of this.hooks) k.pre(h); this.go(); for (const k of this.hooks) k.post(); for (const L of this.loose) if (L.on) { L.p1.copy(L.body.translation()); L.q1.copy(L.body.rotation()); }
       this.events.drainCollisionEvents((a, b, start) => { if (!start || !this.onImpact) return; for (const h of [a, b]) { const L = this.world.getCollider(h)?.parent()?.userData; if (L?.person) { if (L.on && L.speed > .9) this.onBody?.(L, L.speed); } else if (L?.on && L.speed > .5) this.onImpact(L, L.speed); } });
     }
     const a = this.acc / h; for (const L of this.loose) if (L.on) { L.obj.position.lerpVectors(L.p0, L.p1, a); L.obj.quaternion.slerpQuaternions(L.q0, L.q1, a); } for (const k of this.hooks) k.blend(a);

@@ -1,5 +1,5 @@
 // Sounds: short recordings, placed in the room. Each name has a few takes so nothing repeats exactly.
-import { fresh } from '../core/fresh.js';
+import { file, words } from '../core/fresh.js';
 import { settings, onSetting } from '../core/settings.js';
 import { slowFactor } from '../core/time.js';
 /** the takes of one sound: silence before it starts is skipped (a sound has to come with what made it), and none is much louder than the others */
@@ -14,8 +14,8 @@ export class Sound {
   constructor(base) { this.base = base; this.takes = {}; this.last = {}; this.live = 0; }
   async load() {
     const C = window.AudioContext ?? window.webkitAudioContext; if (!C) return; const c = this.ctx = new C({ latencyHint: 'interactive' }); this.out = c.createGain(); const k = c.createDynamicsCompressor(); k.threshold.value = -7; k.knee.value = 4; k.ratio.value = 9; k.attack.value = .004; k.release.value = .16; const low = c.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 160; low.gain.value = 3; this.bed = c.createGain(); this.bed.connect(this.out); const mute = this.mute = c.createBiquadFilter(); mute.type = 'lowpass'; mute.frequency.value = 21000; mute.Q.value = .3; this.out.connect(mute); mute.connect(low); low.connect(k); k.connect(c.destination); this.level(); onSetting(n => n === 'volume' && this.level());
-    const files_ = {}, get = f => files_[f] ??= fetch(fresh(this.base + 'sounds/' + f)).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b)), slice = (b, at, d) => { const r = b.sampleRate, o = c.createBuffer(1, Math.ceil(d * r), r); o.getChannelData(0).set(b.getChannelData(0).subarray(Math.floor(at * r), Math.floor(at * r) + o.length)); return o; };
-    const list = await fetch(fresh(this.base + 'sounds/list.json')).then(r => r.json()); await Promise.all(Object.entries(list).map(async ([n, files]) => { this.takes[n] = await Promise.all(files.map(async f => typeof f === 'string' ? get(f) : slice(await get(f[0]), f[1], f[2]))); even(this.takes[n]); }));
+    const files_ = {}, get = f => files_[f] ??= file(this.base + 'sounds/' + f).then(b => c.decodeAudioData(b)), slice = (b, at, d) => { const r = b.sampleRate, o = c.createBuffer(1, Math.ceil(d * r), r); o.getChannelData(0).set(b.getChannelData(0).subarray(Math.floor(at * r), Math.floor(at * r) + o.length)); return o; };
+    const list = await words(this.base + 'sounds/list.json'); await Promise.all(Object.entries(list).map(async ([n, files]) => { this.takes[n] = await Promise.all(files.map(async f => typeof f === 'string' ? get(f) : slice(await get(f[0]), f[1], f[2]))); even(this.takes[n]); }));
   }
   level() { this.out.gain.value = settings.volume; }
   wake() { this.ctx?.state !== 'running' && this.ctx?.resume(); }

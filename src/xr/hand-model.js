@@ -1,13 +1,13 @@
 // A hand you can see: one skinned mesh, posed by 20 angles (see hand-rig.js). The arm behind it belongs to the body (avatar.js).
 import * as THREE from 'three';
-import { fresh } from '../core/fresh.js';
+import { file, words } from '../core/fresh.js';
 import { HandRig, POSES, lerpPose } from './hand-rig.js';
 import { VERT, PUSH, FRAG, PAINT, uniforms } from './clothes-shader.js';
 
 const T = { f4: Float32Array, i1: Int8Array, u1: Uint8Array, u2: Uint16Array };
 /** a baked skinned mesh: name.json says where everything is in name.bin */
 export async function loadSkinned(base, name) {
-  const [j, b] = await Promise.all([fetch(fresh(`${base}models/${name}.json`)).then(r => r.json()), fetch(fresh(`${base}models/${name}.bin`)).then(r => r.arrayBuffer())]), g = new THREE.BufferGeometry(), set = (k, size, norm) => { const m = j.buffers[k]; g.setAttribute(k, new THREE.BufferAttribute(new T[m.t](b, m.o, m.n), size, norm)); };
+  const [j, b] = await Promise.all([words(`${base}models/${name}.json`), file(`${base}models/${name}.bin`)]), g = new THREE.BufferGeometry(), set = (k, size, norm) => { const m = j.buffers[k]; g.setAttribute(k, new THREE.BufferAttribute(new T[m.t](b, m.o, m.n), size, norm)); };
   set('position', 3); set('normal', 4, true); set('tint', 4, true); set('kind', 4); set('skinIndex', 4); set('skinWeight', 4, true); const m = j.buffers.index; g.setIndex(new THREE.BufferAttribute(new T[m.t](b, m.o, m.n), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3); return { json: j, geometry: g };
 }
 let shared = null; export const skinMaterial = () => shared ??= bodyMaterial();

@@ -25,7 +25,7 @@ function crate() {
 export class Crates {
   constructor(game, st) {
     this.game = game; const mat = this.mat = new THREE.MeshStandardMaterial({ map: wood(), vertexColors: true, roughness: .86 }), L = st.crates ?? []; this.g = new THREE.Group(); st.inner.add(this.g); this.mesh = new THREE.InstancedMesh(crate(), mat, L.length); this.bits = new THREE.InstancedMesh(plank(.5, .1, .02, 0, 0, 0, 1, .86), mat, BITS); this.bits.count = 0; for (const m of [this.mesh, this.bits]) { m.frustumCulled = false; m.castShadow = m.receiveShadow = true; this.g.add(m); } this.pool = []; this.next = 0;
-    this.list = L.map(([x, floor, z, e, turn], i) => { const c = { i, x, z, e, turn, at: floor, y: floor, v: 0, hp: 1, on: true, gone: 0, stop: [0, 0, 0, 0, 0], area: [0, 0, 0, 0] }; const solid = game.range.solid('wood', 0); c.what = { ...solid, hit: (h, dir, p) => { solid.hit(h, dir, p); this.hurt(c, .24 + p * .5, dir, h.point); } }; c.body = game.physics.mover([e, e, e], c.what); game.range.blocks.push(c.stop); game.range.solidAreas.push(c.area); this.set(c); return c; });
+    this.list = L.map(([x, floor, z, e, turn], i) => { const c = { i, x, z, e, turn, at: floor, y: floor, v: 0, hp: 1, on: true, gone: 0, stop: [0, 0, 0, 0, 0], area: [0, 0, 0, 0] }; const solid = game.range.solid('wood', 0); c.what = { ...solid, hit: (h, dir, p) => { solid.hit(h, dir, p); this.hurt(c, .24 + p * .5, dir, h.point); } }; c.body = game.physics.mover([e, e, e], c.what); game.range.blocks.push(c.stop); c.stop.live = true; /* gone when it is smashed */ game.range.solidAreas.push(c.area); this.set(c); return c; });
     this.touch = 0;
   }
   /** put it where it is, or out of the world */
