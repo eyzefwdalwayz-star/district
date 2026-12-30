@@ -30,7 +30,7 @@ export class Workshop {
   }
   start(kind) {
     const g = this.game, c = this.now, at = this.screen.mesh.position; if (!c || this.job) return; if (!this.up) { g.hud.note('Nobody is working'); g.sound.play('nope', at, .5); return; } if (c.speed > .3) { g.hud.note('Stop the car first'); return; } const cost = kind === 'fix' ? this.wrong(c).cost : PAINT; if (!cost) return;
-    if (g.wallet.cash + 1e-6 < cost) { this.short = g.time + 2.5; g.sound.play('nope', at, .5); this.say('poor'); return; } g.wallet.add(-cost, false, 'Foundry Body & Paint'); g.sound.play('till', at, .7, 1, 1.4); this.job = { kind, c, t: -1.2, long: kind === 'fix' ? 5.2 : 4.6, cost, x: c.move.x, z: c.move.z, next: 0, to: COLORS[this.pick][1] }; this.say(kind); this.walk(c);
+    if (!g.wallet.can(cost)) { this.short = g.time + 2.5; g.sound.play('nope', at, .5); this.say('poor'); return; } g.wallet.pay(cost, 'Foundry Body & Paint'); g.sound.play('till', at, .7, 1, 1.4); this.job = { kind, c, t: -1.2, long: kind === 'fix' ? 5.2 : 4.6, cost, x: c.move.x, z: c.move.z, next: 0, to: COLORS[this.pick][1] }; this.say(kind); this.walk(c);
     if (kind === 'paint') { const m = c.coat ?? repaint(c, '#' + this.hue(c).getHexString()); this.job.from = new THREE.Color(m.userData.paint.x, m.userData.paint.y, m.userData.paint.z); this.job.goal = new THREE.Color(this.job.to); }
   }
   /** the colour it has now */
