@@ -5,7 +5,7 @@ import { rounded } from '../range/range.js';
 import { ease } from '../core/spring.js';
 import { settings, onSetting } from '../core/settings.js';
 
-const V = new THREE.Vector3(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4();
+const V = new THREE.Vector3(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4(), F = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1);
 export class Body {
   constructor(game) {
     this.game = game; this.head = new THREE.Vector3(0, 1.65, 0); this.yaw = 0; this.fwd = new THREE.Vector3(0, 0, -1); this.belt = new THREE.Group(); this.back = new THREE.Group(); game.scene.add(this.belt, this.back); this.belt.add(beltMesh(0)); this.pockets = [1, -1].map(s => { const m = beltMesh(s); this.belt.add(m); return m; });
@@ -18,10 +18,10 @@ export class Body {
   ammoFor(hand) { const g = this.game, w = hand.other.held; if (w?.kind !== 'weapon' || w.of) return null; const a = w.def.action; return a === 'pump' ? () => g.newShell() : a === 'revolver' ? () => g.newLoader() : () => g.newMag(w.id); }
   update(head, dt) {
     const e = head.elements; this.head.set(e[12], e[13], e[14]); V.set(-e[8], 0, -e[10]); if (V.lengthSq() < .06) V.set(e[4], 0, e[6]).multiplyScalar(e[9] > 0 ? 1 : -1); const y = Math.atan2(-V.x, -V.z); let d = Math.atan2(Math.sin(y - this.yaw), Math.cos(y - this.yaw)); const over = Math.abs(d) - .35; if (over > 0) this.yaw += Math.sign(d) * over * ease(9, dt); this.yaw += d * ease(.6, dt); this.fwd.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
-    Q.setFromAxisAngle(Y, this.yaw); const h = Math.max(.5, this.head.y * .6 - .02); this.belt.position.set(this.head.x, h, this.head.z).addScaledVector(this.fwd, -.06); this.belt.quaternion.copy(Q); this.back.position.set(this.head.x, this.head.y - .2, this.head.z).addScaledVector(this.fwd, -.05); this.back.quaternion.copy(Q); this.belt.updateMatrixWorld(true); this.back.updateMatrixWorld(true);
+    Q.setFromAxisAngle(Y, this.yaw); const h = Math.max(.5, this.head.y * .6 - .02); this.belt.position.set(this.head.x, h, this.head.z).addScaledVector(this.fwd, -.06); this.belt.quaternion.copy(Q); this.back.position.set(this.head.x, this.head.y - .2, this.head.z).addScaledVector(this.fwd, -.05); this.back.quaternion.copy(Q); /* once there is a body to see: where it had them, moved along with you. What you reach for is what you see */ if (this.worn > 0) { this.worn--; F.compose(this.head, Q, ONE); for (const [o, r] of [[this.belt, this.beltR], [this.back, this.backR]]) M.multiplyMatrices(F, r).decompose(o.position, o.quaternion, V); } this.belt.updateMatrixWorld(true); this.back.updateMatrixWorld(true);
   }
   /** the belt sits on the hips of the body you can see */
-  wear(m) { this.belt.position.set(0, .075, -.03).applyMatrix4(m); this.belt.quaternion.setFromRotationMatrix(M.extractRotation(m)); this.belt.updateMatrixWorld(true); this.back.position.set(0, .56, .01).applyMatrix4(m); this.back.quaternion.copy(this.belt.quaternion); this.back.updateMatrixWorld(true); }
+  wear(m) { this.belt.position.set(0, .075, -.03).applyMatrix4(m); this.belt.quaternion.setFromRotationMatrix(M.extractRotation(m)); this.belt.updateMatrixWorld(true); this.back.position.set(0, .56, .01).applyMatrix4(m); this.back.quaternion.copy(this.belt.quaternion); this.back.updateMatrixWorld(true); F.compose(this.head, Q.setFromAxisAngle(Y, this.yaw), ONE).invert(); (this.beltR ??= new THREE.Matrix4()).multiplyMatrices(F, this.belt.matrixWorld); (this.backR ??= new THREE.Matrix4()).multiplyMatrices(F, this.back.matrixWorld); this.worn = 3; }
   shoulder(side, out) { const s = side === 'left' ? -1 : 1; return out.set(s * .175, -.225, .05).applyAxisAngle(Y, this.yaw).add(this.head); }
   pole(side, out) { return out.set(side === 'left' ? -.55 : .55, -1, .25).applyAxisAngle(Y, this.yaw); }
   shoulderDistance(p) { let d = 9; for (const s of [-1, 1]) d = Math.min(d, V.set(s * .13, -.2, -.03).applyAxisAngle(Y, this.yaw).add(this.head).distanceTo(p)); return d; }

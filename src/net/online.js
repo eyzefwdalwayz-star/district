@@ -41,11 +41,11 @@ export class Online {
   }
   redraw() { const p = this.game.phone; if (p) p.screen.dirty = true; }
   changed(s, why) {
-    this.why = why; const g = this.game; if (s === 'on') { this.auto = false; this.early = 12; this.safe = g.time + 8; g.hud.note(this.code ? `Online. Room code ${this.code}` : 'You are online'); g.sound.play('phone-in', g.body.head, .5, 1.2); } else { for (const id of [...this.players.keys()]) this.gone(id, true); if (s === 'off') { this.voice.clear(); if (why && !this.auto) g.hud.note(why); this.next = why ? 30 : 0; } else for (const id of [...this.voice.peers.keys()]) this.voice.drop(id); this.give.end(); } this.redraw();
+    this.why = why; const g = this.game; if (s === 'on') { this.auto = false; this.failed = 0; this.count = 2.5; this.early = 12; this.safe = g.time + 8; if (this.code) g.hud.note(`Online. Room code ${this.code}`); g.sound.play('phone-in', g.body.head, .5, 1.2); } else { for (const id of [...this.players.keys()]) this.gone(id, true); if (s === 'off') { this.voice.clear(); /* by itself it tries again; you hear about it once */ if (why && (!this.auto || !this.failed)) g.hud.note(this.auto ? `${why}. Trying again` : why); if (why) this.failed = (this.failed ?? 0) + 1; this.next = why ? Math.min(30, 6 * this.failed) : 0; } else for (const id of [...this.voice.peers.keys()]) this.voice.drop(id); this.give.end(); } this.redraw();
   }
   send(m, to) { this.line.send(m, to); }
   // ---------- who is here
-  hi(to) { if (this.on) this.send(['hi', { n: this.name, l: this.look }], to); }
+  hi(to, ask) { if (this.on) this.send(['hi', { n: this.name, l: this.look, ...ask && { q: 1 } }], to); }
   /** somebody came in: say who you are, and which cars you left where */
   hello(id) { this.hi(id); const L = [...this.drove].map(i => [i, this.byId(i)?.move]).filter(([i, m]) => m && !this.byId(i).net).map(([i, m]) => [i, r3(m.x), r3(m.z), r3(m.yaw)]); if (L.length) this.send(['c', L], id); this.give.hello(id); this.game.nest?.hello(id); }
   /** their body: one that is already there, if somebody with that face left before */
@@ -61,7 +61,7 @@ export class Online {
   mute(id) { const p = this.players.get(id); if (!p) return; p.mute = !p.mute; p.who.mute = p.mute || p.hid; this.redraw(); }
   // ---------- what comes in
   got(id, m, direct) {
-    const k = m[0]; if (k === 'hi') return this.known(id, m[1]); const p = this.players.get(id); if (k === 'r') return void this.voice.signal(id, m[1]); if (!p?.who) return; const now = performance.now(); p.last = now;
+    const k = m[0]; if (k === 'hi') { this.known(id, m[1]); if (m[1]?.q) this.hi(id); return; } const p = this.players.get(id); if (!p && k === 's') { /* somebody who was away, with the headset off: ask who it is */ const t = performance.now(), A = this.asked ??= new Map(); if (t - (A.get(id) ?? -9e9) > 2000) { A.set(id, t); this.hi(id, true); } return; } if (k === 'r') return void this.voice.signal(id, m[1]); if (!p?.who) return; const now = performance.now(); p.last = now;
     if (k === 's') { const [, t, s] = m; if (!num(t) || !good(s)) return; p.who.heard(t, s, now); return; } if (direct || p.hid && !(k === 'g' && /^(got|back|no|off|up)$/.test(m[1]))) return; if (now - (p.sec ?? 0) > 1000) { p.sec = now; p.n = 0; } if (++p.n > 60) return; /* nobody can flood you */
     if (k === 'x') this.fired(p, m[1]); else if (k === 'h') this.struck(p, m[1]); else if (k === 'b') this.burst(p, m); else if (k === 'c') this.parked(m[1]); else if (k === 't') this.thrown(m); else if (k === 'g') this.give.got(p, m); else if (k === 'n') this.game.nest?.got(p, m); else if (k === 'k') { this.game.hud.note(`You knocked out ${p.name}`); }
   }
@@ -110,7 +110,7 @@ export class Online {
   // ---------- a frame
   update(dt, real) {
     if (this.told && !this.game.health.down) { this.game.hud.note(this.told); this.told = ''; } /* you read it when you are awake again */
-    if (this.toss.length || this.smokes.length) this.fly(dt); if (this.loans.size) this.garage(dt); this.drift(real); if (!this.on) return; this.aside(real); if (this.game.health.down) { this.early = 12; this.safe = this.game.time + 5; } const g = this.game, now = performance.now(); this.voice.update(); this.give.update(real);
+    if (this.toss.length || this.smokes.length) this.fly(dt); if (this.loans.size) this.garage(dt); this.drift(real); if (!this.on) return; this.aside(real); if (this.game.health.down) { this.early = 12; this.safe = this.game.time + 5; } const g = this.game, now = performance.now(); if (now - (this.awake ?? now) > 3000) for (const p of this.players.values()) p.last = now; /* it was you who slept */ this.awake = now; if (this.count > 0 && (this.count -= real) <= 0 && !this.code) { const n = this.players.size; g.hud.note(n ? `You are online with ${n} other${n > 1 ? 's' : ''}` : 'You are online. Nobody else is here yet'); } this.voice.update(); this.give.update(real);
     for (const [id, L] of this.hits) this.send(['h', L], id); this.hits.clear(); if (this.shots.length) { this.send(['x', this.shots]); this.shots = []; }
     const at = g.garage.list.find(c => c.seated), me = at?.steers ? at : null; if (me) { const i = this.number(me); if (i >= 0 && i < 100) this.drove.add(i); if (me !== this.sat) this.sat = me; } else if (this.sat) { const i = this.number(this.sat), m = this.sat.move; if (Math.abs(m.u) < .1) { this.sat = null; if (i >= 0 && i < 100) this.send(['c', [[i, r3(m.x), r3(m.z), r3(m.yaw)]]]); } }
     // nobody hears twenty times a second what a slower line can't carry

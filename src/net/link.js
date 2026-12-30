@@ -2,9 +2,9 @@
 // In a room everybody is equal: whoever opened it can leave, and the rest play on.
 import { fresh } from '../core/fresh.js';
 
-const APP = 'c6308e8a-2f29-469f-a2f2-711522db3c84', VERSION = 'district-2', PUBLIC = 'lake-city-', PRIVATE = 'district-', EV = 7;
+const APP = 'c6308e8a-2f29-469f-a2f2-711522db3c84', VERSION = 'district-2', PUBLIC = 'lake-city-', CITY = 0, PRIVATE = 'district-', EV = 7;
 export const MOST = 8;
-/** three meeting points, so that people who search at the same time find each other. The first figure of a code says which one its room is on */
+/** three meeting points. The city that is open to everybody is on the first, wherever you live, so friends always end up in the same one; a private room is on the one nearest to whoever made it, and the first figure of its code says which */
 const REGIONS = ['us', 'eu', 'asia'];
 function region() { let z = ''; try { z = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* then by the clock */ } if (/^(America|US|Canada)\/|^Pacific\/Honolulu/.test(z)) return 0; if (/^(Asia|Australia|Pacific|Indian)\//.test(z) && !/Dubai|Riyadh|Beirut|Jerusalem|Istanbul|Baghdad|Kuwait|Qatar|Amman/.test(z)) return 2; if (z) return 1; const h = -new Date().getTimezoneOffset() / 60; return h < -2 ? 0 : h > 5 ? 2 : 1; }
 let script; const library = () => script ??= new Promise((ok, no) => { if (window.Photon) return ok(); const s = document.createElement('script'); s.src = fresh('./vendor/photon/photon.js'); s.onload = ok; s.onerror = () => { script = null; no(new Error('library')); }; document.head.appendChild(s); });
@@ -18,15 +18,15 @@ export class Photon_ extends Line {
   /** kind: 'public', 'new' (a room of your own) or 'code' */
   async join(kind, code = '') {
     this.leave(true); const turn = this.turn = (this.turn ?? 0) + 1; this.want = { kind, code }; this.set('joining'); try { await library(); } catch { if (turn === this.turn) this.set('off', 'No internet connection'); return; } if (turn !== this.turn) return;
-    const L = window.Photon.LoadBalancing.LoadBalancingClient, S = L.State, r = kind === 'code' ? +code[0] - 1 : region(); if (!REGIONS[r]) return this.set('off', 'There is no room with that code');
-    const c = this.c = new L(window.Photon.ConnectionProtocol.Wss, APP, VERSION), mine = () => this.c === c; c.autoJoinLobby = false; c.region = REGIONS[r]; let asked = false; const open = () => { this.code = `${r + 1}${1000 + Math.random() * 9000 | 0}`; c.createRoom(PRIVATE + this.code, { maxPlayers: MOST, isVisible: false }); };
-    const enter = () => { if (kind === 'public') c.joinRandomOrCreateRoom({ expectedMaxPlayers: MOST }, PUBLIC + Math.random().toString(36).slice(2, 9), { maxPlayers: MOST, isVisible: true, isOpen: true }); else if (kind === 'new') open(); else { this.code = code; c.joinRoom(PRIVATE + code); } };
+    const L = window.Photon.LoadBalancing.LoadBalancingClient, S = L.State, r = kind === 'code' ? +code[0] - 1 : kind === 'public' ? CITY : region(); if (!REGIONS[r]) return this.set('off', 'There is no room with that code');
+    const c = this.c = new L(window.Photon.ConnectionProtocol.Wss, APP, VERSION), mine = () => this.c === c; c.autoJoinLobby = false; c.region = REGIONS[r]; let asked = false, nr = 1; const open = () => { this.code = `${r + 1}${1000 + Math.random() * 9000 | 0}`; c.createRoom(PRIVATE + this.code, { maxPlayers: MOST, isVisible: false }); };
+    const enter = () => { if (kind === 'public') /* the first city that has room, by its number: two who come at the same moment still meet */ c.joinRoom(PUBLIC + nr, { createIfNotExists: true }, { maxPlayers: MOST, isVisible: true, isOpen: true }); else if (kind === 'new') open(); else { this.code = code; c.joinRoom(PRIVATE + code); } };
     c.onStateChange = s => { if (!mine()) return; if (!asked && (s === S.ConnectedToMaster || s === S.JoinedLobby)) { asked = true; enter(); } else if (s === S.Disconnected && this.state !== 'off') this.lost('The connection was lost'); };
     c.onJoinRoom = () => { if (!mine()) return; clearTimeout(this.slow); this.tries = 0; this.me = c.myActor().actorNr; if (kind === 'public') this.code = ''; this.set('on'); for (const a of c.myRoomActorsArray()) if (a.actorNr !== this.me) this.on.came(a.actorNr); };
     c.onActorJoin = a => { if (mine() && a.actorNr !== this.me) this.on.came(a.actorNr); }; c.onActorLeave = a => { if (mine() && a.actorNr !== this.me) this.on.left(a.actorNr); };
     c.onEvent = (code_, data, from) => { if (!mine() || code_ !== EV || from === this.me) return; let m; try { m = JSON.parse(data); } catch { return; } if (Array.isArray(m)) this.on.got(from, m); };
     c.onError = (n, msg) => { if (mine()) { console.info('online:', n, msg); this.lost('Could not reach the city'); } };
-    c.onOperationResponse = (err, msg, op) => { if (!mine() || !err) return; if (err === 32766 && kind === 'new') return open(); if (err === 32758 && kind === 'code') return this.end('There is no room with that code'); if (err === 32765) return kind === 'public' ? enter() : this.end('That room is full'); console.info('online:', err, msg, op); if (err === 32757) return this.end('The city is full right now. Try again later'); this.end('That did not work. Try again'); };
+    c.onOperationResponse = (err, msg, op) => { if (!mine() || !err) return; if (err === 32766 && kind === 'new') return open(); if (err === 32758 && kind === 'code') return this.end('There is no room with that code'); if (kind === 'public' && (err === 32765 || err === 32764 || err === 32758) && nr < 20) { nr++; return enter(); } if (err === 32765) return this.end('That room is full'); console.info('online:', err, msg, op); if (err === 32757) return this.end('The city is full right now. Try again later'); this.end('That did not work. Try again'); };
     clearTimeout(this.slow); this.slow = setTimeout(() => { if (mine() && this.state !== 'on') this.lost('Nobody answered'); }, 14000); c.connectToRegionMaster(c.region);
   }
   /** gone without having asked for it: try to get back a few times */

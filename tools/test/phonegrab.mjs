@@ -1,0 +1,10 @@
+// Taking the phone from your belt the way people do: a hand somewhere in front of the hips, a squeeze. Both hands, standing and crouched, and not when it is the gun you want.
+import { rig } from './rig.mjs';
+const r = await rig({ W: 900, H: 900 }); let bad = 0; const out = await r.run(async () => {
+  const g = game, V = T.THREE.Vector3, ph = g.phone, L = [], I = new T.THREE.Quaternion(); await T.calibrate?.(); if (g.panel.open) g.panel.toggle(); clearTimeout(ph.told); await T.frames(5);
+  const put = async (side, x, y, z) => { const p = new V(x, y, z); g.body.belt.localToWorld(p); const h = g.hands[side]; T.btn(side, 'squeeze', 0); await T.frames(2); const q = new T.THREE.Quaternion().setFromEuler(new T.THREE.Euler(-.9, g.body.yaw, side === 'left' ? -.5 : .5, 'YXZ')); T.at(side, p, q); await T.frames(3); /* bring the palm there, not the controller */ p.add(p.clone().sub(h.palm)); T.at(side, p, q); await T.frames(3); const nn = h.find(); T.btn(side, 'squeeze', 1); await T.frames(4); const lp = g.body.belt.worldToLocal(h.palm.clone()).toArray().map(v => v.toFixed(2)); window.say_ = 'before ' + (nn?.item?.id ?? nn?.pouch) + '/' + nn?.id + ' now ' + (h.near ? (h.near.item?.id ?? 'pouch') + '/' + h.near.id : 'none') + ' want ' + h.want + ' body ' + !!h.body + ' ' + lp + ' parked ' + !!ph.parked + ' zone ' + ph.reachFor(h.palm).toFixed(2); const got = h.held?.id ?? h.held?.kind ?? null; T.btn(side, 'squeeze', 0); await T.step(.5); return got; };
+  for (const side of ['right', 'left']) { const s = side === 'right' ? 1 : -1; for (const [x, y, z] of [[0, -.05, -.16], [.05, 0, -.24], [.08, -.1, -.3], [-.04, .06, -.35], [.1, -.05, -.2], [0, -.18, -.25], [0, .1, -.14]]) L.push([`${side} ${x} ${y} ${z}`, await put(side, x * s, y, z), 'good-phone', say_]); }
+  L.push(['gun at the hip', await put('right', .22, 0, .02), 'pistol']); L.push(['back in the holder', !!ph.parked, true]); L.push(['far in front', await put('left', 0, .1, -.6), null]);
+  return L; });
+for (const [n, a, b, c = ''] of out) { console.log(a === b ? 'ok  ' : 'FAIL', n, a === b ? '' : `got ${a} ${c}`); if (a !== b) bad++; }
+await r.close(); process.exit(bad);
