@@ -163,4 +163,6 @@ Laundry: `src/city/wash.js` is the building and hands the places of the machines
 
 Car wash: `src/city/carwash.js` is the building (`street.suds`), `src/shop/suds.js` the hose, the water, the paid bay and the job. The dirt is `src/vehicle/dirt.js`: a small one-channel map wrapped round a car, read by the car paint in `src/weapons/material.js`. How dirty your own cars are is kept in `district.dirt`. Test: `tools/test/suds.mjs`.
 
+Bus: `src/vehicle/busline.js` is the road, the stops and the timetable, worked out from the real time so every player sees the same bus. `src/city/bus.js` builds the bus and the shelters, `src/vehicle/bus.js` runs the two of them: waiting for what is in the way and catching up, doors, fares, seats (a `Perch` for you, `Aboard` for everybody else) and the signs. Riders are sent as car 900 and up. Test: `tools/test/bus.mjs`, `online.mjs bus`.
+
 Weights: `src/shop/weights.js`, made by the gym (`src/shop/gym.js`). Strength is kept in `district.weights` and multiplies a punch in `src/people/touch.js`. Both ball courts are built by `src/city/court.js`; the clock is in `src/range/hoop.js`. Test: `tools/test/iron.mjs`.

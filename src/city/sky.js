@@ -41,7 +41,7 @@ vec3 q=mix(d,n,k.x);gl_FragColor=vec4(mix(q,haze,k.w*(1.0-0.55*up)),1.0);
   // ---------- a frame
   update(real) {
     const g = this.game, H = g.body.head, h = hour(), w = weather(), k = this.k ??= { x: -1 }, first = k.x < 0, to = (n, v, r = .12) => { k[n] = first ? v : k[n] + (v - k[n]) * ease(r, real); }, D = dark(h), L = low(h) * (1 - D * .5);
-    to('x', D, .6); to('low', L, .6); to('clear', w === 'clear' ? 1 : w === 'fog' ? .1 : 0); to('rain', w === 'rain' ? .6 : w === 'storm' ? 1 : 0); to('fog', w === 'fog' ? 1 : w === 'storm' ? .22 : w === 'rain' ? .12 : 0, .07); to('wet', k.rain > .15 ? 1 : 0, k.rain > .15 ? .05 : .02); const inn = this.st.indoors(H) ? 1 : 0; to('inn', inn, 5);
+    to('x', D, .6); to('low', L, .6); to('clear', w === 'clear' ? 1 : w === 'fog' ? .1 : 0); to('rain', w === 'rain' ? .6 : w === 'storm' ? 1 : 0); to('fog', w === 'fog' ? 1 : w === 'storm' ? .22 : w === 'rain' ? .12 : 0, .07); to('wet', k.rain > .15 ? 1 : 0, k.rain > .15 ? .05 : .02); const inn = this.st.indoors(H) || g.perch?.on?.bus ? 1 : 0; to('inn', inn, 5);
     // how bright it is
     const grey = 1 - .3 * k.rain - .12 * k.fog, out = (OPEN + (NIGHT - OPEN) * k.x) * (1 - .22 * k.low * (1 - k.x)) * (grey + (1 - grey) * k.x), mine = out + (OPEN - out) * k.inn; g.scene.environmentIntensity = mine; const E = g.scene.environment, set = (m, v) => { m.envMap = E; m.envMapIntensity = v; };
     if (Math.abs(out - (this.was ?? -1)) > .002 || this.env !== E) { this.was = out; this.env = E; for (const m of this.out) set(m, out); for (const m of this.inn) set(m, OPEN); } for (const m of CARS) set(m, out);

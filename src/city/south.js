@@ -10,6 +10,7 @@ import { salon } from './salon.js';
 import { wash } from './wash.js';
 import { deck } from './deck.js';
 import { carwash, WASH } from './carwash.js';
+import { bus, shelters } from './bus.js';
 import { smooth } from '../core/spring.js';
 
 const UP = .12, W = -74, E = 80, N = 238, S_ = 250;
@@ -22,8 +23,8 @@ export const southAt = (x, z) => { let d = 9; for (const [a, b, c, e] of LOW) d 
 export const southHold = (p, r) => { let best = null, d0 = 1e9; for (const [a, b, c, e] of FREE) { const x = Math.min(b - r, Math.max(a + r, p.x)), z = Math.min(e - r, Math.max(c + r, p.z)), d = Math.hypot(p.x - x, p.z - z); if (d < d0) { d0 = d; best = [x, z]; } } p.x = best[0]; p.z = best[1]; return p; };
 export class South {
   constructor(st) {
-    this.st = st; const S = this.signs = new Signs(4096), K = this.kits = { west: new Kit(0, 1e4), mid: new Kit(0, 1e4), east: new Kit(0, 1e4), motors: new Kit(0, 1e4), deck: new Kit(0, 1e4), salon: new Kit(0, 1e4), wash: new Kit(0, 1e4), suds: new Kit(0, 1e4) }; reseed(131);
-    this.ground(); this.northSide(); this.southSide(); this.avenues(); this.things(); motors(st, K.motors, S); deck(st, K.deck, S); salon(st, K.salon, S, house); wash(st, K.wash, S, house); carwash(st, K.suds, S);
+    this.st = st; const S = this.signs = new Signs(4608), K = this.kits = { west: new Kit(0, 1e4), mid: new Kit(0, 1e4), east: new Kit(0, 1e4), motors: new Kit(0, 1e4), deck: new Kit(0, 1e4), salon: new Kit(0, 1e4), wash: new Kit(0, 1e4), suds: new Kit(0, 1e4), stops: new Kit(0, 1e4), bus: new Kit(0, 1e4), buswheel: new Kit(0, 1e4), busleaf: new Kit(0, 1e4) }; reseed(131);
+    this.ground(); this.northSide(); this.southSide(); this.avenues(); this.things(); motors(st, K.motors, S); deck(st, K.deck, S); salon(st, K.salon, S, house); wash(st, K.wash, S, house); carwash(st, K.suds, S); shelters(st, K.stops, S); bus(K, S);
   }
   kit(x) { return x < -28 ? this.kits.west : x < 22 ? this.kits.mid : this.kits.east; }
   shop(h, o) { this.st.shop.call(h.q ?? this.st, h, this.signs, { shut: true, ...o }); }
@@ -104,7 +105,7 @@ export class South {
   // ----------
   make(M) {
     const map = this.signs.texture(), own = m => { m = m.clone(); m.map = map; return m; }, IN = { ...M.in, sign: own(M.in.sign) }; IN.sign.onBeforeCompile = M.in.sign.onBeforeCompile; IN.sign.customProgramCacheKey = M.in.sign.customProgramCacheKey; M = { ...M, sign: own(M.sign), neon: own(M.neon), in: IN }; IN.neon = M.neon; this.signs = null; this.st.mats = M; this.parts = {}; this.rooms = [];
-    for (const n in this.kits) { const g = this.parts[n] = new THREE.Group(); for (const m of this.kits[n].meshes(M, M.in)) { m.receiveShadow = !/neon|glow|shadow|glass|ceil|far/.test(m.name); if (/shadow|paint/.test(m.name)) m.renderOrder = 1; g.add(m); if (m.userData.inside) this.rooms.push(m); } this.st.lot.group.add(g); } this.kits = null;
+    for (const n in this.kits) { const g = this.parts[n] = new THREE.Group(); for (const m of this.kits[n].meshes(M, M.in)) { m.receiveShadow = !/neon|glow|shadow|glass|ceil|far/.test(m.name); if (/shadow|paint/.test(m.name)) m.renderOrder = 1; g.add(m); if (m.userData.inside && n !== 'bus') this.rooms.push(m); } if (/^bus/.test(n)) { (this.st.busParts ??= {})[n] = g; delete this.parts[n]; } else this.st.lot.group.add(g); } this.kits = null;
   }
   update(game) {
     const H = game.body.head, P = this.parts, x = H.x, z = H.z, on = z > 209, wa = !on && x < -44 && (x < -56 ? z > 118 : z > 176), ea = !on && x > 44 && (x > 61 ? z > 118 : z > 176), back = !on && z > 158 && x > 8 && x < 95; this.on = on;

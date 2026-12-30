@@ -44,6 +44,7 @@ An open-world game for VR headsets that runs in the browser. One stretch of a co
 - **Miss Jo's Hair.** Take the middle chair, look in the mirror, pick one of 16 cuts and 12 colors on the screen, and she cuts it. From $12. It is kept, and everybody online sees it.
 - **Tumble Town Laundry.** A job on Mercer Street: four bags from the cart into the washers, then the dryers, then onto the table, where you pat them until they are folded. $40 cash, more as your job level goes up.
 - **Sparkle Bay Car Wash.** Two bays on Mercer Street. Drive in, pay $6, take the hose down and wash the dirt off your own car (driving puts it back on). In the other bay a customer's car waits: get it spotless for $35 cash, more as your job level goes up.
+- **Bus 49.** Two buses go round Lake Street, Foundry Avenue, Mercer Street and Orchard Avenue all day. The signs at the stops count down to the next one. Point at the fare box when the doors open, $2, take a seat, press STOP on the seat in front of you. Friends can ride with you.
 - **Weights.** Dumbbells and a barbell in the boxing club. Ten lifts are a set; sets make you stronger, and stronger arms punch harder.
 - **Park court.** A second half court in Orchard Park with a one-minute shooting clock that keeps your best.
 - **Your key.** The Keyring app on the phone locks and opens your car, lifts the trunk, honks so you find it, and decides whether friends may drive it. Walk away and it locks itself.

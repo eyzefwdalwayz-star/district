@@ -3,6 +3,7 @@ import { W, circle, lift, lines, pin, back, wrap, face } from './kit.js';
 import { SANS } from '../touch.js';
 import { AREA, PX } from '../hud.js';
 import { PLACES, ATMS } from '../../city/places.js';
+import { STOPS } from '../../vehicle/busline.js';
 import { far, way, LAKE, FOUNDRY, VINE, MERCER, ORCHARD_AVE } from '../../vehicle/roads.js';
 
 export const ink = '#1d2126';
@@ -12,7 +13,7 @@ const PAPER = { ground: '#ebe7de', yard: '#dfdacf', road: '#ffffff', edge: '#c9c
 const KIND = ['Place', '', 'Shop', 'Food', '', '', '', 'Flat', 'Garage', 'Ball court'];
 const STREETS = [['Lake Street', LAKE, 0, [-52, 56]], ['Vine Street', VINE, 0, [-52, 52]], ['Foundry Avenue', FOUNDRY, 1, [118, 236]], ['Orchard Avenue', ORCHARD_AVE, 1, [112, 236]], ['Mercer Street', MERCER, 0, [-52, 60]]];
 /** what the buttons under the search line leave on the map */
-const SETS = [['Shops', [2, 15, 18, 21, 22, 23]], ['Food', [3]], ['Cash', [19]], ['Homes', [7, 17]], ['Cars', [4, 8, 18]], ['Finds', [20]]], shows = (ph, i) => { const F = ph.only; return !F?.size || SETS.some(([n, L]) => F.has(n) && L.includes(i)); };
+const SETS = [['Shops', [2, 15, 18, 21, 22, 23]], ['Food', [3]], ['Cash', [19]], ['Homes', [7, 17]], ['Cars', [4, 8, 18]], ['Finds', [20]], ['Bus', [24]]], shows = (ph, i) => { const F = ph.only; return !F?.size || SETS.some(([n, L]) => F.has(n) && L.includes(i)); };
 let paper = null;
 const goal = ph => ph.marker ?? (ph.game.events?.job ? ph.game.events.goal() : null), walk = d => `${Math.max(1, Math.round(d / 95))} min`, metres = d => d < 1000 ? `${Math.round(d / 5) * 5} m` : `${(d / 1000).toFixed(1)} km`;
 /** the street plan with everything on it. w, h: the window; cx, cy: where you are in it; z: pixels a metre */
@@ -20,7 +21,7 @@ export function sheet(ph, q, w, h, cx, cy, z, small) {
   const g = ph.game, x = q.x, H = g.body.head, X = a => cx + (a - H.x) * z, Z = b => cy + (b - H.z) * z; paper ??= g.hud.plan(PAPER); x.fillStyle = PAPER.ground; x.fillRect(0, 0, w, h); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(paper, X(AREA[0]), Z(AREA[2]), paper.width / PX * z, paper.height / PX * z);
   if (!small) { /* street names, as many as fit without touching */ x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.font = `600 17px ${SANS}`; for (const [n, c, up, [a, b]] of STREETS) { const need = x.measureText(n).width + 90, P = [], m = (a + b) / 2, k = Math.max(1, Math.min(4, Math.floor((b - a) * z / need))); for (let i = 0; i < k; i++) P.push(k === 1 ? m : a + (b - a) * (i + .5) / k); for (const t of P) { x.save(); if (up) { x.translate(X(c), Z(t)); x.rotate(-Math.PI / 2); } else x.translate(X(t), Z(c)); x.lineWidth = 5; x.strokeStyle = '#fff'; x.strokeText(n, 0, 0); x.fillStyle = '#6b6459'; x.fillText(n, 0, 0); x.restore(); } } }
   const to = goal(ph); if (to) { const P = [[X(H.x), Z(H.z)], ...way(H, to).map(([a, b]) => [X(a), Z(b)]), [X(to.x), Z(to.z)]]; lines(q, P, '#fff', small ? 9 : 13); lines(q, P, BLUE, small ? 5 : 8); }
-  const r = small ? 12 : z < 1.5 ? 16 : 19; if (z > 1.2 || small) for (const [a, b] of small || shows(ph, 19) ? ATMS : []) pin(q, ph, 19, X(a), Z(b), r * .66); for (const [i, a, b] of PLACES) if (i && (small || shows(ph, i))) pin(q, ph, i, X(a), Z(b), r); for (const car of [g.garage.home, ...g.fleet?.mine ?? []]) if (!car.seated && (small || shows(ph, 4))) pin(q, ph, 4, X(car.root.position.x), Z(car.root.position.z), r * .92); for (const [i, a, b] of g.events?.marks() ?? []) pin(q, ph, i, X(a), Z(b), r * 1.05);
+  const r = small ? 12 : z < 1.5 ? 16 : 19; if (z > 1.2 || small) for (const [a, b] of small || shows(ph, 19) ? ATMS : []) pin(q, ph, 19, X(a), Z(b), r * .66); if (g.bus && (small || shows(ph, 24))) { for (const s of STOPS) { const u = X(s.at[0]), w = Z(s.at[1]), k = small ? 3.5 : 6; circle(q, u, w, k + 2.5, '#1f5a48'); circle(q, u, w, k, '#fff'); } for (const s of g.bus.list) pin(q, ph, 24, X(s.move.x), Z(s.move.z), r); } for (const [i, a, b] of PLACES) if (i && (small || shows(ph, i))) pin(q, ph, i, X(a), Z(b), r); for (const car of [g.garage.home, ...g.fleet?.mine ?? []]) if (!car.seated && (small || shows(ph, 4))) pin(q, ph, 4, X(car.root.position.x), Z(car.root.position.z), r * .92); for (const [i, a, b] of g.events?.marks() ?? []) pin(q, ph, i, X(a), Z(b), r * 1.05);
   /* friends who are in the city */ for (const p of g.online?.players.values() ?? []) if (p.who?.shown && !p.hid && g.chat.friends.has(p.name)) { const a = X(p.who.fig.at.x), b = Z(p.who.fig.at.z); circle(q, a, b, r + 2, '#fff'); face(q, ph, p.name + ' ', a, b, r); }
   if (ph.marker) { const a = X(ph.marker.x), b = Z(ph.marker.z), k = small ? .7 : 1.15; x.save(); x.translate(a, b); x.scale(k, k); x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.ellipse(0, 0, 8, 3.4, 0, 0, 7); x.fill(); x.fillStyle = '#e2443a'; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(-3, -12, -15, -16, -15, -29); x.arc(0, -29, 15, Math.PI, 0); x.bezierCurveTo(15, -16, 3, -12, 0, 0); x.fill(); circle(q, 0, -29, 5.6, '#fff'); x.restore(); }
   // you: a dot, and a beam the way you look

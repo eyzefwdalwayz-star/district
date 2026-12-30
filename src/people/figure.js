@@ -8,7 +8,7 @@ export const B = Object.fromEntries(['pelvis', 'spine', 'chest', 'head', 'shL', 
 export const PARENT = [-1, 0, 1, 2, 2, 2, 4, 5, 6, 7, 0, 0, 10, 11, 12, 13], MAIN = 16, COUNT = 26;
 const v = () => new THREE.Vector3(), q = () => new THREE.Quaternion(), [a1, a2, a3, a4, a5, a6, d, h] = Array.from({ length: 8 }, v), [Q, Q2, Q3] = [q(), q(), q()], M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), ONE = v().set(1, 1, 1), DOWN = v().set(0, -1, 0), SC = v();
 const RAW = 1 / 16000, DECODE = new THREE.Matrix4().makeTranslation(0, 1, 0).multiply(new THREE.Matrix4().makeScale(RAW, RAW, RAW)), T = { i1: Int8Array, i2: Int16Array, u1: Uint8Array, u2: Uint16Array }, TINY = 1e-4;
-const NAMES = ['ray', 'tow', 'finn', 'otis', 'dre', 'cole', 'bao', 'june', 'rosa', 'nia', 'gwen', 'walt', 'sal', 'kit', 'lena', 'gus', 'dunn', 'vega', 'mira', 'coach', 'hank', 'leroy'];
+const NAMES = ['ray', 'tow', 'finn', 'otis', 'dre', 'cole', 'bao', 'june', 'rosa', 'nia', 'gwen', 'walt', 'sal', 'kit', 'lena', 'gus', 'dunn', 'vega', 'mira', 'coach', 'hank', 'leroy', 'odell'];
 
 /** what every copy of one person shares: points, bones, shirt */
 export class Look {
