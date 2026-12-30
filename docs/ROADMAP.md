@@ -5,7 +5,7 @@ A phase starts only when the one before it is finished and good.
 1. Weapon system: handling, reloads, attachments, sounds, effects
 2. **Open world (now)**: a fictional Midwestern city in the spirit of Chicago and Detroit: brick two-flats and greystones, elevated train tracks over the street, corner stores, alleys with wooden back porches, old car plants, wide avenues, a river with steel bridges, a cold grey light. All names are our own
 3. Multiplayer and social: **the first part is in** (rooms, bodies, hands, held things, shots, hits, cars, voice). Next: handing things and money to each other, riding along, visiting homes
-4. Gangs and territory
+4. Gangs and territory: **the first part is in** (v69: three crews in the three hidden places, warnings and fights, loot that lies about and changes with the time, a pawn broker who buys it). Next: more places, each of its own kind and up to high security; cars that come and go; cameras, alarms and locked rooms
 5. Vehicles and driving
 6. Economy and progression
 7. Activities

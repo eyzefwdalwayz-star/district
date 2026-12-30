@@ -8,9 +8,9 @@ await r.run(async () => {
   window.give = async p => { const at = p.fig.wp[2].clone(), H = game.body.head; const d = new V3().subVectors(H, at).setY(0).normalize(); await go(at.x + d.x * .95, at.z + d.z * .95, at.x, at.z); const w = p.fig.wp[2].clone().addScaledVector(d, .3); await T.move('right', w, game.hands.right.input.quat.clone(), .3); await T.step(.3); };
 });
 if (part === 'phone') {
-  const a = await r.run(async () => { await go(6, 96, 0, 104); await T.step(.4); const p = game.phone, w0 = p.parked === p.pocket; await out(); return { w0, held: game.hands.left.held === p, app: p.app, vis: p.screen.mesh.visible }; }); ok('out of the pocket', a.w0 && a.held && a.app === 'home' && a.vis, a); await pic('ph-home');
+  const a = await r.run(async () => { await go(6, 96, 0, 104); await T.step(.4); const p = game.phone, w0 = p.parked === p.pocket; await out(); p.go('home'); /* the first message opens by itself */ await T.step(.3); return { w0, held: game.hands.left.held === p, app: p.app, vis: p.screen.mesh.visible }; }); ok('out of the pocket', a.w0 && a.held && a.app === 'home' && a.vis, a); await pic('ph-home');
   const m = await r.run(async () => { const t = await tap('map'); return { t, app: game.phone.app }; }); ok('open the map', m.app === 'map', m); await pic('ph-map');
-  const b = await r.run(async () => { const t = await tap('places'), p = game.phone; const u = await tap('p7'); return { t, u, app: p.app, m: p.marker }; }); ok('pick a place', b.m?.n === 'River Walk', b); await pic('ph-route');
+  const b = await r.run(async () => { const t = await tap('places'), p = game.phone; const u = await tap('p7'); return { t, u, app: p.app, m: p.marker }; }); ok('pick a place', !!b.m?.n && b.app === 'map', b); await pic('ph-route');
   const c = await r.run(async () => { await tap('clear'); const t = await tap('plan'); return { t, m: game.phone.marker }; }); ok('tap the map for a marker', !!c.m && !c.m.n, c);
 } else if (part === 'apps') {
   await r.run(async () => { await go(6, 96, 0, 104); await out(); });

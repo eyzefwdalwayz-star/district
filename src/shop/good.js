@@ -2,12 +2,16 @@
 import * as THREE from 'three';
 import { Item } from '../weapons/item.js';
 import { GOODS, SHEET, geometry, material, SIZE } from './goods.js';
+import { bundle, money } from './money.js';
 import { SHAPES } from './shapes.js';
 import { clamp } from '../core/spring.js';
 
+let dye, gleam;
+/** bills a dye pack went off in */
+const dyed = () => dye ??= (() => { const m = money().clone(); m.color.set('#c98a8e'); return m; })(), shiny = () => gleam ??= (() => { const m = material().clone(); m.metalness = .72; m.roughness = .3; m.envMapIntensity = 1.25; return m; })();
 const V = new THREE.Vector3(), W = new THREE.Vector3(), M = new THREE.Matrix4();
 /** make the model of one thing known to the game, once */
-export function known(game, id) { const n = 'good-' + id, A = game.assets; if (!A.models[n]) { const g = new THREE.Group(), m = new THREE.Mesh(geometry(id), material(false, GOODS[id].w && .93)); m.name = 'body'; m.castShadow = m.receiveShadow = true; g.add(m); A.models[n] = g; } return n; }
+export function known(game, id) { const n = 'good-' + id, A = game.assets; if (!A.models[n]) { const g = new THREE.Group(), q = GOODS[id], m = q.cash ? new THREE.Mesh(bundle('strap'), dyed()) : new THREE.Mesh(geometry(id), q.shine ? shiny() : material(false, q.w && .93)); m.name = 'body'; m.castShadow = m.receiveShadow = true; g.add(m); A.models[n] = g; } return n; }
 export class Good extends Item {
   constructor(game, id, o = {}) {
     super(game, 'good', known(game, id)); const q = this.good = GOODS[id], f = SHAPES[q.form]; this.id = 'good-' + id; this.what_ = id; this.def = {}; this.bites = 0; this.of = o.of ?? null; /* the shop it still belongs to */ this.handle('main', game.assets.grips['good-' + q.form].main, { reach: .1 }); this.loose(f.mass, { shapes: f.solid, friction: .75, bounce: .12 }); this.body.kind = /can|pop|tin/.test(q.form) ? 'can' : 'soft'; this.size = SIZE(id); this.keep = 240; this.need = q.kind === 'health' ? 1 : q.kind === 'meal' ? 4 : 3;

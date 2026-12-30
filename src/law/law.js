@@ -40,10 +40,10 @@ export class Law {
   did(kind, who, at) {
     const g = this.game; if (!settings.law || !CRIME[kind] || !at || !city(at) || g.health.down) return; if (who?.cop) { if (kind !== 'gun') this.know(kind === 'kill' ? 'cop' : 'officer', g.body.head, true); return; } if (kind === 'aim' || kind === 'shot') this.lootT = 60;
     const loud = kind === 'shot' || kind === 'blast', far = loud ? 45 : 26; for (const p of this.officers) { if (p.state !== 'up' && p.state !== 'ride') continue; const d = p.fig.wp[3].distanceTo(at); if (d < far && (loud && d < 26 || g.people.witness.sees(p, at, 6) || p.foe.on && p.foe.sees)) { this.know(kind, g.body.head, true); return; } }
-    if (who && !who.desk && !who.place.shop && /punch|grab|aim|armed|car|blood/.test(kind) && Math.random() < .5) this.tip(who, kind, rnd(4, 8));
+    /* nobody in a hidden place calls the police */ if (who?.den) return; if (who && !who.desk && !who.place.shop && /punch|grab|aim|armed|car|blood/.test(kind) && Math.random() < .5) this.tip(who, kind, rnd(4, 8));
   }
   /** p saw it. Whoever comes to it first picks up the phone */
-  tip(p, kind, delay = rnd(3, 7)) { if (!settings.law || !CRIME[kind] || p.cop || !city(p.pos) || kind === 'gun') return; const o = this.tips.find(t => t.p === p); if (o) { if (CRIME[kind][0] > CRIME[o.kind][0]) o.kind = kind; return; } this.tips.push({ p, kind, t: delay, until: this.game.time + 40 }); }
+  tip(p, kind, delay = rnd(3, 7)) { if (!settings.law || !CRIME[kind] || p.cop || p.den || !city(p.pos) || kind === 'gun') return; const o = this.tips.find(t => t.p === p); if (o) { if (CRIME[kind][0] > CRIME[o.kind][0]) o.kind = kind; return; } this.tips.push({ p, kind, t: delay, until: this.game.time + 40 }); }
   /** an alarm calls by itself, a shopkeeper picks up the phone */
   report(kind, what, who) { if (!settings.law) return; if (kind === 'alarm') { const s = what, [a, b, c, d] = s.room; this.line ??= { t: 4, s, at: v().set((a + b) / 2, 0, (c + d) / 2) }; this.lootT = 90; } else if (kind === 'theft' && who) this.tips.unshift({ p: who, kind, t: .8, until: this.game.time + 30, over: () => !this.game.shops.list[who.place.shop]?.owed }); }
   able(p, busy) { return p.up && p.shown && p.hp > 30 && !p.grips.length && !(p.asleep > 0) && !p.foe.on && p.nerve.mode !== 'up' && (busy || p.nerve.mode !== 'cower') && !p.desk?.busy && !(p.pain > .8); }

@@ -10,6 +10,8 @@ export const ink = '#1d2126';
 const BLUE = '#2a6ff0', TEXT = '#1d2126', GREY = '#6c747d';
 /** the colours of the paper map; the street plan itself comes from the display (hud.js) */
 const PAPER = { ground: '#ebe7de', yard: '#dfdacf', road: '#ffffff', edge: '#c9c1b2', lane: '#f8f5ee', water: '#a9d6ee', grass: '#c5e6b2', court: '#b4dcc8', wall: '#bfb7a8', big: '#d6cfc1', small: '#ddd6c9', open: '#f8d9a4', rail: '#b0a99d', track: '#ffffff' };
+/** a place you found: whose it is, and whether it is worth going back */
+const note = (g, n) => { const a = g.raid?.about(n); return a ? `${a.crew} · ${a.level} · ${a.state}` : 'Hidden place'; };
 const KIND = ['Place', '', 'Shop', 'Food', '', '', '', 'Flat', 'Garage', 'Ball court'];
 const STREETS = [['Lake Street', LAKE, 0, [-52, 56]], ['Vine Street', VINE, 0, [-52, 52]], ['Foundry Avenue', FOUNDRY, 1, [118, 236]], ['Orchard Avenue', ORCHARD_AVE, 1, [112, 236]], ['Mercer Street', MERCER, 0, [-52, 60]]];
 /** what the buttons under the search line leave on the map */
@@ -44,5 +46,5 @@ export function draw(ph, q) {
 /** every place, nearest first */
 export function places(ph, q) {
   const H = ph.game.body.head, x = q.x; x.fillStyle = '#fff'; x.fillRect(0, 0, W, ph.H); q.rect(12, 48, W - 24, 58, 29, '#eef0f4'); back(q, '#444b53', () => ph.go('map'), 77); q.text('Where to?', 72, 78, 25, GREY, 'left', 500);
-  PLACES.map((p, i) => [p, i, Math.hypot(H.x - p[4], H.z - p[5])]).sort((a, b) => a[2] - b[2]).forEach(([p, i, d], k) => { const y = 116 + k * 56, hot = q.btn('p' + i, 0, y, W, 55, () => { ph.mark(0, 0, p); ph.go('map'); }); if (hot) q.rect(0, y, W, 55, 0, '#e8f0ff'); if (p[0]) pin(q, ph, p[0], 34, y + 27, 19); else { circle(q, 34, y + 27, 18, '#e3e7ec'); circle(q, 34, y + 27, 6.5, '#7d8792'); } q.text(p[3], 66, y + 19, 22, TEXT, 'left', 600, SANS, 204); q.text(KIND[p[0]], 66, y + 41, 16, GREY, 'left', 500); q.text(metres(d), W - 16, y + 28, 19, GREY, 'right', 500); if (k) q.rect(66, y, W - 66, 1, 0, '#e6e8ec'); });
+  PLACES.map((p, i) => [p, i, Math.hypot(H.x - p[4], H.z - p[5])]).sort((a, b) => a[2] - b[2]).forEach(([p, i, d], k) => { const y = 116 + k * 56, hot = q.btn('p' + i, 0, y, W, 55, () => { ph.mark(0, 0, p); ph.go('map'); }); if (hot) q.rect(0, y, W, 55, 0, '#e8f0ff'); if (p[0]) pin(q, ph, p[0], 34, y + 27, 19); else { circle(q, 34, y + 27, 18, '#e3e7ec'); circle(q, 34, y + 27, 6.5, '#7d8792'); } q.text(p[3], 66, y + 19, 22, TEXT, 'left', 600, SANS, 204); q.text(p[0] === 20 ? note(ph.game, p[3]) : KIND[p[0]], 66, y + 41, 16, GREY, 'left', 500, SANS, W - 130); q.text(metres(d), W - 16, y + 28, 19, GREY, 'right', 500); if (k) q.rect(66, y, W - 66, 1, 0, '#e6e8ec'); });
 }

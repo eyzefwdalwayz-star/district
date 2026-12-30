@@ -6,6 +6,7 @@ import { Signs } from './paint.js';
 import { room, lampStrip } from './rooms.js';
 import { boards, fence, tree, litter, FALL } from './homes.js';
 import { safe, carton, stack, spot } from './backs.js';
+import { gangs } from './gangs.js';
 import { patch, mark } from './grime.js';
 import { R, reseed, pick, sash } from './facade.js';
 
@@ -27,7 +28,7 @@ export function widen(keep) { const A = new THREE.Vector3(); return (p, r) => { 
 
 export class Hideouts {
   constructor(st) {
-    this.st = st; const S = this.signs = new Signs(2048), K = this.kits = { yard: new Kit(0, 1e4), boat: new Kit(0, 1e4), print: new Kit(0, 1e4) }; this.at = {}; reseed(4242); this.yard(K.yard, S); this.boat(K.boat, S); this.print(K.print, S);
+    this.st = st; const S = this.signs = new Signs(3072), K = this.kits = { yard: new Kit(0, 1e4), boat: new Kit(0, 1e4), print: new Kit(0, 1e4) }; this.at = {}; reseed(4242); this.yard(K.yard, S); this.boat(K.boat, S); this.print(K.print, S); gangs(this);
   }
   slab(x0, x1, z0, z1, y) { this.st.range.physics.box([(x0 + x1) / 2, y - .25, (z0 + z1) / 2], [x1 - x0, .5, z1 - z0], this.st.range.solid('wall')); }
   /** old steel sheets, standing on end */
