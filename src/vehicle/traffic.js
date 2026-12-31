@@ -11,7 +11,7 @@ import { GANGS } from '../city/gangs.js';
 
 const G = new THREE.Vector3(), V = new THREE.Vector3(), AWAY = { x: 40, z: -240, yaw: 0 }, rnd = (a, b) => a + Math.random() * (b - a), PAINT = [['#8c2f2a', 'SOLANO'], ['#d6d2c4', 'MERIDIAN'], ['#38546b', 'SOLANO'], ['#4d5a48', 'HOLLIS', TRUCK], ['#26282d', 'MERIDIAN'], ['#a58a52', 'SOLANO']];
 class Commuter extends Driver {
-  constructor(traffic, i, p) { const g = traffic.game, car = new Car(g, g.range.lot, { paint: PAINT[i % PAINT.length][0], name: PAINT[i % PAINT.length][1], at: { ...AWAY, x: AWAY.x + i * 8 } }, PAINT[i % PAINT.length][2]); super(car, g.garage); car.light = .7; this.i = i; this.p = p; this.lane = LANES[i % LANES.length]; this.duty = false; this.late = rnd(1, 3) + i * 2; this.hide(); }
+  constructor(traffic, i, p) { const g = traffic.game, car = new Car(g, g.range.lot, { paint: PAINT[i % PAINT.length][0], name: PAINT[i % PAINT.length][1], at: { ...AWAY, x: AWAY.x + i * 8 } }, PAINT[i % PAINT.length][2]); super(car, g.garage); car.light = .7; if (g.parked) car.tiny(g.parked[car.spec === TRUCK || PAINT[i % PAINT.length][2] === TRUCK ? 'pickup' : 'coupe'][2]); this.i = i; this.p = p; this.lane = LANES[i % LANES.length]; this.duty = false; this.late = rnd(1, 3) + i * 2; this.hide(); }
   reset() { super.reset(); this.k = 0; this.waitT = 0; this.past = -1; this.patience = 0; this.stuck = 0; this.gone = 0; }
   get hunting() { return false; }
   get over() { return super.over; }
