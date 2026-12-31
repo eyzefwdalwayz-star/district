@@ -1,4 +1,5 @@
 // Eastbank, across the river from Mercer Street: a stone bridge, Quay Drive carried on to the south, a covered market, a green where the tannery was, and brick streets round them. It closes the round with downtown.
+import { through } from '../core/sight.js';
 import * as THREE from 'three';
 import { Kit, Side } from './kit.js';
 import { Turn } from './turn.js';
@@ -125,7 +126,7 @@ export class East {
   }
   update(game) {
     const H = game.body.head, P = this.parts, x = H.x, z = H.z, on = this.on = x > 112 && z > 194, over = x > 60 && z > 196 && z < 300, street = z > 232 && z < 256 && x > -20, quay = x > 146 && x < 174, near = x > 150 && z > 172;
-    P.bridge.visible = on || over || street || x > 100 && z > 150; P.quay.visible = on || over || near || quay && z > 110 || street; P.north.visible = on && !(z > 316 && x > 174 && x < 240) || over || street || near && quay; P.mid.visible = P.market.visible = on && z > 230 || street || over && z > 230 || quay && z > 180; P.east.visible = on && (z > 230 || x > 240) || street; P.south.visible = on && (z > 250 || quay); P.green.visible = P.mid.visible; const nr = this.look = Math.hypot(x - 186, z - 258) < 32 && z > 236 && z < 273 && x > 168; for (const m of this.room) m.visible = nr;
+    P.bridge.visible = on || over || street || x > 100 && z > 150; P.quay.visible = on || over || near || quay && z > 110 || street; P.north.visible = on && !(z > 316 && x > 174 && x < 240) || over || street || near && quay; P.mid.visible = P.market.visible = on && z > 230 || street || over && z > 230 || quay && z > 180; P.east.visible = on && (z > 230 || x > 240) || street; P.south.visible = on && (z > 250 || quay); P.green.visible = P.mid.visible; const nr = this.look = Math.hypot(x - 186, z - 258) < 32 && z > 236 && z < 273 && x > 168; const see = nr || on && H.y < 4 && through([174.25, 197.75, 254.25, 267.6], 'S', H); for (const m of this.room) m.visible = see;
   }
   map(c, C) { c.fillStyle = C.edge; c.fillRect(150, 192, 112, 142); c.fillRect(84, 234, 74, 20); c.fillStyle = C.road; for (const [a, b, d, e] of LOW) c.fillRect(Math.max(80, a), d, b - Math.max(80, a), e - d); c.fillStyle = C.grass; const [a, b, d, e] = EAST.green; c.fillRect(a, d, b - a, e - d); }
 }

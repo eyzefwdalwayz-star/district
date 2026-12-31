@@ -1,4 +1,5 @@
 // Downtown, on the other side of the river: Lake Street goes over an iron bridge with the tracks on top of it, and then the buildings are forty floors high. Four streets round two blocks, a square with a fountain, a quay to walk along.
+import { through } from '../core/sight.js';
 import * as THREE from 'three';
 import { Kit, Side } from './kit.js';
 import { Turn } from './turn.js';
@@ -113,7 +114,7 @@ export class Downtown {
   }
   /** the towers are seen from the whole city; what stands in the street only from the street */
   update(game, dt) {
-    const H = game.body.head, P = this.parts, x = H.x, z = H.z, on = this.on = x > 100, lake = z > 96 && z < 113 && x > 40; P.towers.visible = !(z > 157 && x < 40 && z < 212) || x > 60; P.bridge.visible = x > 60 && z > 20 && z < 195 || lake; P.quay.visible = on || x > 82 && z < 190 || lake; const s = on && x > 118; P.north.visible = P.south.visible = s || x > 104; P.square.visible = s || x > 108; P.east.visible = s; P.gems.visible = P.south.visible; P.feet.visible = !P.south.visible; const nr = this.look = s && Math.hypot(x - 220, z - 118) < 30 && z < 129 && x < 240; for (const m of this.room) m.visible = nr; if (P.square.visible && this.fall) this.fall.map.offset.y = (this.fall.map.offset.y + dt * 1.7) % 1;
+    const H = game.body.head, P = this.parts, x = H.x, z = H.z, on = this.on = x > 100, lake = z > 96 && z < 113 && x > 40; P.towers.visible = !(z > 157 && x < 40 && z < 212) || x > 60; P.bridge.visible = x > 60 && z > 20 && z < 195 || lake; P.quay.visible = on || x > 82 && z < 190 || lake; const s = on && x > 118; P.north.visible = P.south.visible = s || x > 104; P.square.visible = s || x > 108; P.east.visible = s; P.gems.visible = P.south.visible; P.feet.visible = !P.south.visible; const nr = this.look = s && Math.hypot(x - 220, z - 118) < 30 && z < 129 && x < 240; const see = nr || s && H.y < 4 && through([214.25, 225.75, 114.83, 127.75], 'S', H); for (const m of this.room) m.visible = see; if (P.square.visible && this.fall) this.fall.map.offset.y = (this.fall.map.offset.y + dt * 1.7) % 1;
   }
   map(c, C) { c.fillStyle = C.edge; for (const r of [[112, 158, 95.4, 113.8], [150, 262, 18, 192]]) c.fillRect(r[0], r[2], r[1] - r[0], r[3] - r[2]); c.fillStyle = C.road; for (const [a, b, d, e] of LOW) c.fillRect(Math.max(a, 80), d, Math.min(b, 300) - Math.max(a, 80), e - d); c.fillStyle = C.grass; const [a, b, d, e] = DOWN.square; c.fillRect(a, d, b - a, e - d); }
 }

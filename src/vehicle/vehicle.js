@@ -2,7 +2,7 @@
 // How it moves is in handling.js, what is different about each kind in spec.js; car.js and moto.js add the rest.
 import * as THREE from 'three';
 import { Seat } from './seat.js';
-import { LAMP, carMaterial, weaponMaterial } from '../weapons/material.js';
+import { SIGHT, fading, reach } from '../core/sight.js'; import { LAMP, carMaterial, weaponMaterial } from '../weapons/material.js';
 import { knockOut } from '../people/blow.js';
 import { settings } from '../core/settings.js';
 import { clamp, ease, smooth } from '../core/spring.js';
@@ -73,11 +73,13 @@ export class Vehicle {
   follow() { for (const b of this.shell) { if (b.door) { const n = b.door === 'gate' ? this.bed.node : this.doors[b.door].node; n.updateMatrixWorld(); V.copy(b.pos).sub(n.position).applyMatrix4(n.matrixWorld); n.getWorldQuaternion(Q); } else { V.copy(b.pos).applyMatrix4(this.root.matrixWorld); Q.copy(this.root.quaternion); } b.b.setNextKinematicTranslation(V); b.b.setNextKinematicRotation(Q); } }
   walls() { const s = this.move, h = this.lot.meet(s.x, s.z, s.yaw, this.spec.half); if (!h) return; const hit = s.bump(h.nx, h.nz, h.d, h.px, h.pz); if (hit > .8 && this.game.time > (this.quiet.wall ?? 0)) { this.quiet.wall = this.game.time + .25; this.game.sound.play('car-crash', V.set(h.px, .6, h.pz), clamp(hit * .11, .12, 1), 1.12 - clamp(hit / 60, 0, .2), 2.5); this.shake(clamp(hit * .12, .2, 1), 90); this.crewJolt(hit); this.wrecked(hit, h); if (hit > 3) for (let i = 0; i < 3; i++) this.game.fx.impact({ point: V.set(h.px, .4 + i * .14, h.pz).clone(), normal: W.set(h.nx, .2, h.nz).clone() }, 'steel'); } }
   /** and from the end of the street an even lighter one */
-  tiny(g) { const m = this.speck = new THREE.Mesh(g, this.far.material); m.visible = false; m.frustumCulled = this.far.frustumCulled; this.root.add(m); }
+  tiny(g) { const m = this.speck = new THREE.Mesh(g, fading(this.far.material)); m.onBeforeRender = () => { m.material.seen.value = this.thin * this.mix; }; this.thin = this.mix = 1; m.visible = false; m.frustumCulled = this.far.frustumCulled; this.root.add(m); }
   /** seen from far away it is one light shape. whole = it has to be the real thing */
   seen(whole) {
-    const H = this.game.body.head, near = H.distanceTo(this.root.position), r = this.root, far = !whole && !this.seated && near > (this.isFar ? 7.4 : 8.4) * (this.light ?? 1); r.visible = this.seated || near < 108 && Math.abs(H.z - r.position.z) < 64 && (H.z > 5 || this.lot.seen(H, r.position, 2.6)); this.blob.visible = r.visible; const sh = this.parts.shade; sh.visible = near < 7 && H.z > 4;
-    if (far !== this.isFar) { this.isFar = far; this.far.visible = far; for (const o of this.fine) o.visible = !far; for (const w of this.wheels) { w.children[0].visible = !far; w.children[1].visible = far; } } if (far) { const w = near < 34 * (this.light ?? 1); if (w !== this.wheels[0].visible) for (const q of this.wheels) q.visible = w; } else if (!this.wheels[0].visible) for (const q of this.wheels) q.visible = true; if (this.speck) { const t = far && near > (this.speck.visible ? 50 : 54); this.speck.visible = t; this.far.visible = far && !t; } if (!far && this.wheel?.root && !whole) this.wheel.root.visible = this.seated || near < 5; return near;
+    const H = this.game.body.head, near = H.distanceTo(this.root.position), r = this.root, far = !whole && !this.seated && near > (this.isFar ? 7.4 : 8.4) * (this.light ?? 1); r.visible = this.seated || near < reach('car') && (H.z > 5 || this.lot.seen(H, r.position, 2.6)); this.blob.visible = r.visible; const sh = this.parts.shade; sh.visible = near < 7 && H.z > 4;
+    /* the light shape fills up over the real one, or thins out in front of it */ const now = this.game.time, t = clamp((now - (this.swapT ?? -9)) / SIGHT.car.fade, 0, 1), part = far ? t : 1 - t, plain = far && t >= 1; if (far !== this.isFar) { this.isFar = far; this.swapT = r.visible && near < 12 ? now : -9; }
+    else { this.far.visible = part > 0; const M = this.far.material; if (part > 0 && part < 1) { if (!M.seen) { this.coat_ = M; this.far.material = fading(M); } this.far.material.seen.value = part; } else if (M.seen) this.far.material = this.coat_; }
+    if (plain !== this.isPlain) { this.isPlain = plain; for (const o of this.fine) o.visible = !plain; for (const w of this.wheels) { w.children[0].visible = !plain; w.children[1].visible = plain; } } if (far) { const w = near < 34 * (this.light ?? 1); if (w !== this.wheels[0].visible) for (const q of this.wheels) q.visible = w; } else if (!this.wheels[0].visible) for (const q of this.wheels) q.visible = true; if (this.speck) { const s = this.speck, q = plain && near > (this.small ? 50 : 54); if (q !== !!this.small) { this.small = q; this.smallT = now; } const k = clamp((now - (this.smallT ?? -9)) / SIGHT.car.fade, 0, 1); this.mix = q ? k : 1 - k; this.thin = clamp((reach('car') - near) / SIGHT.car.soft, 0, 1); s.visible = this.mix > 0; if (q && k >= 1) this.far.visible = false; } if (!far && this.wheel?.root && !whole) this.wheel.root.visible = this.seated || near < 5; return near;
   }
   // ---------- bullets
   /** where a shot meets the metal, or null */

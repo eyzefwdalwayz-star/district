@@ -1,4 +1,5 @@
 // People on their way somewhere: cars that keep to their lane, stop at the signs, wait for each other and for you, and drive off fast when there is trouble. They come and go where you are not looking.
+import { reach } from '../core/sight.js';
 import * as THREE from 'three';
 import { Car } from './car.js';
 import { Driver } from './driver.js';
@@ -18,7 +19,7 @@ class Commuter extends Driver {
   // ---------- there or not
   hide() { const c = this.car, L = this.garage.list, i = L.indexOf(c); this.duty = false; c.root.visible = c.blob.visible = false; if (i >= 0) L.splice(i, 1); c.crew[0] = null; c.parking = { ...AWAY, x: AWAY.x + this.i * 8 }; c.home(); for (const k in c.loops ?? {}) { c.loops[k]?.stop(); c.loops[k] = null; } this.p.duty = false; if (this.p.shown) this.p.reset(); this.reset(); this.late = rnd(3, 9); }
   /** nobody sees it from where you are: far off, or something in between */
-  secret(x, z, far = 34) { const g = this.game, H = g.body.head, e = g.headM.elements, dx = x - H.x, dz = z - H.z, d = Math.hypot(dx, dz); if (d < far) return false; if (d > 150) return true; V.set(dx, .9 - H.y, dz); const l = V.length(); if (g.physics.cast(H.clone(), V.divideScalar(l).clone(), l - 3)) return true; return d > 60 && -(dx * e[8] + dz * e[10]) < .1 * d; }
+  secret(x, z, far = 34) { const g = this.game, H = g.body.head, e = g.headM.elements, dx = x - H.x, dz = z - H.z, d = Math.hypot(dx, dz); if (d < far) return false; if (d > reach('car')) return true; V.set(dx, .9 - H.y, dz); const l = V.length(); if (g.physics.cast(H.clone(), V.divideScalar(l).clone(), l - 3)) return true; return d > 60 && -(dx * e[8] + dz * e[10]) < .1 * d; }
   arrive() {
     const g = this.game, H = g.body.head, by = LANES.filter(l => l.P.some((p, i) => i % 8 === 0 && Math.hypot(p[0] - H.x, p[1] - H.z) < 110)); this.lane = by[Math.random() * by.length | 0] ?? LANES[0]; const P = this.lane.P, c = this.car; for (let n = 0; n < 14; n++) { const k = Math.random() * P.length | 0, [x, z] = P[k], d = Math.hypot(x - H.x, z - H.z); if (d > 125 || !this.secret(x, z, 42) || g.garage.list.some(o => Math.hypot(o.move.x - x, o.move.z - z) < 13)) continue; const q = P[(k + 2) % P.length];
       this.reset(); this.duty = true; this.k = k; c.parking = { x, z, yaw: Math.atan2(-(q[0] - x), -(q[1] - z)) }; c.home(); c.root.visible = c.blob.visible = true; g.garage.list.push(c); this.p.duty = true; this.p.hp = 100; g.people.count(); this.p.reset(); this.p.aboard.sit(c, 0); this.p.fadeIn = 0; this.p.fig.U.uFade.value = 1; this.mode = 'round'; c.move.u = 6; this.errand(); return true; } return false;

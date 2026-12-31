@@ -1,6 +1,6 @@
 // Everything the player can change, kept between visits.
 const KEY = 'district.settings', DEFAULTS = {
-  turn: 'snap', turnAngle: 45, speed: 1.8, hold: 'hold', gripAngle: 0, volume: .8, haptics: 1, shadows: true, hud: true,       // settings
+  turn: 'snap', turnAngle: 45, speed: 1.8, hold: 'hold', gripAngle: 0, volume: .8, haptics: 1, shadows: true, hud: true, view: 1,       // settings
   eye: 0, lift: 0, arm: 1, hipx: .205, hipy: .03, hipz: .03, backx: .2, backy: 0, backz: .15, fitted: false,            // what was measured (ui/fit.js); eye 0 = guessed while you play
   people: 8, moving: true, tough: false, recover: true, fear: true, effects: 1, foes: 'some', hurt: 'full', rivals: 'round', law: true, traffic: true, time: 'moves', sky: 'moves',                                                      // people
   ammo: 'real', recoil: 1, trace: false, slow: false, cleanup: true,                                                    // testing

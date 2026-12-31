@@ -19,7 +19,7 @@ await step('screen', async () => {
   K.ok(F.show.length === 6, 'six cars stand on the lot', F.show.map(c => c.label).join(', ')); const k = game.shops.list.motors.keeper; K.ok(k?.up, 'somebody is there to sell them');
   const s = F.show[1]; K.ok(/Ask inside/.test(game.garage.entry.word(s, 'A')), 'a car for sale tells you to ask inside'); game.garage.entry.start(s); K.ok(!game.garage.entry.way, 'and you can’t drive it away');
   game.wallet.reset(); game.wallet.add(100, true); K.tap(D.screen, 'mmeridian'); K.tap(D.screen, 'c2'); K.tap(D.screen, 'buy'); K.ok(!F.mine.length, 'no money, no car');
-  game.wallet.add(20000, true); K.tap(D.screen, 'buy'); const c = F.mine[0]; K.ok(c?.model === 'meridian' && c.color === '#a02a22', 'bought in red', `$${game.wallet.cash} left`); K.ok(c && Math.abs(c.move.x - 34.2) < .1 && !c.mine.locked, 'it stands outside, open'); return K.out();
+  game.rank.add(99999, 'test'); game.wallet.add(20000, true); K.tap(D.screen, 'buy'); const c = F.mine[0]; K.ok(c?.model === 'meridian' && c.color === '#a02a22', 'bought in red', `$${game.wallet.cash} left`); K.ok(c && Math.abs(c.move.x - 34.2) < .1 && !c.mine.locked, 'it stands outside, open'); return K.out();
 });
 await step('trunk', async () => {
   const F = game.fleet, c = F.mine[0]; F.lock(c, true); K.ok(c.mine.locked, 'locked with the key'); const a = K.loc(c, 0, 0, 3), b = K.loc(c, 0, 0, 0); await K.at(a.x, a.z, b.x, b.z);

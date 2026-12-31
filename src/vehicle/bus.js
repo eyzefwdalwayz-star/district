@@ -1,4 +1,5 @@
 // The two buses of line 49 on the road: they keep to the timetable (busline.js), wait for whoever is in the way, open their doors, and take you along.
+import { reach } from '../core/sight.js';
 import * as THREE from 'three';
 import { when, place, until, ROUND, STOPS, HALF, DOOR } from './busline.js';
 import { SEATS, DRIVER, FLOOR, FRONT, BACK, WHEEL } from '../city/bus.js';
@@ -92,7 +93,7 @@ export class BusLine {
   empty() { for (const p of this.men) if (p.duty && p.state === 'ride' || p.duty && p.hp <= 0) { p.aboard.reset(); p.state = 'up'; p.vanish?.(); p.duty = false; } else if (p.duty && p.dist > 40) { p.vanish(); p.duty = false; } for (const b of this.list) b.crew = null; this.with = null; this.game.people.count(); }
   /** before you move: where it is in this frame */
   drive(dt, real) { if (!window.testing) { const o = Date.now() / 1000 % ROUND; let e = o - this.t - dt; e -= Math.round(e / ROUND) * ROUND; if (Math.abs(e) > 4 && !this.list.some(b => b.you)) this.t = o; else this.t += dt + clamp(e, -.12 * real, .12 * real); } else this.t += dt; if (dt > 0) for (const b of this.list) b.step(dt); }
-  update(dt, real) { const H = this.game.body.head; let d0 = 1e9; for (const b of this.list) { const d = Math.hypot(H.x - b.move.x, H.z - b.move.z); if (d < d0) { d0 = d; this.near = b; } } if (this.near.you || true) for (const b of this.list) b.update(dt, real); for (const g of this.signs) { const d = Math.hypot(H.x - g.g.position.x, H.z - g.g.position.z); g.g.visible = d < 45; if (d < 14) { const t = this.wait(g.s), k = t < 1 ? 0 : Math.ceil(t / 5); if (k !== g.k) { g.k = k; g.c.dirty = true; } g.c.update(); } } }
+  update(dt, real) { const H = this.game.body.head; let d0 = 1e9; for (const b of this.list) { const d = Math.hypot(H.x - b.move.x, H.z - b.move.z); if (d < d0) { d0 = d; this.near = b; } } if (this.near.you || true) for (const b of this.list) b.update(dt, real); for (const g of this.signs) { const d = Math.hypot(H.x - g.g.position.x, H.z - g.g.position.z); g.g.visible = d < reach('sign'); if (d < 14) { const t = this.wait(g.s), k = t < 1 ? 0 : Math.ceil(t / 5); if (k !== g.k) { g.k = k; g.c.dirty = true; } g.c.update(); } } }
   block(p) { for (const b of this.list) b.block(p); }
   bodies() { return this.list.flatMap(b => b.bodies); }
   /** for the others: which bus, which seat */

@@ -29,7 +29,7 @@ export class Stream {
   give(at, n) { const F = this.free; let i = 0; while (i < F.length && F[i][0] < at) i++; F.splice(i, 0, [at, n]); if (F[i + 1] && at + n === F[i + 1][0]) { F[i][1] += F[i + 1][1]; F.splice(i + 1, 1); } if (i && F[i - 1][0] + F[i - 1][1] === at) { F[i - 1][1] += F[i][1]; F.splice(i, 1); } }
 
   // ---------- rooms
-  room(l) { const m = l.m, a = m.geometry.attributes, like = KEYS.map(k => [k, a[k].itemSize, a[k].array.constructor, a[k].normalized]), n = a.position.count; m.geometry.computeBoundingSphere(); this.rooms.push({ l, like, n, ball: m.geometry.boundingSphere.clone(), raw: this.melt(like, n, [Object.fromEntries(KEYS.map(k => [k, a[k].array]))]), state: 0, room: true }); m.geometry.dispose(); m.geometry = NONE; l.gone = true; }
+  room(l) { const m = l.m, a = m.geometry.attributes, like = KEYS.map(k => [k, a[k].itemSize, a[k].array.constructor, a[k].normalized]), n = a.position.count; m.geometry.computeBoundingSphere(); this.rooms.push({ l, like, n, ball: l.ball = m.geometry.boundingSphere.clone(), raw: this.melt(like, n, [Object.fromEntries(KEYS.map(k => [k, a[k].array]))]), state: 0, room: true }); m.geometry.dispose(); m.geometry = NONE; l.gone = true; }
   shown(m) { for (; m; m = m.parent) if (!m.visible) return false; return true; }
 
   // ---------- fetching

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Car } from './car.js';
 import { COUPE, TRUCK } from './spec.js';
-import { manyCars } from '../weapons/material.js';
+import { manyCars } from '../weapons/material.js'; import { SIGHT, dotted, reach } from '../core/sight.js';
 import { file } from '../core/fresh.js';
 import { overlap } from './garage.js';
 import { QUAY, MERID, HARBOR, UNION, DEPOT_ST, LAKE, FOUNDRY, VINE, MERCER, ORCHARD_AVE } from './roads.js';
@@ -40,7 +40,7 @@ export class Curbside {
     }
     const metal = this.metal = game.range.solid('steel'); for (const q of this.slots) { const h = q.half, T = q.kind === 'pickup'; q.solids = [[[h[0] * 1.9, T ? .9 : .72, h[1] * 1.94], T ? .74 : .58], [[1.4, .5, T ? 1.5 : 1.9], T ? 1.4 : 1.16]].map(([size, y]) => ({ c: game.physics.box([0, y - 60, 0], size, metal), y })); this.set(q); }
     // drawn: near ones and far ones of each kind, and the dark under them
-    const mat = manyCars(), n = this.slots.length; this.sets = {}; for (const k in KIND) this.sets[k] = shapes[k].map((g, l) => { const G = g.clone(); G.setAttribute('aPaint', new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3)); const m = new THREE.InstancedMesh(G, mat, n); m.count = 0; m.frustumCulled = false; m.name = 'curb ' + k + l; m.receiveShadow = false; game.scene.add(m); return m; });
+    const mat = dotted(manyCars()), n = this.slots.length; this.sets = {}; for (const k in KIND) this.sets[k] = shapes[k].map((g, l) => { const G = g.clone(); G.setAttribute('aSeen', new THREE.InstancedBufferAttribute(new Float32Array(n * 2).fill(1), 1)); G.setAttribute('aPaint', new THREE.InstancedBufferAttribute(new Float32Array(n * 6), 3)); const m = new THREE.InstancedMesh(G, mat, n * 2); m.count = 0; m.frustumCulled = false; m.name = 'curb ' + k + l; m.receiveShadow = false; game.scene.add(m); return m; });
     const under = game.garage.home.blob; this.under = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), under.material.clone(), n); this.under.material.opacity = 1; this.under.count = 0; this.under.frustumCulled = false; this.under.renderOrder = 1; game.scene.add(this.under);
     this.tint = this.slots.map(q => new THREE.Color(q.color)); for (const k of ['coupe', 'coupe', 'pickup']) this.pool[k].push(this.build(k)); this.sweep();
   }
@@ -59,16 +59,22 @@ export class Curbside {
   busy(c) { return c.yours || c.net || c.seat.job || c.speed > .05 || c.crew.some(Boolean) || Object.values(c.doors).some(d => d.held_ || d.a > .02); }
   // ---------- a frame
   update(dt) {
-    const H = this.game.body.head; this.makeT -= dt; this.look(H); if ((this.t -= dt) > 0) return; this.t = .1; const near = [], on = settings.traffic || 1;
+    const H = this.game.body.head; this.makeT -= dt; if ((this.t -= dt) > 0) { if (this.busy_) this.sweep(dt); return; } this.t = .1; const near = [], on = settings.traffic || 1;
     for (const q of this.slots) { const m = q.car?.move ?? q.move; q.d = Math.hypot(m.x - H.x, m.z - H.z); if (q.car) { if (!this.busy(q.car) && q.d > (this.used(q) ? 46 : OUT)) this.light(q); } else if (on && q.d < IN) near.push(q); } near.sort((a, b) => a.d - b.d); for (const q of near.slice(0, 4)) if (!this.real(q)) { /* all are out: the one furthest off that nobody touched makes room */ const o = this.slots.filter(o => o.car && o.kind === q.kind && !this.busy(o.car) && !this.used(o) && o.d > q.d + 1.5).sort((a, b) => b.d - a.d)[0]; if (o) { this.light(o); this.real(q); } }
-    this.sweep();
+    this.sweep(this.busy_ ? dt : 0);
   }
-  /** a few each frame: is there a house in between? */
-  look(H) { const S = this.slots, n = S.length, ph = this.game.physics; for (let i = 0; i < 5; i++) { const q = S[this.k = ((this.k ?? 0) + 1) % n]; if (q.car || !(q.d > 16) || q.d > 108) { q.blind = 0; continue; } const m = q.move, sx = Math.sin(m.yaw) * 2, sz = Math.cos(m.yaw) * 2; let open = false; for (const k of [1, -1]) { V.set(m.x + sx * k - H.x, q.y + 1.5 - H.y, m.z + sz * k - H.z); const l = V.length(); if (!ph.cast(H, V.divideScalar(l), l - 2.6, this.metal)) { open = true; break; } } q.blind = open ? 0 : Math.min(9, (q.blind ?? 0) + 1); } }
   /** which of them are drawn, and how */
-  sweep() {
-    const g = this.game, H = g.body.head, e = g.headM?.elements, lot = g.range.lot, n = { coupe: [0, 0, 0], pickup: [0, 0, 0] }; let u = 0; for (const q of this.slots) { if (q.car) continue; const m = q.move, dx = m.x - H.x, dz = m.z - H.z, d = Math.hypot(dx, dz); if (d > 108 || q.blind > 2 || Math.abs(dz) > 66 || e && d > 6 && -(dx * e[8] + dz * e[10]) < .1 * d || !lot.seen(H, V.set(m.x, .5, m.z), 2.6)) continue; const l = q.lod = d < (q.lod === 0 ? 27 : 25) ? 0 : d < (q.lod === 2 ? 50 : 54) ? 1 : 2, s = this.sets[q.kind][l], i = n[q.kind][l]++; Q.setFromAxisAngle(UP, m.yaw); s.setMatrixAt(i, M.compose(V.set(m.x, q.y, m.z), Q, ONE)); this.tint[q.i].toArray(s.geometry.attributes.aPaint.array, i * 3); if (d < 60) this.under.setMatrixAt(u++, M.compose(V.set(m.x, q.y + .012, m.z), Q, A.set(q.half[0] * 3.05, 1, q.half[1] * 2.33))); }
-    for (const k in n) this.sets[k].forEach((s, l) => { s.count = n[k][l]; if (s.count) { s.instanceMatrix.needsUpdate = true; s.geometry.attributes.aPaint.needsUpdate = true; } }); this.under.count = u; this.under.instanceMatrix.needsUpdate = true;
+  sweep(dt = 1) {
+    const g = this.game, H = g.body.head, e = g.headM?.elements, cull = g.cull, far = reach('parked'), n = { coupe: [0, 0, 0], pickup: [0, 0, 0] }; let u = 0; this.busy_ = false;
+    const put = (q, l, seen) => { const s = this.sets[q.kind][l], i = n[q.kind][l]++; s.setMatrixAt(i, M); this.tint[q.i].toArray(s.geometry.attributes.aPaint.array, i * 3); s.geometry.attributes.aSeen.array[i] = seen; };
+    for (const q of this.slots) {
+      const m = q.move, dx = m.x - H.x, dz = m.z - H.z, d = q.car ? 1e9 : Math.hypot(dx, dz), want = d > far + (q.lod >= 0 ? 5 : 0) ? -1 : d < (q.lod === 0 ? 27 : 25) ? 0 : d < (q.lod === 2 ? 50 : 54) ? 1 : 2;
+      if (q.car || cull && !cull.shows(m.x, m.z, q.y + 1.7)) { q.lod = q.old = q.car ? undefined : want; q.f = 1; continue; } if (want !== q.lod) { q.old = q.lod ?? want; q.lod = want; q.f = q.old === want ? 1 : 0; } if (q.f < 1) { q.f = Math.min(1, q.f + dt / SIGHT.parked.fade); this.busy_ = true; }
+      if (q.lod < 0 && !(q.f < 1) || e && d > 6 && -(dx * e[8] + dz * e[10]) < .1 * d) continue; Q.setFromAxisAngle(UP, m.yaw); M.compose(V.set(m.x, q.y, m.z), Q, ONE);
+      /* the lighter shape comes or goes in dots, the other one stays under it until that is done */ const a = q.old ?? -1, b = q.lod; if (q.f >= 1) put(q, b, 1); else if (a < 0) put(q, b, q.f); else if (b < 0) put(q, a, 1 - q.f); else if (b > a) { put(q, a, 1); put(q, b, q.f); } else { put(q, b, 1); put(q, a, 1 - q.f); }
+      if (d < 60) this.under.setMatrixAt(u++, M.compose(V.set(m.x, q.y + .012, m.z), Q, A.set(q.half[0] * 3.05, 1, q.half[1] * 2.33)));
+    }
+    for (const k in n) this.sets[k].forEach((s, l) => { s.count = n[k][l]; if (s.count) { s.instanceMatrix.needsUpdate = true; s.geometry.attributes.aPaint.needsUpdate = s.geometry.attributes.aSeen.needsUpdate = true; } }); this.under.count = u; this.under.instanceMatrix.needsUpdate = true;
   }
   // ---------- in the way
   /** somebody on foot */
