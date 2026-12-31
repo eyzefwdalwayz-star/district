@@ -34,7 +34,8 @@ In this order, each step playable before the next one starts:
 9. **Multiplayer**: hands to hands, things on the ground, payments, trades, greetings and riding along (done, v52). A safe that keeps money on a server, so that nobody can cheat with it, is still to come; people, traffic and shops are still each player's own; sharing them needs one place that decides, best a small server
 
 **Downtown (done, v80)**: the bridge, towers, Founders Square, the quay, the jeweller. Next: the countryside west of Depot Street, then new streets between the ones that exist. **Depot Street (done, v79)**: third round to drive, freight yard, police station, hospital, and waking up in one of them. **Cars of your own (done, v58)**: the lot, keys, locks, trunks, selling back, the garage, friends who may drive, and Mercer Street. **Day, night, weather and map filters (done, v61).** **Hidden places and tram tokens (done, v62).** **Drawers and cupboards that open (done, v63).** **Haircuts at Miss Jo's (done, v64)** **Laundry job at Tumble Town (done, v65).** **Weights, a park court with a shooting clock, and the car wash (done, v66).** **Bus 49 (done, v67).** Next: renting out and visiting homes, saved outfits, more small jobs.
-- [x] Countryside west of the city: road loop, farm, corn to hide in, general store, pond, woods. Next: more streets inside the city
+- [x] Countryside west of the city: road loop, farm, corn to hide in, general store, pond, woods
+- [x] Eastbank: Mercer Bridge, Quay Drive, Meridian Avenue and Depot Street east, a market, a green, a river walk. Next: city events for the whole room
 
 ## Phase 3: a city to live in with other people
 One small batch at a time: finished, tested and kept stable before the next one starts. Systems that are here are extended, never doubled. Jobs stay simple; players do not own businesses or pay wages. Nobody's body is ever moved for them to greet somebody: gestures are made with your own hands.

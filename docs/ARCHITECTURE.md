@@ -187,5 +187,7 @@ Weights: `src/shop/weights.js`, made by the gym (`src/shop/gym.js`). Strength is
 
 Depot Street: `src/city/depot.js` (ground, houses, freight yard, what you may walk and drive on), `src/city/public.js` (the station and the hospital; `WAKE` says where `src/xr/health.js` puts you). Both are built with the kits and signs of `src/city/south.js`, which also decides what is drawn from where.
 
+Eastbank: `src/city/east.js` (bridge, streets, blocks, green; `inEast`, `eastAt` and `eastHold` answer for the ground there, before South and Downtown) and `src/city/market.js` (the market, `inside: 'market'`). From there the west of town, the tower and Founders Square are not drawn.
+
 Downtown: `src/city/downtown.js` (ground, bridge, towers, blocks, square, what you may walk on; its groups are shown by where you stand, and `feet` stands in for the streets from far away) and `src/city/gems.js` (the jeweller, `inside: 'gems'`). `near` in `src/vehicle/roads.js` gives the closest piece of road; the police use it everywhere outside the first blocks.
 - `src/city/country.js`: everything west of x -96 (ground, crops, farm, woods, pond; `hidden()` tells the police who is in the corn). `src/city/general.js`: the store on County Road

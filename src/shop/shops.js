@@ -27,6 +27,7 @@ export const SHOPS = {
   wash: { name: 'Tumble Town', room: [-32.25, -20.25, 254.25, 265.75], top: UP + 1, look: 8 },
   bank: { name: 'Lake City Bank', room: [14.25, 25.35, 222.25, 233.75], top: UP + 1, look: 23, side: 'N' },
   general: { name: 'Prairie General', room: [-135.45, -124.55, 333.45, 340.4], top: UP + 1, counter: [-131, -124.55, 338.1, 338.74], screen: [-128.2, UP + 1, 338.6, Math.PI], look: 26, sack: [-129.4, 338.42, Math.PI], hand: [0, .2], brand: 'PRAIRIE GENERAL', tint: '#3f5a48' },
+  market: { name: 'Eastbank Market', room: [174.25, 197.75, 254.25, 267.6], top: UP + 1, counter: [189.4, 197.75, 265.3, 265.94], screen: [194.1, UP + 1, 265.8, Math.PI], look: 28, sack: [192.6, 265.62, Math.PI], hand: [0, .2], brand: 'EASTBANK MARKET', tint: '#2f5a4a' },
   gems: { name: 'Valenti & Daughter', room: [214.25, 225.75, 114.83, 127.75], top: UP + 1, counter: [217.2, 225.75, 122.18, 122.82], screen: [220.4, UP + 1, 122.62, Math.PI], look: 25, sack: [219.2, 122.5, Math.PI], hand: [0, .2], brand: 'VALENTI', tint: '#16241f' },
   motors: { name: 'Mercer Motors', room: [44.25, 61.75, 217.25, 233.25], top: UP + 1, look: 21, side: 'N' },
 };
