@@ -29,7 +29,7 @@ In this order, each step playable before the next one starts:
 8b. **Fuller streets (done, v71)**: parked cars that are all real when you come near, six drivers on two rounds, people passing by, litter
 8c. **Shared world**: no story, one city for everybody. Done: the crews and what they guard, and the police that are after somebody. Next: traffic and passers-by
 8d. **Rank and peace** (done): points for work, raids, hold-ups, safes and cars for Fitch; ranks open guns, cars and clothes in the shops; peace keeps a player out of fights with other players
-8e. **Together**: heists for two to four with a part for everybody and split pay; then events for the whole city (a money truck), bounties and races
+8e. **Together**: the bank job for two to four players is in (Lake City Bank, Mercer Street). Next: events for the whole city (a money truck), bounties and races
 9. **Multiplayer**: hands to hands, things on the ground, payments, trades, greetings and riding along (done, v52). A safe that keeps money on a server, so that nobody can cheat with it, is still to come; people, traffic and shops are still each player's own; sharing them needs one place that decides, best a small server
 
 **Cars of your own (done, v58)**: the lot, keys, locks, trunks, selling back, the garage, friends who may drive, and Mercer Street. **Day, night, weather and map filters (done, v61).** **Hidden places and tram tokens (done, v62).** **Drawers and cupboards that open (done, v63).** **Haircuts at Miss Jo's (done, v64)** **Laundry job at Tumble Town (done, v65).** **Weights, a park court with a shooting clock, and the car wash (done, v66).** **Bus 49 (done, v67).** Next: renting out and visiting homes, saved outfits, more small jobs.

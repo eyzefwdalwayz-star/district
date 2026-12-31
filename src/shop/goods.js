@@ -90,6 +90,7 @@ export const GOODS = {
   purse: g('A handbag', 'purse', 0, 'job', ['#8a2f33', '#8a2f33', '#d8b45a', '#5a1c20'], x => { bg(x, '#93343a', '#7c282d'); x.strokeStyle = 'rgba(240,200,170,.5)'; x.lineWidth = 2.5; x.setLineDash([8, 6]); x.strokeRect(10, 10, 236, 212); x.setLineDash([]); }),
   // ---------- what is lying about where it should not be (src/shop/raid.js). sell: who takes it off you, 'gem' over the counter, 'hot' under it
   watch: g('Steel Watch', 'watch', 180, 'find', ['#9aa1a6', '#d5d9dc', '#b4babe', '#7d8488'], x => face(x, '#e8ebe6', '#1d2226', '#a5302a'), { stack: 4, sell: 'gem', shine: true, says: 'Still ticking. The pawn broker will want it.' }),
+  loot: g('Bag of cash', 'duffel', 0, 'job', ['#23303a', '#8a6a3a', '#b9bec0', '#18222a'], null),
   goldwatch: g('Gold Watch', 'watch', 420, 'find', ['#b98a35', '#f0cd76', '#d9ab4e', '#8d6726'], x => face(x, '#16221c', '#f0cd76', '#f0cd76'), { stack: 4, sell: 'gem', shine: true, says: 'Heavy. The pawn broker will want it.' }),
   chain: g('Gold Necklace', 'neck', 350, 'find', ['#241a20', '#e4b654', '#c9922f', '#1a1216'], null, { stack: 4, sell: 'gem', shine: true, says: 'Somebody will be missing this.' }),
   pearls: g('Pearl Necklace', 'neck', 600, 'find', ['#1f2a44', '#f3ece0', '#7fb8d8', '#16203a'], null, { stack: 4, sell: 'gem', says: 'Real ones. They feel cold.' }),

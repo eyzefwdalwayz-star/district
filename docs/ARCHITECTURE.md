@@ -63,6 +63,8 @@ To look closely without a headset: `tools/test/people-rig.mjs` steps the hall by
 
 Two surfaces closer than about 4 mm flicker from across the street: keep layers a centimetre apart, never on the same plane, and run `node tools/test/overlap.mjs` after building something. `clearly()` in `main.js` moves the near limit of the picture out when nothing is close to your eyes, which triples the depth precision.
 
+`src/city/settle.js` runs once before the meshes are made and lifts faces that lie on top of each other. `node tools/test/holes.mjs` walks the streets and lists walls you can see the back of: lines with VOID are openings into nothing. A `house` with `ground: true` has no wall on the ground floor, so give it a `shop`. Doors and shop glass hang in `street.hang`, which is never switched off with the rooms.
+
 ## Releasing
 
 Run `npm run stamp` before pushing. It raises the version shown on the start page and puts it on every file address, so a browser never mixes an old file with a new one.
@@ -112,6 +114,8 @@ Budget, both eyes together: under 580 thousand triangles and 280 draws anywhere;
 `shops.js` runs the counters. A thing remembers which shop it still belongs to (`of`), in the hand, on the counter or in the bag, and the bill is the sum of those. Leaving with some of it clears the mark, adds it to what you owe and calls `game.law?.report('theft', ...)`. `keeper.js` is the person behind the counter. `src/core/bag.js` is what you carry, saved in the browser; `src/ui/bag-tab.js` is its page in the menu. `src/ui/touch.js` is any screen or card a finger can press.
 
 Robbing: `src/city/backs.js` builds the back rooms and leaves the places of the alarm, screen, safe and cameras in `street.secure[shop]`. `src/shop/guard.js` is the alarm, cameras, tape and closing of one shop, `holdup.js` the cashier at gunpoint and the register drawer, `safe.js` the keypad (every back room must have a safe and at least two `hide` places for its code; `Guard.hide` picks the computer or one of them), `money.js` bank notes as things you hold. Crimes go to `game.law?.report(...)`, which nothing listens to yet. `Door` in `src/city/door.js` can be locked, pried, rammed and broken, which rings the alarm; opened with a pick (`src/city/pick.js`, the pin game) it is `quiet` and the alarm sleeps. Picks are ordinary goods in the bag (`pick` in `goods.js`), sold on the pawn broker's counter.
+
+Bank job: `src/shop/heist.js`. The crew, the open vault, taken bags and bags on the tarp are shared with the `j` message; the split is paid on each headset.
 
 To add a product: one line in `goods.js`, and its id in a rack in `src/city/rooms.js`. A new form also needs a grip (`tools/grips.config.mjs`, `npm run grips`).
 

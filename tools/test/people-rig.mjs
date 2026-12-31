@@ -14,7 +14,7 @@ window.P={THREE,cam,list:G.people.list,
  look(p,t,fov=50){cam.position.set(...p);cam.lookAt(...t);cam.fov=fov;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);G.body.head.copy(cam.position);G.sun.position.set(t[0]+1.1,5.6,t[2]+.9);G.sun.target.position.set(...t);G.sun.target.updateMatrixWorld();},
  /* the world, n frames of dt */
  step(n=1,dt=1/72){for(let i=0;i<n;i++){G.time+=dt;G.physics.step(dt);for(const k of[...G.items])k.kind!=='weapon'&&k.update(dt);G.range.update(dt);G.people.update(dt);G.fx.update(dt);this.each?.();}},
- draw(){G.panel.root.visible=false;G.renderer.render(G.scene,cam);},png(){this.draw();return document.getElementById('view').toDataURL('image/jpeg',.9);},
+ draw(){G.panel.root.visible=false;G.scene.updateMatrixWorld();G.renderer.render(G.scene,cam);},png(){this.draw();return document.getElementById('view').toDataURL('image/jpeg',.9);},
  /* shoot person i in a part of the body, from a place */
  shoot(i,bone,from=[0,1.5,0],power=.5,off=[0,0,0]){const p=this.list[i],f=p.fig,s=f.look.seg[bone],a=f.toWorld(bone,s.a.clone().lerp(s.b,.5),V()),o=V().set(...from);a.add(V().set(...off));const d=a.sub(o).normalize();G.shoot(o,d,power);return G.lastHit?.bone??null;},
  only(i,place){G.people.on=[this.list[i]];this.list.forEach((p,k)=>{p.fig.mesh.visible=k===i;p.shown=k===i;if(k!==i)p.dispose()});if(place)Object.assign(this.list[i].place,{path:undefined,area:undefined},place);this.list[i].reset();return this.list[i]}};`;

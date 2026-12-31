@@ -9,6 +9,7 @@ import { clamp } from '../core/spring.js';
 const v = () => new THREE.Vector3(), [A, C] = [v(), v()], rnd = (a, b) => a + Math.random() * (b - a), any = l => l[Math.random() * l.length | 0], KEY = 'district.law';
 /** how bad each thing is by itself, and what the news says */
 const CRIME = {
+  heist: [3.2, 'bank robbery'],
   theft: [1, 'theft'], punch: [1, 'assault'], grab: [1, 'assault'], out: [1, 'assault'], gun: [1, 'carrying a gun'], known: [1, 'you are on a tape'], ram: [2, 'ramming a police car'], aim: [2, 'threatening with a gun'], armed: [2, 'assault with a weapon'], car: [2, 'running somebody over'], alarm: [2, 'a break-in'], holdup: [2, 'a hold-up'], shot: [2, 'shots fired'], steal: [2, 'taking a police car'], officer: [2, 'attacking an officer'], blood: [3, 'a shooting'], blast: [3, 'an explosion'], kill: [4, 'a killing'], cop: [4, 'killing an officer'],
 };
 const CALL = { theft: 'Police? I was just robbed.', shot: 'Police! Somebody is shooting!', blast: 'Police! Something blew up!', kill: 'Police! They killed somebody!', blood: 'Police! Somebody got shot!', aim: 'Police? Somebody has a gun.', car: 'Police? A driver hit somebody!' }, WHERE = 'Police? There’s a fight. Hurry!';

@@ -7,6 +7,7 @@ import { house, awning, fireEscape, R, reseed, pick } from './facade.js';
 import { tree, litter, FALL } from './homes.js';
 import { motors } from './motors.js';
 import { salon } from './salon.js';
+import { bank } from './bank.js';
 import { wash } from './wash.js';
 import { deck } from './deck.js';
 import { carwash, WASH } from './carwash.js';
@@ -17,14 +18,14 @@ const UP = .12, W = -74, E = 80, N = 238, S_ = 250;
 export const SOUTH = { road: [W, E, N, S_], z1: 280 };
 /** driven on: the avenues, the street, the way onto the car lot, the garage */
 const LOW = [[-74, -62, 180, 250], [66, 80, 180, 250], [W, E, N, S_], [31, 37, 232, 240], [26.4, 43.8, 217.4, 233.7], [16, 30, 248, 256], [10.3, 35.7, 254.2, 275.7], WASH.drive];
-const FREE = [[-78, -58, 190, 254], [62, 84, 195, 254], [-78, 84, 234, 254], [26.3, 61.9, 211, 234.6], [10.2, 35.8, 253, 275.8], [-7.8, .8, 253, 265.9], [-32.3, -20.2, 253, 265.9], WASH.free];
+const FREE = [[-78, -58, 190, 254], [62, 84, 195, 254], [-78, 84, 234, 254], [26.3, 61.9, 211, 234.6], [10.2, 35.8, 253, 275.8], [-7.8, .8, 253, 265.9], [14.2, 25.4, 222.2, 235], [24.8, 27.6, 223.15, 224.35], [-32.3, -20.2, 253, 265.9], WASH.free];
 export const inSouth = (x, z) => z > 212 || z > 206 && x > 62 || z > 196 && x > -79 && x < -57;
 export const southAt = (x, z) => { let d = 9; for (const [a, b, c, e] of LOW) d = Math.min(d, Math.max(a - x, x - b, c - z, z - e)); return UP * smooth(-.07, .07, d); };
 export const southHold = (p, r) => { let best = null, d0 = 1e9; for (const [a, b, c, e] of FREE) { const x = Math.min(b - r, Math.max(a + r, p.x)), z = Math.min(e - r, Math.max(c + r, p.z)), d = Math.hypot(p.x - x, p.z - z); if (d < d0) { d0 = d; best = [x, z]; } } p.x = best[0]; p.z = best[1]; return p; };
 export class South {
   constructor(st) {
-    this.st = st; const S = this.signs = new Signs(4608), K = this.kits = { west: new Kit(0, 1e4), mid: new Kit(0, 1e4), east: new Kit(0, 1e4), motors: new Kit(0, 1e4), deck: new Kit(0, 1e4), salon: new Kit(0, 1e4), wash: new Kit(0, 1e4), suds: new Kit(0, 1e4), stops: new Kit(0, 1e4), bus: new Kit(0, 1e4), buswheel: new Kit(0, 1e4), busleaf: new Kit(0, 1e4) }; reseed(131);
-    this.ground(); this.northSide(); this.southSide(); this.avenues(); this.things(); motors(st, K.motors, S); deck(st, K.deck, S); salon(st, K.salon, S, house); wash(st, K.wash, S, house); carwash(st, K.suds, S); shelters(st, K.stops, S); bus(K, S);
+    this.st = st; const S = this.signs = new Signs(5632), K = this.kits = { west: new Kit(0, 1e4), mid: new Kit(0, 1e4), east: new Kit(0, 1e4), motors: new Kit(0, 1e4), deck: new Kit(0, 1e4), salon: new Kit(0, 1e4), bank: new Kit(0, 1e4), wash: new Kit(0, 1e4), suds: new Kit(0, 1e4), stops: new Kit(0, 1e4), bus: new Kit(0, 1e4), buswheel: new Kit(0, 1e4), busleaf: new Kit(0, 1e4) }; reseed(131);
+    this.ground(); this.northSide(); this.southSide(); this.avenues(); this.things(); motors(st, K.motors, S); deck(st, K.deck, S); salon(st, K.salon, S, house); bank(st, K.bank, S, house); wash(st, K.wash, S, house); carwash(st, K.suds, S); shelters(st, K.stops, S); bus(K, S);
   }
   kit(x) { return x < -28 ? this.kits.west : x < 22 ? this.kits.mid : this.kits.east; }
   shop(h, o) { this.st.shop.call(h.q ?? this.st, h, this.signs, { shut: true, ...o }); }
@@ -58,13 +59,13 @@ export class South {
     { const h = B(-18, -8.6, { floors: 1, gh: 4.2, mat: 'flat', color: '#9aa79d', cols: 3, ground: true, sides: 'WE', cornice: '#58665e' }); this.shop(h, { text: 'PRINCE CLEANERS · TAILOR', bg: '#a8322a', ink: '#fff0d0', frame: '#2b3034', door: .7, look: 1, piers: '#9aa79d' }); }
     { const h = B(-8.6, 3, { floors: 3, color: '#a4694f', cols: 4, bay: [.8, 3.9], low1: 1.35, sides: 'WE', cornice: '#4b5a52', band: true }); st.stoop(k(-3), h.F, 5.2, 7, 1.05, '#bdb6a6', '#23465a'); fireEscape(h.F, 7.9, 10.9, [4.6, 7.75, 10.9]); }
     { const h = B(4.2, 14, { floors: 2, color: '#93513c', cols: 3, ground: true, sides: 'WE', cornice: '#cfc6ae' }); this.shop(h, { text: 'SOUTHSIDE RADIO & TV', bg: '#23364f', ink: '#f0d070', frame: '#23364f', door: .5, look: 5, piers: '#93513c' }); }
-    { const h = B(14, 25.6, { floors: 2, mat: 'stone', color: '#b7ab90', cols: 4, ground: true, sides: 'WE', cornice: '#6a5a48', big: 1.3 }); this.shop(h, { text: 'MERCER STREET CREDIT UNION', bg: '#3a3f42', ink: '#e9dcc0', frame: '#3a3f42', door: .5, look: 0, piers: '#b7ab90' }); }
+    /* 14..25.6 is the bank (bank.js) */
     /* the gap between two houses is somebody's gate */ for (const [a, b] of [[-30.8, -29.6], [3, 4.2]]) { const q = k(a); for (let x = a + .06; x < b; x += .12) q.box('flat', x - .012, x + .012, UP, UP + 2, 233.3, 233.324, '#24282a', 'xXzZ', true); for (const y of [.2, 1.8]) q.box('flat', a, b, UP + y, UP + y + .04, 233.29, 233.335, '#24282a', 'zZYy', true); st.solid(a, b, 233.2, 233.4, 2.1, { kind: 'steel' }); }
   }
   // ---------- the south side
   southSide() {
     const st = this.st, Z0 = 254, Z1 = 266, B = (a, b, o) => this.row(a, b, Z0, Z1, 'S', o), k = x => this.kit(x);
-    { const h = B(-90, -74, { floors: 3, color: '#a87a5c', cols: 5, ground: true, sides: 'E', cornice: '#4a5a52', big: 1.4 }); void h; }
+    { const h = B(-90, -74, { floors: 3, color: '#a87a5c', cols: 5, ground: true, sides: 'E', cornice: '#4a5a52', big: 1.4 }); this.shop(h, { text: 'ORCHARD PLUMBING SUPPLY', bg: '#2a4a5a', ink: '#f2efe2', frame: '#2a3a44', door: .3, look: 6, piers: '#a87a5c' }); }
     { const h = B(-74, -60, { floors: 3, color: '#7f4438', cols: 4, ground: true, sides: 'W', band: true, big: 1.5, cornice: '#d8cfb8' }); this.shop(h, { text: 'THE SOUTHERN  ·  ROOMS BY THE WEEK', bg: '#1f2a3a', ink: '#ecd9a0', frame: '#1f2a3a', door: .5, look: 5, piers: '#7f4438' });
       /* the name down the front, lit */ const F = h.F, m = F.at(0, 0, 0)[0] < -67 ? 12.6 : 1.4; F.box('flat', m - .09, m + .09, 4.6, 12.2, .2, 1.15, '#7a2f28', true); for (const [s, w] of [[1, 'E'], [-1, 'W']]) { const p = F.at(m, 0, .2), z = p[2], q = new Side(k(-67), p[0] + s * .095, w === 'E' ? z : z - .95, w); q.face('neon', 0, .95, 4.7, 12.1, 0, '#ffffff', this.signs.put(110, 860, (x, W2, H2) => { x.fillStyle = '#5a1f1a'; x.fillRect(0, 0, W2, H2); x.fillStyle = '#ffd98a'; x.font = '900 96px Arial Narrow, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; [...'SOUTHERN'].forEach((c, i) => x.fillText(c, W2 / 2, 62 + i * 105)); }), true); } }
     { const h = B(-60, -48.5, { floors: 2, color: '#c39a6a', cols: 4, ground: true, sides: 'WE', cornice: '#5a4636' }); this.shop(h, { text: 'BLUE HERON FISH MARKET', bg: '#235a72', ink: '#f2efe2', frame: '#235a72', door: .3, look: 2, piers: '#c39a6a' }); awning(h.F, .6, 10.9, UP + 3, 1.1, '#235a72', '#e6e2d2'); }
@@ -74,7 +75,7 @@ export class South {
     { const h = B(1, 10, { floors: 2, mat: 'stone', color: '#c6bca6', cols: 3, ground: true, sides: 'WE', cornice: '#5e6a5a' }); this.shop(h, { text: 'TWO STEPS CAFE', bg: '#254a3c', ink: '#f2e6c4', frame: '#254a3c', door: .4, look: 0, piers: '#c6bca6' }); }
     { const h = B(48, 60, { floors: 3, color: '#b0815a', cols: 4, bay: [8.4, 11.4], low1: 1.35, sides: 'WE', cornice: '#4a5a52' }); st.stoop(k(54), h.F, 1.6, 3.3, 1.05, '#bdb6a6', '#5a2f28'); st.stoop(k(54), h.F, 5, 6.7, 1.05, '#bdb6a6', '#2f4a63'); }
     { const h = B(60, 74, { floors: 2, mat: 'stone', color: '#b3a88c', cols: 5, ground: true, sides: 'WE', big: 1.3, cornice: '#5a5546' }); this.shop(h, { text: 'FOUNDRY WORKERS HALL', bg: '#6a231d', ink: '#f2e2b8', frame: '#4a1c18', door: .5, look: 6, piers: '#b3a88c' }); }
-    this.row(74, 96, Z0, Z1, 'S', { floors: 3, color: '#93513c', cols: 6, ground: true, sides: 'W', cornice: '#cfc6ae' });
+    for (const [a, b, o, n] of [[74, 85, { color: '#93513c', cornice: '#cfc6ae' }, { text: 'FOUNDRY AVENUE LOANS', bg: '#23465a', ink: '#f0d070', frame: '#23465a', door: .7, look: 3, piers: '#93513c' }], [85, 96, { color: '#7a4638', cornice: '#8f8a76', band: true }, { text: 'MERCER BILLIARDS', bg: '#1f3a2a', ink: '#ecd9a0', frame: '#1f3a2a', door: .35, look: 5, piers: '#7a4638' }]]) this.shop(B(a, b, { floors: 3, cols: 3, ground: true, sides: a < 80 ? 'W' : '', ...o }), n);
     /* far roofs over the low ones */ for (const [a, b, h, c] of [[-46, -30, 15, '#8d5a44'], [-24, -10, 12.4, '#b7b2a6'], [2, 9, 13, '#a4694f'], [38, 58, 16, '#c3beb0']]) st.block(k((a + b) / 2), a, b, 270, 280, h, c, 'zxX');
   }
   // ---------- down the two avenues
@@ -93,7 +94,7 @@ export class South {
   things() {
     const st = this.st, lamp = (x, z, dx, dz) => { const k = this.kit(x); k.tube('flat', [x, UP, z], [x, UP + .5, z], .13, .1, '#3d4744', 8); k.tube('flat', [x, UP + .5, z], [x, 4.6, z], .065, .05, '#3d4744', 8); k.tube('flat', [x, 4.6, z], [x + dx * .8, 4.95, z + dz * .8], .035, .035, '#3d4744', 5); const a = x + dx * 1.05, b = z + dz * 1.05; k.box('flat', a - .2, a + .2, 4.88, 5, b - .2, b + .2, '#3d4744', 'xXYyzZ', true); k.box('glow', a - .14, a + .14, 4.86, 4.88, b - .14, b + .14, '#fff0cf', 'y'); st.solid(x - .09, x + .09, z - .09, z + .09, 4.4, { kind: 'steel' }); };
     for (const x of [-48, -16, 12, 46]) lamp(x, 237.5, 0, 1); for (const x of [-32, 0, 49.4, 62]) lamp(x, 250.5, 0, -1); lamp(-74.5, 214, 1, 0); lamp(-61.5, 226, -1, 0); lamp(65.5, 214, 1, 0); lamp(80.5, 230, -1, 0);
-    for (const [i, [x, z]] of [[-54, 237.2], [-26, 237.3], [-1, 237.2], [20, 237.3], [-42, 250.8], [-14, 250.7], [6, 250.8], [54, 250.8], [-74.7, 224], [-61.3, 210], [80.7, 220], [80.7, 244]].entries()) { const k = this.kit(x); tree(k, st, x, z, { s: .85 + R() * .3, leaves: i % 4 === 3 ? null : FALL[i % 3] }); k.box('flat', x - .5, x + .5, UP, UP + .012, z - .45, z + .45, '#4b3d2e', 'Y', true); litter(k, x, z, 2.4, 24, (a, b) => southAt(a, b) + .012); }
+    for (const [i, [x, z]] of [[-54, 237.2], [-26, 237.3], [-1, 237.2], [12.9, 237.3], [-42, 250.8], [-14, 250.7], [6, 250.8], [54, 250.8], [-74.7, 224], [-61.3, 210], [80.7, 220], [80.7, 244]].entries()) { const k = this.kit(x); tree(k, st, x, z, { s: .85 + R() * .3, leaves: i % 4 === 3 ? null : FALL[i % 3] }); k.box('flat', x - .5, x + .5, UP, UP + .012, z - .45, z + .45, '#4b3d2e', 'Y', true); litter(k, x, z, 2.4, 24, (a, b) => southAt(a, b) + .012); }
     const hyd = (x, z) => { const k = this.kit(x); k.tube('flat', [x, UP, z], [x, UP + .56, z], .105, .095, '#c23a2a', 10); k.tube('flat', [x, UP + .56, z], [x, UP + .72, z], .11, .03, '#c23a2a', 10, '1'); k.tube('flat', [x - .19, UP + .42, z], [x + .19, UP + .42, z], .05, .05, '#d8d4c6', 8, '01'); st.solid(x - .14, x + .14, z - .14, z + .14, .8, { kind: 'steel' }); }; hyd(-34, 237.4); hyd(58, 250.7); hyd(-61.5, 218);
     const bin = (x, z) => { const k = this.kit(x); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; k.box('flat', x + Math.cos(a) * .25 - .025, x + Math.cos(a) * .25 + .025, UP + .06, UP + .86, z + Math.sin(a) * .25 - .025, z + Math.sin(a) * .25 + .025, '#2f4a3c'); } k.tube('flat', [x, UP + .05, z], [x, UP + .8, z], .21, .21, '#17191a', 10); k.tube('flat', [x, UP + .84, z], [x, UP + .9, z], .29, .29, '#2f4a3c', 12, '1'); st.solid(x - .27, x + .27, z - .27, z + .27, .92, { kind: 'steel' }); }; bin(-20, 237.3); bin(9, 237.3); bin(-10, 250.8); bin(42, 250.8);
     const bench = (x, z, s) => { const k = this.kit(x), y = UP; for (const a of [-.7, .7]) k.box('flat', x + a - .03, x + a + .03, y, y + .44, z - .2, z + .2, '#2b2f31', 'xXzZ', true); for (let i = 0; i < 4; i++) k.box('wood', x - .85, x + .85, y + .44, y + .47, z - .2 + i * .105, z - .11 + i * .105, '#7a5638', 'xXYyzZ', true); for (let i = 0; i < 3; i++) k.box('wood', x - .85, x + .85, y + .56 + i * .12, y + .65 + i * .12, z + s * .23, z + s * .26, '#7a5638', 'xXYyzZ', true); st.solid(x - .85, x + .85, z - .27, z + .27, y + .5, { kind: 'wood' }); }; bench(-24, 235.1, -1); bench(-26, 253, 1); bench(4.5, 253, 1);
@@ -109,8 +110,8 @@ export class South {
   }
   update(game) {
     const H = game.body.head, P = this.parts, x = H.x, z = H.z, on = z > 209, wa = !on && x < -44 && (x < -56 ? z > 118 : z > 176), ea = !on && x > 44 && (x > 61 ? z > 118 : z > 176), back = !on && z > 158 && x > 8 && x < 95; this.on = on;
-    P.west.visible = on || wa; P.mid.visible = on || (wa || ea) && z > 200; P.east.visible = on || ea; P.motors.visible = on || ea || back; P.deck.visible = on && x > -46; P.salon.visible = P.wash.visible = P.mid.visible; P.suds.visible = P.east.visible;
-    const inn = this.look = on && x > 24 && z > 209.5 && z < 254; const tt = on && x > -45 && x < -8 && z > 234, jo = this.jo = on && x > -26 && x < 19 && z > 234, back2 = z > 261.5; for (const m of this.rooms) { const n = m.userData.inside; m.visible = n === 'suds' ? P.suds.visible : n === 'wash' ? tt : n === 'wash2' ? tt && back2 || tt && Math.hypot(x + 28.6, z - 262) < 5 : n === 'salon' ? jo : n === 'salon2' ? jo && back2 || jo && Math.hypot(x + 4.1, z - 262) < 5 : n === 'motorsfar' ? !inn : inn; }
+    P.west.visible = on || wa; P.mid.visible = on || (wa || ea) && z > 200; P.east.visible = on || ea; P.motors.visible = on || ea || back; P.bank.visible = P.mid.visible || P.motors.visible; P.deck.visible = on && x > -46; P.salon.visible = P.wash.visible = P.mid.visible; P.suds.visible = P.east.visible;
+    const inn = this.look = on && x > 24 && z > 209.5 && z < 254; const tt = on && x > -45 && x < -8 && z > 234, jo = this.jo = on && x > -26 && x < 19 && z > 234, back2 = z > 261.5, bk = this.bk = on && x > -4 && x < 46 && z > 210 && z < 262; for (const m of this.rooms) { const n = m.userData.inside; m.visible = n === 'suds' ? P.suds.visible : n === 'wash' ? tt : n === 'wash2' ? tt && back2 || tt && Math.hypot(x + 28.6, z - 262) < 5 : n === 'bank' ? bk : n === 'bank2' ? bk && (z < 236 || x > 25) : n === 'bank3' ? bk && x > 13 && x < 26 && z < 228 && (x < 19 || this.vault > .01) : n === 'salon' ? jo : n === 'salon2' ? jo && back2 || jo && Math.hypot(x + 4.1, z - 262) < 5 : n === 'motorsfar' ? !inn : inn; }
   }
   map(c) { c.fillRect(-74, 194, 12, 56); c.fillRect(66, 200, 14, 50); c.fillRect(W, N, E - W, S_ - N); c.fillRect(31, 233, 6, 5); c.fillRect(26.4, 217.4, 17.4, 16.3); c.fillRect(16, 249, 14, 6); c.fillRect(36.4, 249, 11.2, 6); }
 }

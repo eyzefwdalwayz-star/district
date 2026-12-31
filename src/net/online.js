@@ -53,7 +53,7 @@ export class Online {
   // ---------- who is here
   hi(to, ask) { if (this.on) this.send(['hi', { n: this.name, l: this.look, ...this.cut && { c: this.cut }, ...ask && { q: 1 } }], to); }
   /** somebody came in: say who you are, and which cars you left where */
-  hello(id) { this.hi(id); const L = [...this.drove].map(i => [i, this.at(i)?.move]).filter(([i, m]) => m && !this.at(i).net).map(([i, m]) => [i, r3(m.x), r3(m.z), r3(m.yaw)]); if (L.length) this.send(['c', L], id); this.give.hello(id); this.game.nest?.hello(id); this.game.fleet?.tell(id); }
+  hello(id) { this.hi(id); const L = [...this.drove].map(i => [i, this.at(i)?.move]).filter(([i, m]) => m && !this.at(i).net).map(([i, m]) => [i, r3(m.x), r3(m.z), r3(m.yaw)]); if (L.length) this.send(['c', L], id); this.give.hello(id); this.game.nest?.hello(id); this.game.fleet?.tell(id); this.game.heist?.hello(id); }
   /** their body: one that is already there, if somebody with that face left before */
   body(look) { const i = this.pool.findIndex(o => o.tone === look); if (i >= 0) return this.pool.splice(i, 1)[0]; const P = this.game.people; return new Other(P, P.looks[look], P.list.length + this.slot++, look); }
   known(id, m) {
@@ -62,7 +62,7 @@ export class Online {
     if (p.name !== name || fresh) { p.name = name; p.who.name = name; p.who.write(name); } if (p.hid) p.who.hid = true; P.count(); if (fresh) { this.game.hud.note(`${name} is here`); this.voice.meet(id); this.game.chat.hello(id); } this.redraw();
   }
   off(p) { const P = this.game.people, i = P.others.indexOf(p.who); if (i >= 0) P.others.splice(i, 1); p.who.go(); this.pool.push(p.who); p.who = null; }
-  gone(id, quiet) { const p = this.players.get(id); this.voice.drop(id); if (!p) return; this.players.delete(id); this.give.gone(id); this.game.chat.gone(id); this.game.nest?.gone(id); this.game.fleet?.gone(id); this.turf.gone(id); if (p.who) this.off(p); this.game.people.count(); if (!quiet) this.game.hud.note(`${p.name} left`); this.redraw(); }
+  gone(id, quiet) { const p = this.players.get(id); this.voice.drop(id); if (!p) return; this.players.delete(id); this.give.gone(id); this.game.chat.gone(id); this.game.nest?.gone(id); this.game.fleet?.gone(id); this.turf.gone(id); this.game.heist?.gone(id); if (p.who) this.off(p); this.game.people.count(); if (!quiet) this.game.hud.note(`${p.name} left`); this.redraw(); }
   /** out of your sight and hearing, and they can't touch you */
   hide(id) { const p = this.players.get(id); if (!p) return; p.hid = !p.hid; p.who.hid = p.hid; p.who.mute = p.hid || p.mute; this.game.people.count(); this.redraw(); }
   mute(id) { const p = this.players.get(id); if (!p) return; p.mute = !p.mute; p.who.mute = p.mute || p.hid; this.redraw(); }
@@ -70,7 +70,7 @@ export class Online {
   got(id, m, direct) {
     const k = m[0]; if (k === 'hi') { this.known(id, m[1]); if (m[1]?.q) this.hi(id); return; } const p = this.players.get(id); if (!p && k === 's') { /* somebody who was away, with the headset off: ask who it is */ const t = performance.now(), A = this.asked ??= new Map(); if (t - (A.get(id) ?? -9e9) > 2000) { A.set(id, t); this.hi(id, true); } return; } if (k === 'r') return void this.voice.signal(id, m[1]); if (!p?.who) return; const now = performance.now(); p.last = now;
     if (k === 's') { const [, t, s] = m; if (!num(t) || !good(s)) return; p.who.heard(t, s, now); return; } if (k === 'm') return void this.turf.news(id, m); if (k === 'v') return void this.watch.news(id, m); if (direct || p.hid && !(k === 'g' && /^(got|back|no|off|up)$/.test(m[1]))) return; if (now - (p.sec ?? 0) > 1000) { p.sec = now; p.n = 0; } if (++p.n > 60) return; /* nobody can flood you */
-    if (k === 'x') this.fired(p, m[1]); else if (k === 'h') this.struck(p, m[1]); else if (k === 'b') this.burst(p, m); else if (k === 'c') this.parked(m[1]); else if (k === 't') this.thrown(m); else if (k === 'g') this.give.got(p, m); else if (k === 'n') this.game.nest?.got(p, m); else if (k === 'o') this.game.fleet?.got(p, m[1]); else if (k === 'd') this.turf.got(p, m); else if (k === 'vh') this.watch.struck(p, m[1]); else if (k === 'vf') this.watch.fired(id, m); else if (k === 'p') this.game.chat.got(p, m); else if (k === 'k') { this.game.hud.note(`You knocked out ${p.name}`); }
+    if (k === 'x') this.fired(p, m[1]); else if (k === 'h') this.struck(p, m[1]); else if (k === 'b') this.burst(p, m); else if (k === 'c') this.parked(m[1]); else if (k === 't') this.thrown(m); else if (k === 'g') this.give.got(p, m); else if (k === 'n') this.game.nest?.got(p, m); else if (k === 'o') this.game.fleet?.got(p, m[1]); else if (k === 'd') this.turf.got(p, m); else if (k === 'j') this.game.heist?.got(p, m); else if (k === 'vh') this.watch.struck(p, m[1]); else if (k === 'vf') this.watch.fired(id, m); else if (k === 'p') this.game.chat.got(p, m); else if (k === 'k') { this.game.hud.note(`You knocked out ${p.name}`); }
   }
   /** they fired: the flash, the bang, and what the bullets hit. Bodies are left out: whoever is hit hears about it from them */
   fired(p, L) {

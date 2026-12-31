@@ -2,16 +2,17 @@
 import * as THREE from 'three';
 import { smooth } from '../core/spring.js';
 import { LAMPS } from './nightfall.js';
+import { settle } from './settle.js';
 
 const cols = new Map(), col = c => { let k = cols.get(c); if (!k) cols.set(c, k = new THREE.Color(c)); return k; };
 /** light that does not reach the foot of a wall */
 const shade = y => .66 + .34 * smooth(-.2, 3.4, y);
 export class Kit {
-  constructor(x0, step) { this.x0 = x0; this.step = step; this.m = new Map(); this.inside = false; }
-  bin(mat, x) { const key = (this.inside ? this.inside + '|' : '') + mat + '|' + (this.inside || /glow|neon|far|metal|check|shadow|paint|glass|ceil/.test(mat) ? 0 : Math.floor((x - this.x0) / this.step)); let b = this.m.get(key); if (!b) this.m.set(key, b = { mat, inside: this.inside, P: [], N: [], U: [], C: [] }); return b; }
+  constructor(x0, step) { this.x0 = x0; this.step = step; this.m = new Map(); this.inside = false; this.n = 0; }
+  bin(mat, x) { const key = (this.inside ? this.inside + '|' : '') + mat + '|' + (this.inside || /glow|neon|far|metal|check|shadow|paint|glass|ceil/.test(mat) ? 0 : Math.floor((x - this.x0) / this.step)); let b = this.m.get(key); if (!b) this.m.set(key, b = { mat, inside: this.inside, P: [], N: [], U: [], C: [], I: [] }); return b; }
   /** four corners, counter-clockwise from outside. uv in the same order; k = brightness of each corner */
   quad(mat, a, b, c, d, color, uv, k, alpha) {
-    const o = this.bin(mat, (a[0] + c[0]) / 2), ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const q = [a, b, c, d], K = col(color);
+    const o = this.bin(mat, (a[0] + c[0]) / 2), ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const q = [a, b, c, d], K = col(color); o.I.push(this.n++);
     for (const i of [0, 1, 2, 0, 2, 3]) { const p = q[i], s = k ? k[i] : 1; o.P.push(p[0], p[1], p[2]); o.N.push(nx, ny, nz); o.U.push(uv ? uv[i][0] : 0, uv ? uv[i][1] : 0); o.C.push(K.r * s, K.g * s, K.b * s); if (alpha) o.C.push(alpha[i]); } if (alpha) o.rgba = true;
   }
   /** a box along the axes. faces: which of x X y Y z Z (small = the lower side) are drawn */
@@ -29,7 +30,7 @@ export class Kit {
   }
   /** round things get smooth normals */
   soft(mat, a, b, c, d, A, D) { const o = this.bin(mat, (a[0] + c[0]) / 2), q = [a, b, c, d], n = o.N.length - 18; [0, 1, 2, 0, 2, 3].forEach((i, k) => { const p = q[i], x = p[0] - A.x, y = p[1] - A.y, z = p[2] - A.z, t = x * D.x + y * D.y + z * D.z, l = Math.hypot(x - D.x * t, y - D.y * t, z - D.z * t) || 1; o.N[n + k * 3] = (x - D.x * t) / l; o.N[n + k * 3 + 1] = (y - D.y * t) / l; o.N[n + k * 3 + 2] = (z - D.z * t) / l; }); }
-  meshes(mats, inner = mats) { return [...this.m.values()].map(b => { if (b.mat === 'pane' && !b.inside) { /* a window: is somebody home, and what kind of light have they got */ for (let i = 0; i < b.C.length; i += 18) { const q = i, r = Math.abs(Math.sin((b.P[q] + b.P[q + 6]) * 12.9 + (b.P[q + 1]) * 78.2 + (b.P[q + 2] + b.P[q + 8]) * 37.7) * 43758.5) % 1; for (let j = 0; j < 18; j += 3) { b.C[i + j] = 1; b.C[i + j + 1] = r; b.C[i + j + 2] = r * 7.3 % 1; } } } const g = new THREE.BufferGeometry(), n = b.P.length / 3, w = b.rgba ? 4 : 3; g.setAttribute('position', new THREE.Float32BufferAttribute(b.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(b.N, v => Math.round(v * 127)), 3, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.U, 2)); g.setAttribute('color', b.rgba ? new THREE.Float32BufferAttribute(b.C, 4) : new THREE.BufferAttribute(Uint8Array.from(b.C, v => Math.min(255, Math.round(v * 255))), w, true)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, (b.inside ? inner : mats)[b.mat]); m.name = 'city-' + b.mat; m.userData.inside = b.inside; m.userData.tris = n / 3; m.matrixAutoUpdate = false; return m; }); }
+  meshes(mats, inner = mats) { if (!this.level) { this.level = true; settle(this.m.values()); } return [...this.m.values()].map(b => { if (b.mat === 'pane' && !b.inside) { /* a window: is somebody home, and what kind of light have they got */ for (let i = 0; i < b.C.length; i += 18) { const q = i, r = Math.abs(Math.sin((b.P[q] + b.P[q + 6]) * 12.9 + (b.P[q + 1]) * 78.2 + (b.P[q + 2] + b.P[q + 8]) * 37.7) * 43758.5) % 1; for (let j = 0; j < 18; j += 3) { b.C[i + j] = 1; b.C[i + j + 1] = r; b.C[i + j + 2] = r * 7.3 % 1; } } } const g = new THREE.BufferGeometry(), n = b.P.length / 3, w = b.rgba ? 4 : 3; g.setAttribute('position', new THREE.Float32BufferAttribute(b.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(b.N, v => Math.round(v * 127)), 3, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.U, 2)); g.setAttribute('color', b.rgba ? new THREE.Float32BufferAttribute(b.C, 4) : new THREE.BufferAttribute(Uint8Array.from(b.C, v => Math.min(255, Math.round(v * 255))), w, true)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, (b.inside ? inner : mats)[b.mat]); m.name = 'city-' + b.mat; m.userData.inside = b.inside; m.userData.tris = n / 3; m.matrixAutoUpdate = false; return m; }); }
 }
 /** One side of a building. a runs along it from its left end as you look at it, y up, d outward */
 export class Side {

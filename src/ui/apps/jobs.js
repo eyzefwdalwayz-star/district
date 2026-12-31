@@ -1,6 +1,7 @@
 // The jobs app: a notice board in work-vest orange. Your level as a badge, every job there is as a ticket you can tear off, and the route you are on as a list to tick.
 import { W, circle, cut, lines } from './kit.js';
 import { PLACES } from '../../city/places.js';
+import { ROLES } from '../../shop/heist.js';
 import { FREIGHT, YARD, TINT } from '../../shop/haul.js';
 
 const BG = '#f4ecdd', INK = '#191613', HOT = '#ff5f0f', DIM = '#7d7263', BLOCK = '"Arial Black", "Archivo Black", Arial, sans-serif', TYPE = '"Courier New", monospace';
@@ -12,6 +13,7 @@ const DRAW = {
   drops(q, c) { const x = q.x, d = (a, b, s) => { x.beginPath(); x.moveTo(a, b - 12 * s); x.quadraticCurveTo(a + 12 * s, b + 5 * s, a, b + 9 * s); x.quadraticCurveTo(a - 12 * s, b + 5 * s, a, b - 12 * s); x.fill(); }; x.fillStyle = c; d(0, -7, 1.15); d(-12, 11, .85); d(12, 11, .85); },
   tub(q, c) { const x = q.x; x.fillStyle = c; x.beginPath(); x.roundRect(-17, -21, 34, 42, 4); x.fill(); circle(q, 0, 4, 11.5, BG); circle(q, 0, 4, 8, c); circle(q, 11, -14, 2.4, BG); x.fillStyle = BG; x.fillRect(-13, -16, 11, 4); },
   pan(q, c) { const x = q.x; x.save(); x.rotate(-.5); circle(q, -6, 2, 15, c); circle(q, -6, 2, 10.5, BG); circle(q, -6, 2, 6, c); lines(q, [[9, 2], [25, 2]], c, 6); x.restore(); },
+  vault(q, c) { const x = q.x; x.fillStyle = c; x.beginPath(); x.roundRect(-20, -20, 40, 40, 6); x.fill(); circle(q, 0, 0, 14, BG); circle(q, 0, 0, 10.5, c); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3 + .3; lines(q, [[Math.cos(a) * -8, Math.sin(a) * -8], [Math.cos(a) * 8, Math.sin(a) * 8]], BG, 2.6); } circle(q, 0, 0, 3, BG); },
   bag(q, c) { const x = q.x; x.fillStyle = c; x.beginPath(); x.roundRect(-15, -7, 30, 27, 3); x.fill(); x.strokeStyle = c; x.lineWidth = 4; x.beginPath(); x.arc(0, -8, 8, Math.PI, 0); x.stroke(); },
 };
 /** a ticket: a hole punched in each side, a stub on the right with the money */
@@ -30,6 +32,7 @@ function head(ph, q, H) {
 export function list(ph) {
   const g = ph.game, E = g.events, h = g.haul, J = g.shops.sweep, L = [], busy = E.job || h.job, show = (x, z, n) => () => { ph.mark(x, z, null); ph.marker.n = n; ph.go('map'); };
   const r = h.route, why = h.why; L.push(['j-truck', 'truck', 'Truck route', [`${r.stops.length} stops, ${r.boxes} boxes`, why || `from ${YARD.n}`], h.pay(r), why ? 'Not now' : 'Start', why ? null : () => { if (h.accept()) ph.screen.dirty = true; }]);
+  if (g.heist) { const k = g.heist, no = k.why || (busy ? 'one job at a time' : ''); L.push(['j-heist', 'vault', 'Bank job', ['Lake City Bank', no || '2 to 4 players'], '2100', no ? 'Not now' : 'Plan it', no ? null : () => { k.start(); ph.screen.dirty = true; }]); }
   if (J) { const p = PLACES.find(q => q[3] === 'Second Shift'), shut = g.shops.guards.wear?.shut || !g.shops.list.wear.keeper?.open, dirty = J.state === 'dirty' && !shut; L.push(['j-sweep', 'broom', 'Sweep a floor', ['Second Shift', shut ? 'closed today' : dirty ? `${J.left} spots to sweep` : 'clean for now'], J.pay, dirty ? 'Show me' : 'Later', dirty ? show(p[4], p[5], p[3]) : null]); }
   if (g.suds) { const w = g.suds, on = w.state === 'work'; L.push(['j-suds', 'drops', 'Wash a car', ['Sparkle Bay', on ? 'one is waiting' : 'nothing left now'], w.pay, on ? 'Show me' : 'Later', on ? show(42, 251.4, 'Sparkle Bay') : null]); }
   if (g.shops.wash) { const w = g.shops.wash, shut = g.shops.guards.wash?.shut || !g.shops.list.wash.keeper?.open, on = w.state === 'work' && !shut; L.push(['j-wash', 'tub', 'Wash and fold', ['Tumble Town', shut ? 'closed today' : on ? `${4 - w.done} bags to do` : 'nothing left now'], w.pay, on ? 'Show me' : 'Later', on ? show(-24.5, 252.2, 'Tumble Town') : null]); }
@@ -38,9 +41,18 @@ export function list(ph) {
   return L;
 }
 export function draw(ph, q) {
-  const g = ph.game, x = q.x, H = ph.H, j = g.haul.job, E = g.events; head(ph, q, H); let y = 184; if (j) { route(ph, q, j, y); return; }
+  const g = ph.game, x = q.x, H = ph.H, j = g.haul.job, E = g.events; head(ph, q, H); let y = 184; if (g.heist?.in) { crew(ph, q, g.heist, y); return; } if (j) { route(ph, q, j, y); return; }
   if (E.job) { q.rect(12, y, W - 24, 92, 7, HOT); const hot = q.btn('on', 12, y, W - 24, 92, () => ph.go('map')); if (hot) { x.globalAlpha = .15; q.rect(12, y, W - 24, 92, 7, '#fff'); x.globalAlpha = 1; } q.text('ON THE JOB', 28, y + 22, 15, '#ffe2c4', 'left', 900, BLOCK); q.text(E.job.got ? `To ${E.job.to.n}` : `Pick up: ${E.job.name}`, 28, y + 48, 21, '#fff', 'left', 800, undefined, W - 60); q.text(`${E.left()} left   $${E.job.pay}`, 28, y + 74, 18, '#fff', 'left', 700, TYPE); y += 104; }
   const L = list(ph).filter(l => !(E.job && l[1] === 'bag')); for (const l of L) { ticket(q, l[0], y, 110, l[1], l[2], l[3], l[4], l[5], l[6]); y += 122; }
+}
+/** the bank job: a plan on dark paper, who does what, and what comes next */
+function crew(ph, q, k, y0) {
+  const x = q.x, H = ph.H, g = ph.game, me = k.me, plan = k.phase === 'plan', lead = k.lead === me, h = 380; x.save(); x.shadowColor = 'rgba(30,20,10,.45)'; x.shadowBlur = 11; x.shadowOffsetY = 4; q.rect(12, y0, W - 24, h, 5, '#1d2a33'); x.restore(); x.strokeStyle = 'rgba(160,200,220,.1)'; x.lineWidth = 1; for (let i = 1; i < 16; i++) { x.beginPath(); x.moveTo(12, y0 + i * 24); x.lineTo(W - 12, y0 + i * 24); x.stroke(); } for (let i = 1; i < 14; i++) { x.beginPath(); x.moveTo(12 + i * 24, y0); x.lineTo(12 + i * 24, y0 + h); x.stroke(); }
+  q.text('BANK JOB', 26, y0 + 27, 24, '#f3e7c8', 'left', 900, BLOCK); q.text(k.open ? `$${k.pot}` : plan ? 'the plan' : 'on it', W - 26, y0 + 27, 21, '#ffc21a', 'right', 800, TYPE);
+  ROLES.forEach((r, i) => { const y = y0 + 52 + i * 66, m = k.crew.find(c => c[1] === i), mine = m?.[0] === me, free = !m && plan, hot = free && q.btn('r' + i, 20, y, W - 40, 60, () => { k.pick(i); ph.screen.dirty = true; }); q.rect(20, y, W - 40, 60, 4, mine ? '#f3e7c8' : hot ? '#3a4f5c' : m ? '#2b3c48' : 'rgba(255,255,255,.05)'); q.rect(20, y, 6, 60, 0, m ? r.c : 'rgba(255,255,255,.2)'); q.text(r.n, 38, y + 20, 19, mine ? INK : m ? '#f3e7c8' : '#8fa3ae', 'left', 800, undefined, 150); q.text(m ? cut(q, k.name(m[0]), 17, 116, 700) : free ? 'Take it' : 'nobody', W - 32, y + 20, 17, mine ? '#8a4a12' : m ? '#ffc21a' : free ? '#8fd0ea' : '#66757e', 'right', 700); q.text(r.what, 38, y + 43, 14.5, mine ? '#5c5344' : '#8fa3ae', 'left', 600, undefined, W - 76); });
+  const line = plan ? k.crew.length < 2 ? 'Others get a message. Wait for one' : lead ? 'Ready when you are' : `Waiting for ${cut(q, k.name(k.lead), 17, 130, 700)}` : k.goal?.text ?? ''; q.text(line, W / 2, y0 + 334, 18, '#f3e7c8', 'center', 700, TYPE, W - 50); q.text(plan ? 'Two hold the handles, all share the money' : k.goal?.hint ?? '', W / 2, y0 + 360, 14.5, '#8fa3ae', 'center', 600, undefined, W - 44);
+  const by = Math.max(y0 + h + 14, H - 124), two = lead && (plan || k.put > 0), sure = ph.quit && g.time - ph.quit < 4, w = two ? (W - 36) / 2 : W - 24; if (two) { const on = plan ? k.crew.length > 1 : true, hot = on && q.btn('go', 12, by, w, 54, () => { plan ? k.go() : k.split(); ph.screen.dirty = true; }); q.rect(12, by, w, 54, 5, on ? hot ? '#ff8a45' : HOT : '#cdbfa6'); q.text(plan ? 'Start' : 'Split it now', 12 + w / 2, by + 28, 20, '#fff', 'center', 900, undefined, w - 16); }
+  const X = two ? 24 + w : 12, hot = q.btn('quit', X, by, w, 54, () => { if (ph.quit && g.time - ph.quit < 4) { ph.quit = 0; k.out(); } else ph.quit = g.time; }); q.rect(X, by, w, 54, 5, sure ? '#c43f35' : hot ? '#3b342c' : INK); q.text(sure ? 'Tap again' : lead && plan ? 'Call it off' : 'Leave', X + w / 2, by + 28, 20, '#fff', 'center', 800);
 }
 /** the route you drive: a sheet with every stop on it */
 function route(ph, q, j, y0) {

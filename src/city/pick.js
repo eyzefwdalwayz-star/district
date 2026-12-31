@@ -22,7 +22,7 @@ export class Picking {
     }
   }
   start(d, h, it) {
-    const g = this.game, n = d.pins ?? 4, L = Array.from({ length: n }, () => ({ need: .009 + Math.random() * .019, lift: 0, set: false })); this.on = { d, h, it, base: h.input.pos.clone(), n: d.outward(new THREE.Vector3()), at: d.keyhole(new THREE.Vector3()), pins: L, k: 0, raw: 0, up: 0, hit: false, turn: 0, done: false, shake: 0 }; it.strain ??= 0;
+    const g = this.game, n = Math.max(2, (d.pins ?? 4) - (g.heist?.role === 'pick' && d === this.game.shops.guards.bank?.at.door ? 1 : 0)), L = Array.from({ length: n }, () => ({ need: .009 + Math.random() * .019, lift: 0, set: false })); this.on = { d, h, it, base: h.input.pos.clone(), n: d.outward(new THREE.Vector3()), at: d.keyhole(new THREE.Vector3()), pins: L, k: 0, raw: 0, up: 0, hit: false, turn: 0, done: false, shake: 0 }; it.strain ??= 0;
     const o = this.on, m = this.board.mesh; m.position.copy(o.at).addScaledVector(V.set(d.dir[0], 0, d.dir[1]), -.075).addScaledVector(o.n, .05); m.position.y += .2; m.rotation.set(-.2, Math.atan2(o.n.x, o.n.z), 0, 'YXZ'); m.visible = true; this.stale = true; g.sound.play('key', o.at, .7, .8, 1.2); h.input.buzz(.5, 30); if (!this.taught) { this.taught = true; g.hud.note('Lift a pin to the line, pull the trigger'); } this.pose(); this.paint();
   }
   stop() { const o = this.on; if (!o) return; o.it.dock = null; this.on = null; this.board.mesh.visible = false; }

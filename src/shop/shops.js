@@ -25,6 +25,7 @@ export const SHOPS = {
   gas: { name: 'Basin Gas', room: [97.25, 107.75, 114.75, 128.25], top: UP + 1, counter: [99.35, 103, 117.95, 118.6], screen: [101.35, UP + 1, 118.46, 0], look: 14, sack: [100.3, 118.3, 0], hand: [0, -.25], side: 'W', brand: 'BASIN GAS', tint: '#1f6f70' },
   salon: { name: 'Miss Jo’s Hair', room: [-7.75, .75, 254.25, 265.75], top: UP + 1, look: 14 },
   wash: { name: 'Tumble Town', room: [-32.25, -20.25, 254.25, 265.75], top: UP + 1, look: 8 },
+  bank: { name: 'Lake City Bank', room: [14.25, 25.35, 222.25, 233.75], top: UP + 1, look: 23, side: 'N' },
   motors: { name: 'Mercer Motors', room: [44.25, 61.75, 217.25, 233.25], top: UP + 1, look: 21, side: 'N' },
 };
 export class Shops {
@@ -50,6 +51,7 @@ export class Shops {
   putBack(it, hand) { if (!it.of || it.bites) return false; const c = this.shelves.gap(it.what_, hand.palm); if (!c || c.shop !== it.of) return false; delete it.holds[hand.side]; this.shelves.back(c); it.remove(); this.game.sound.play('grab', hand.palm, .3, .9); return true; }
   // ---------- the bag
   stow(it, hand) {
+    if (it.what_ === 'loot') { this.game.hud.note('Too big for your bag'); return; }
     const g = this.game, hot = it.of ?? null; if (it.bites) { g.hud.note('Finish it first'); g.sound.play('nope', hand.palm, .3); return; } if (!this.bag.add(it.what_, hot)) { g.hud.note('Your bag is full'); g.sound.play('nope', hand.palm, .35); return; } const at = hand.palm.clone(), s = it.of && this.list[it.of]; hand.held = null; hand.h = null; hand.start(); delete it.holds[hand.side]; it.remove(); g.sound.play('pouch', at, .8); hand.input.buzz(.3, 25); g.hud.note(`${it.good.name} in your bag`); if (hot) { it.hidden = s.id; if (s.keeper?.sees(at)) { s.keeper.say('saw'); s.warned = true; } }
   }
   unpack(sack, hand) { const g = this.game, left = []; let n = 0; for (const id of sack.list) this.bag.add(id) ? n++ : left.push(id); if (!n) { g.hud.note('Your bag is full'); g.sound.play('nope', hand.palm, .35); return; } g.sound.play('paper', hand.palm, .7); g.sound.play('pouch', hand.palm, .8); g.hud.note(`${n} thing${n > 1 ? 's' : ''} in your bag`); sack.list = left; if (!left.length) sack.remove(); }
