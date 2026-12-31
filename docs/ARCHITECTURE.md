@@ -191,3 +191,7 @@ Eastbank: `src/city/east.js` (bridge, streets, blocks, green; `inEast`, `eastAt`
 
 Downtown: `src/city/downtown.js` (ground, bridge, towers, blocks, square, what you may walk on; its groups are shown by where you stand, and `feet` stands in for the streets from far away) and `src/city/gems.js` (the jeweller, `inside: 'gems'`). `near` in `src/vehicle/roads.js` gives the closest piece of road; the police use it everywhere outside the first blocks.
 - `src/city/country.js`: everything west of x -96 (ground, crops, farm, woods, pond; `hidden()` tells the police who is in the corn). `src/city/general.js`: the store on County Road
+
+## What is drawn
+
+`src/core/cull.js` decides it. `Kit.meshes()` sorts the faces of every city mesh by cell (12 m, a lower and an upper half) and keeps the runs in `userData.runs`. When the game starts, `gather()` joins everything that stands outdoors and never moves into one mesh for each material. Rays over a grid of roof heights (`block()`, fed by `street.solid`) find how high something must stand in each cell to be seen, a quarter of them each frame while you move; every frame the cells are held against the view of both eyes. A mesh then draws only its visible runs in one order (`WEBGL_multi_draw`). Cars and people behind buildings are left out the same way. Interiors, doors and moving parts still follow the rules of their own district. `node tools/test/cull.mjs` draws the same moment with and without all this and compares the pictures.
