@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Screen } from '../ui/touch.js';
 import { Guard } from './guard.js';
+import { dice } from './raid.js';
 import { VAULT } from '../city/coldstore.js';
 import { smooth } from '../core/spring.js';
 
@@ -24,7 +25,7 @@ export class Secure {
     const g = this.game, sol = g.range.solid('steel', 1); this.body = g.physics.box([o.position.x, UP + h / 2, o.position.z], [.1, h, w], sol); this.stop = [9e3, 9e3, 9e3, 9e3]; g.range.solidAreas.push(this.stop); this.k = 0; this.put();
   }
   put() { const o = this.slab, { x, z0, z1, h } = VAULT, z = (z0 + z1) / 2 - smooth(0, 1, this.k) * 1.62; o.position.z = z; this.body.setTranslation({ x: o.position.x, y: UP + h / 2, z }); const w = (z1 - z0) / 2 + .08; this.stop[0] = x - .45; this.stop[1] = x + .3; this.stop[2] = z - w - .05; this.stop[3] = z + w + .05; if (this.k > .8) { this.stop[0] = x - .4; this.stop[1] = x - .1; } }
-  reset() { this.code = String(1000 + Math.floor(Math.random() * 9000)); this.typed = ''; this.bad = 0; this.open = false; this.k = 0; this.rec = true; this.cut = 0; this.bell = 0; this.lens = 0; this.turn = this.den.got.turn; this.known = false; for (const c of this.cams) { this.fix(c); c.still = null; } this.steel.lock(true); this.pad.dirty = this.tv.dirty = this.board.dirty = true; this.put(); }
+  reset() { this.code = String(1000 + Math.floor(dice('door' + this.den.got.turn)() * 9000)); this.typed = ''; this.bad = 0; this.open = false; this.k = 0; this.rec = true; this.cut = 0; this.bell = 0; this.lens = 0; this.turn = this.den.got.turn; this.known = false; for (const c of this.cams) { this.fix(c); c.still = null; } this.steel.lock(true); this.pad.dirty = this.tv.dirty = this.board.dirty = true; this.put(); }
   // ---------- the bell
   ring(why) { if (this.bell > 0) return; this.bell = 45; const p = this.game.raid.men(this.den); if (this.den.on && this.den.s < 3 && p.length) this.game.raid.alarm(this.den, null, 'gun'); this.tv.dirty = true; this.game.hud.note({ door: 'The door had a bell on it', cam: 'A camera saw you', pad: 'Wrong number, three times' }[why]); }
   /** somebody has to be at the screens for a camera to matter */

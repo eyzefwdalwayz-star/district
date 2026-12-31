@@ -18,7 +18,7 @@ const ROWS = {
   ],
   Settings: [
     { k: 'hold', t: 'Grip button', o: [['hold', 'Hold'], ['tap', 'Tap']] }, { k: 'turn', t: 'Turning', o: [['snap', 'Snap'], ['smooth', 'Smooth']] }, { k: 'turnAngle', t: 'Snap angle', o: [[30, '30°'], [45, '45°'], [90, '90°']] }, { k: 'speed', t: 'Walking speed', step: .2, min: 1, max: 3.4, f: v => v.toFixed(1) + ' m/s' },
-    { k: 'gripAngle', t: 'Weapon angle in hand', step: 5, min: -30, max: 30, f: v => (v > 0 ? '+' : '') + v + '°' }, { k: 'volume', t: 'Volume', step: .1, min: 0, max: 1, f: pct }, { k: 'haptics', t: 'Vibration', step: .25, min: 0, max: 1, f: pct }, { k: 'hud', t: 'Map, clock and bars', o: [[false, 'Off'], [true, 'On']] }, { k: 'story', t: 'Story', o: [[false, 'Off'], [true, 'On']] }, { k: 'shadows', t: 'Shadows', o: [[false, 'Off'], [true, 'On']] }, { t: 'Fit to your body', act: 'measure', o: [['go', 'Start'], ['reset', 'Reset']] }, { t: 'Start over with $0', act: 'startOver', o: [['over', 'Start over']] },
+    { k: 'gripAngle', t: 'Weapon angle in hand', step: 5, min: -30, max: 30, f: v => (v > 0 ? '+' : '') + v + '°' }, { k: 'volume', t: 'Volume', step: .1, min: 0, max: 1, f: pct }, { k: 'haptics', t: 'Vibration', step: .25, min: 0, max: 1, f: pct }, { k: 'hud', t: 'Map, clock and bars', o: [[false, 'Off'], [true, 'On']] }, { k: 'shadows', t: 'Shadows', o: [[false, 'Off'], [true, 'On']] }, { t: 'Fit to your body', act: 'measure', o: [['go', 'Start'], ['reset', 'Reset']] }, { t: 'Start over with $0', act: 'startOver', o: [['over', 'Start over']] },
   ],
 };
 export class Panel {

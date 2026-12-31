@@ -2,7 +2,7 @@
 
 An open-world game for VR headsets that runs in the browser. One stretch of a cold Midwestern city so far: a street under the elevated tracks, shops and a flat you can walk into, people, cars, and a gun store where everything can be taken off the wall and tried in your hands.
 
-- **A story.** Your uncle drove the last night tram and never came home. His friend Dee calls you in the first minute, and from then on the next step is always in view: five chapters through jobs, cars, a home of your own and the crews that took his house. The people in it stay in the city afterwards and have work for you.
+- **People to call.** Dee hears which crew is worth a visit today, Fitch buys cars nobody is selling. You can walk up to both of them.
 - **Six weapons**, each with its own model, sound, recoil and way of loading: pistol, revolver, submachine gun, carbine, pump shotgun, bolt rifle
 - **Real handling**: two hands, magazines you pull out and push in, shells one at a time, a swing-out cylinder, a bolt you lift and pull
 - **A bat, a crowbar and a knife** with weight in the hand: they stop on what they hit, a blade goes in and has to come out again, and all three can be thrown. Hitting somebody with a gun works too

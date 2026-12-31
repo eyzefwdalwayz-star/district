@@ -59,6 +59,7 @@ export class Person {
   feel(dt) { this.daze = Math.max(0, this.daze - dt * .13); this.beat = Math.max(0, this.beat - dt * .03); this.winded = Math.max(0, this.winded - dt * .16); this.pushed *= Math.exp(-dt * 1.6); if (this.up) this.face = Math.max(0, this.face - dt * .03); this.weak = Math.max(0, this.weak - dt * .1); for (const i of [0, 1]) this.lame[i] = Math.max(0, this.lame[i] - dt * .035); this.pain = Math.max(0, this.pain - dt * .11); this.fear = Math.max(0, this.fear - dt * .2); this.balance = Math.max(0, this.balance - dt * (.55 + .5 * (1 - this.pain))); this.limp *= Math.exp(-dt * .1); if (Math.abs(this.limp) < .08) this.limp = 0; if (this.up && this.pain === 0 && this.hp < 100 && !this.foe.on) this.hp = Math.min(100, this.hp + dt * 9); }
   // ---------- what to do
   think(dt) {
+    if (this.far) return this.game.online.turf.steer(this, dt);
     const w = this.want.set(0, 0, 0), pl = this.place, away = this.away; this.fast = 0; if ((this.wait -= dt) > 0 && !(away?.t > 0)) { this.turnTo = this.turnTo ?? pl.yaw; }
     if (this.errand && this.walkTo(w)) { this.people.avoid(this, w, this.errand?.car); return; }
     if (this.nerve.steer(w)) { this.people.avoid(this, w); if (this.nerve.mode !== 'flee') this.fast = .6; return; }

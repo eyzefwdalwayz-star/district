@@ -38,6 +38,7 @@ export class Law {
   // ---------- how they get to know
   /** the player does something against the law */
   did(kind, who, at) {
+    if (this.game.online?.turf.deep) return; /* another player did that */
     const g = this.game; if (!settings.law || !CRIME[kind] || !at || !city(at) || g.health.down) return; if (who?.cop) { if (kind !== 'gun') this.know(kind === 'kill' ? 'cop' : 'officer', g.body.head, true); return; } if (kind === 'aim' || kind === 'shot') this.lootT = 60;
     const loud = kind === 'shot' || kind === 'blast', far = loud ? 45 : 26; for (const p of this.officers) { if (p.state !== 'up' && p.state !== 'ride') continue; const d = p.fig.wp[3].distanceTo(at); if (d < far && (loud && d < 26 || g.people.witness.sees(p, at, 6) || p.foe.on && p.foe.sees)) { this.know(kind, g.body.head, true); return; } }
     /* nobody in a hidden place calls the police */ if (who?.den) return; if (who && !who.desk && !who.place.shop && /punch|grab|aim|armed|car|blood/.test(kind) && Math.random() < .5) this.tip(who, kind, rnd(4, 8));

@@ -18,7 +18,7 @@ export class Witness {
   free(p) { return !p.net && p.up && p.gy !== undefined && !p.grips.length && !p.nerve.scared && !p.foe.on && !p.desk?.busy && !(p.asleep > 0) && p.hp > 40 && !p.cop && !this.people.crew.includes(p); }
   /** the player did something. who = to whom, or null; at = where */
   report(kind, who, at = who?.fig.wp[2]) {
-    const g = this.game, now = g.time; if (g.range.hall || !at) return; const [bad, far] = WHAT[kind], old = this.last.get(who ?? kind); if (old && now - old.t < 1.4 && bad <= old.bad) return; this.last.set(who ?? kind, { t: now, bad }); if (this.last.size > 40) this.last.clear(); this.calm = 0; g.law?.did(kind, who, at); if (who && kind !== 'aim') (this.down ??= new Set()).add(who);
+    const g = this.game, now = g.time; if (g.range.hall || !at || g.online?.turf.deep) return; /* it was not you */ const [bad, far] = WHAT[kind], old = this.last.get(who ?? kind); if (old && now - old.t < 1.4 && bad <= old.bad) return; this.last.set(who ?? kind, { t: now, bad }); if (this.last.size > 40) this.last.clear(); this.calm = 0; g.law?.did(kind, who, at); if (who && kind !== 'aim') (this.down ??= new Set()).add(who);
     const loud = kind === 'shot' || kind === 'blast'; for (const p of this.people.on) { if (p === who || !this.free(p)) continue; const d = p.fig.wp[2].distanceTo(at); if (d > far || Math.abs(p.fig.wp[3].y - at.y) > (loud ? 4 : 2.6)) continue; if (!(loud && d < 18) && !this.sees(p, at, loud ? 99 : kind === 'aim' ? 2 : 4.5)) continue; const s = p.saw; if (!s || s.bad < bad) p.saw = { kind, bad, who, d, t: s ? Math.min(s.t, .2) : rnd(.12, .4) + d * .018 + .12 * p.nerve.bold }; }
   }
   react(p) {
