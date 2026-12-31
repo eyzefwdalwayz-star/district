@@ -205,3 +205,7 @@ Inside a cell the faces are sorted once more by the width of the thing they belo
 ## How things come and go
 
 `src/core/sight.js` holds the table `SIGHT`: how far each kind of thing is drawn and how long it takes to come and go; the setting "View distance" stretches or shrinks all of it. `through()` says whether you stand in front of a shop window, near enough to see in. `fading(material)` gives the same material with a pattern of fine dots that fills up from nothing (nothing is see-through, so there is nothing to sort and no ghost images); `Fades` uses it for rooms, `Vehicle.seen` for a car and its lighter shapes, `dotted()` for the cars at the curb, each with its own share. When a shape changes, the lighter one always comes or goes on top of the other. `node tools/test/pop.mjs x0,z0,x1,z1` goes along a line and reports everything of the city that appears or disappears at once.
+
+## No long frames
+
+Work that used to happen the first time something came near is done beforehand: the light shapes of people are baked into `assets/people/far.bin` (`node tools/bake-far-people.mjs`, again after every `bake-people.mjs`; without it they are worked out while loading), the surface a hand can feel is made while loading, the shaders of the dotted materials are made ready one at a time, and people who come later (`Look.later`) load one after the other.

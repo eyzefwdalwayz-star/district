@@ -118,7 +118,7 @@ export class Raid {
 const area = (Z, p) => { const [a, b, c, d] = Z.find(([a, b, c, d]) => p.x > a && p.x < b && p.z > c && p.z < d) ?? Z[0]; return [a + .4, b - .4, c + .4, d - .4]; };
 const LOOKS = {}, busy = new Set();
 /** their clothes are only fetched when you come near a place they hold */
-function fetchLook(g, n) { if (busy.has(n)) return; busy.add(n); Look.load(g.base ?? 'assets/', n).then(l => { LOOKS[n] = l; }).catch(e => { console.warn('look', n, e.message); setTimeout(() => busy.delete(n), 8000); }); }
+function fetchLook(g, n) { if (busy.has(n)) return; busy.add(n); Look.later(g.base ?? 'assets/', n).then(l => { LOOKS[n] = l; }).catch(e => { console.warn('look', n, e.message); setTimeout(() => busy.delete(n), 8000); }); }
 /** puts a thing down the way somebody would: guns on their side or upright in the rack, packets and bundles flat, a watch on its strap */
 export function lay(it, s) {
   const form = it.good && it.good.form; if (s.rack) E.set(it.kind === 'melee' ? 0 : Math.PI / 2, 0, 0); else if (it.kind === 'weapon') E.set(0, 0, Math.PI / 2); else if (it.kind === 'melee') E.set(it.id === 'knife' ? Math.PI / 2 : 0, 0, it.id === 'knife' ? 0 : Math.PI / 2); else if (it.kind === 'cash' || /notes|neck|packet|wallet|^box/.test(form)) E.set(-Math.PI / 2, 0, 0); else E.set(0, 0, 0); Q.setFromEuler(E).premultiply(new THREE.Quaternion().setFromAxisAngle(V.set(0, 1, 0), s.yaw));

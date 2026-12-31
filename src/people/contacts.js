@@ -51,7 +51,7 @@ export class Contacts {
     const g = this.game, H = g.body.head;
     for (const id in CAST) {
       const c = CAST[id], d = Math.hypot(c.x - H.x, c.z - H.z), p = this.who[id]; if (p?.duty) { const away = flat(p.pos, H); if (d > 86 && away > 40 || p.state === 'gone' || !p.up && away > 45) { p.duty = false; p.reset(); g.people.count(); } continue; }
-      if (d > 74) continue; if (p) { p.duty = true; g.people.count(); p.reset(); p.fadeIn = 1; continue; } if (this.looks[id] === undefined) { this.looks[id] = null; Look.load(g.base ?? 'assets/', id).then(l => { this.looks[id] = l; }).catch(e => { console.warn('look', id, e.message); setTimeout(() => { this.looks[id] = undefined; }, 8000); }); }
+      if (d > 74) continue; if (p) { p.duty = true; g.people.count(); p.reset(); p.fadeIn = 1; continue; } if (this.looks[id] === undefined) { this.looks[id] = null; Look.later(g.base ?? 'assets/', id).then(l => { this.looks[id] = l; }).catch(e => { console.warn('look', id, e.message); setTimeout(() => { this.looks[id] = undefined; }, 8000); }); }
       if (!this.looks[id]) continue; const q = this.who[id] = g.people.add({ x: c.x, z: c.z, yaw: c.yaw, zone: 'contact', stay: true }, this.looks[id]); q.duty = true; g.people.count();
     }
   }
