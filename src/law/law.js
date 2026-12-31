@@ -27,7 +27,7 @@ export class Law {
     onSetting((k, x) => { if (k === 'law') { if (!x) this.clear(); game.people.count(); } });
   }
   get stars() { return Math.min(5, Math.floor(this.heat + 1e-6)); }
-  get officers() { return this.game.people.on.filter(p => p.cop && p.hp > 0 && p.state !== 'gone' && !(p.asleep > 0)); }
+  get officers() { return this.game.people.on.filter(p => p.cop && !p.far && p.hp > 0 && p.state !== 'gone' && !(p.asleep > 0)); }
   /** may they shoot */
   get lethal() { return this.stars >= 4 || this.stars === 3 && (this.armed || this.defy > 1) || this.hotT > 0 || this.stars === 2 && this.defy > 3.4; }
   get armed() { return ['left', 'right'].some(s => { const i = this.game.hands[s].held, k = i?.of ? null : i?.kind; return k === 'weapon' || k === 'melee' || k === 'throw'; }); }
@@ -62,7 +62,7 @@ export class Law {
   near(at, r) { const H = this.game.body.head; return Math.hypot(H.x - at.x, H.z - at.z) < r; }
   /** now they know. exact: somebody can say where you are this moment */
   know(kind, at, exact) {
-    const g = this.game, [bad, name] = CRIME[kind], now = g.time, was = this.stars; if (!settings.law || g.health.down) return; if (exact) this.last.copy(g.body.head).setY(0); else this.last.copy(at).setY(0); if (kind === 'officer' || kind === 'cop' || kind === 'shot' || kind === 'blood') this.hotT = Math.max(this.hotT, kind === 'officer' && !this.armed ? 0 : 7);
+    const g = this.game, [bad, name] = CRIME[kind], now = g.time, was = this.stars; if (!settings.law || g.health.down || g.online?.turf.deep) return; if (exact) this.last.copy(g.body.head).setY(0); else this.last.copy(at).setY(0); if (kind === 'officer' || kind === 'cop' || kind === 'shot' || kind === 'blood') this.hotT = Math.max(this.hotT, kind === 'officer' && !this.armed ? 0 : 7);
     if (now < (this.again ?? 0) && this.heat >= bad) { if (exact) this.chase(); return; } this.again = now + 1.6; this.heat = Math.max(bad, this.heat, Math.min(CAP[bad], this.heat + MORE[bad])); if (this.stars > was) { const n = this.stars, roll = ROLL[n] * rnd(.85, 1.2); if (!was) this.met = false; g.hud.note(`Wanted: ${name}`); g.sound.play('radio', g.body.head, .3, 1, 1); this.sent = was ? Math.min(this.sent, roll) : roll; this.tips.length = 0; }
     this.look = this.looks; this.chase(!exact);
   }

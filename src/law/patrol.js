@@ -61,10 +61,14 @@ export class Patrol extends Driver {
     const p = way(s, g), q = along(p, 11 + this.car.speed * .2); g.set(q.at[0], 0, q.at[1]); return q.turn < 22 ? 6.8 : 14.5; /* by road, slower before a corner */
   }
   // ---------- a frame, whether anybody drives or not
+  /** the lights on the roof, and the siren */
+  shine(dt, flash, cry) {
+    const g = this.game, c = this.car; this.lens.forEach((q, i) => { const k = flash ? Math.pow(.5 + .5 * Math.sin(g.time * 7.6 + i * PI), 2.2) : 0; q.m.emissiveIntensity = .12 + 2.6 * k; q.s.material.opacity = .5 * k; q.s.visible = k > .02; }); if (cry && !this.siren) this.siren = g.sound.loop('siren', 5); if (this.siren) { this.cry = clamp((this.cry ?? 0) + (cry ? dt * 1.4 : -dt * 2.2)); this.siren.set(.5 * this.cry, 1, V.set(0, 1.4, .2).applyMatrix4(c.root.matrixWorld)); if (!cry && this.cry <= 0) { this.siren.stop(); this.siren = null; } }
+  }
   tick(dt) {
     if (!this.duty) return; const g = this.game, L = this.law, c = this.car, H = g.body.head, out = this.crew.filter(p => p.state !== 'ride'), d = Math.hypot(c.move.x - H.x, c.move.z - H.z), e = g.headM.elements, seen = (x, z) => { const X = x - H.x, Z = z - H.z, l = Math.hypot(X, Z); return l < 9 || l < 60 && -(X * e[8] + Z * e[10]) > .35 * l; };
     // red and blue, a little over once a second, never a hard blink
-    const on = L.heat > 0; this.lens.forEach((q, i) => { const k = on && (L.stars >= 2 || this.there) ? Math.pow(.5 + .5 * Math.sin(g.time * 7.6 + i * PI), 2.2) : 0; q.m.emissiveIntensity = .12 + 2.6 * k; q.s.material.opacity = .5 * k; q.s.visible = k > .02; }); const cry = on && L.stars >= 2 && !this.there && !!this.man && c.speed > 1.5; if (cry && !this.siren) this.siren = g.sound.loop('siren', 5); if (this.siren) { this.cry = clamp((this.cry ?? 0) + (cry ? dt * 1.4 : -dt * 2.2)); this.siren.set(.5 * this.cry, 1, V.set(0, 1.4, .2).applyMatrix4(c.root.matrixWorld)); if (!cry && this.cry <= 0) { this.siren.stop(); this.siren = null; } }
+    const on = L.heat > 0; this.shine(dt, on && (L.stars >= 2 || this.there), on && L.stars >= 2 && !this.there && !!this.man && c.speed > 1.5);
     for (const m of this.signs) m.visible = d < 34; if (c.yours) { if (!this.told) { this.told = true; if (L.officers.some(p => p.pos.distanceTo(H) < 24)) L.know('steal', H, true); } }
     // the ones in the car look out of the window
     if ((this.eye = (this.eye ?? 0) - dt) < 0) { this.eye = .25; for (const p of this.crew) { p.copSees = false; if (!on || p.state !== 'ride' || p.hp <= 0 || p.asleep > 0) continue; if (d < Math.min(34, L.sight(p) + 6) && (p.foe.open(p.fig.wp[3], H) || p.foe.open(p.fig.wp[3], V.copy(H).setY(H.y - .4)))) { p.copSees = true; L.spotted(p); } } }

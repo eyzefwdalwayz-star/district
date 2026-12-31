@@ -18,7 +18,7 @@ export class Entry {
   /** what the button would do there */
   word(c, h) { const no = this.game.fleet?.why(c); if (no) return no; const taken = c.crew[0]; if (c.net) return this.along(c) ? h + '|Ride along' : ''; if (c.fallen) return c.lift ? '' : h + '|Pick it up'; if (this.bed) return h + '|Ride in the back'; return taken ? (taken.hp <= 0 ? 'Pull the driver out' : '') : h + (c.doors ? '|Get in' : '|Get on'); }
   /** another player drives, and the seat beside them is free */
-  along(c) { return !!c.doors && !c.crew[1]; }
+  along(c) { return !!c.doors && !c.crew[1] && !c.net?.cop; }
   update(dt) {
     const g = this.game, me = this.garage.list.find(c => c.seated), deck = this.garage.deck, w = this.way; let c = null, word = ''; if (g.health.down) { this.way = null; this.sign.visible = false; return; }
     if (w) { w.t += dt; if (w.out ? this.leave(w) : this.enter(w)) this.way = null; }

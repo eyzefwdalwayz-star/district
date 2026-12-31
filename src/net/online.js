@@ -1,5 +1,5 @@
 // Playing together. Every headset says where its own player is, what they hold, shoot and drive; and decides for itself what a hit does to them.
-// Nothing hangs on whoever opened the room. The crews in the hidden places are the same for everybody (turf.js); passers-by, traffic and the police are still each player's own.
+// Nothing hangs on whoever opened the room. The crews in the hidden places are the same for everybody (turf.js), and so are the police that are after somebody (watch.js); passers-by and traffic are still each player's own.
 import { cut, good as cutOk, ready, here } from '../people/hair.js';
 import { dress } from '../people/dress.js';
 import * as THREE from 'three';
@@ -7,6 +7,7 @@ import { Other } from './other.js';
 import { Voice } from './voice.js';
 import { Give } from './give.js';
 import { Turf } from './turf.js';
+import { Watch } from './watch.js';
 import { line, MOST } from './link.js';
 import { WEAPONS } from '../weapons/defs.js';
 import { clamp } from '../core/spring.js';
@@ -23,7 +24,7 @@ const HARM = { shot: { head: 108, chest: 39, belly: 36, pelvis: 34, arm: 17, han
 export class Online {
   constructor(game) {
     /* the city is shared from the first step: you only play alone if you ask for it (or in the test hall) */ this.alone = !!window.testing || new URLSearchParams(location.search).get('room') === 'hall'; this.next = 0; this.auto = false; this.early = 0;
-    this.game = game; this.players = new Map(); this.pool = []; this.slot = 0; this.voice = new Voice(this); this.line = line({ state: (s, why) => this.changed(s, why), came: id => this.hello(id), left: id => this.gone(id), got: (id, m) => this.got(id, m) }); this.why = ''; this.t = 0; this.slow = 0; this.shots = []; this.hits = new Map(); this.safe = 0; this.cars = game.garage.list.slice(); this.drove = new Set(); this.loans = new Map(); this.toss = []; this.smokes = []; this.give = new Give(this); this.turf = new Turf(this);
+    this.game = game; this.players = new Map(); this.pool = []; this.slot = 0; this.voice = new Voice(this); this.line = line({ state: (s, why) => this.changed(s, why), came: id => this.hello(id), left: id => this.gone(id), got: (id, m) => this.got(id, m) }); this.why = ''; this.t = 0; this.slow = 0; this.shots = []; this.hits = new Map(); this.safe = 0; this.cars = game.garage.list.slice(); this.drove = new Set(); this.loans = new Map(); this.toss = []; this.smokes = []; this.give = new Give(this); this.turf = new Turf(this); this.watch = new Watch(this);
     let me = {}; try { me = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { /* a private window has no storage */ } this.name = me.name ? tidy(me.name) : `${FIRST[Math.random() * FIRST.length | 0]} ${10 + Math.random() * 90 | 0}`; this.look = LOOKS.includes(me.look) ? me.look : LOOKS[Math.random() * LOOKS.length | 0]; this.cut = cutOk(me.cut) ? me.cut : null; if (this.cut) ready(); this.keep();
   }
   get on() { return this.line.state === 'on'; }
@@ -46,7 +47,7 @@ export class Online {
   }
   redraw() { const p = this.game.phone; if (p) p.screen.dirty = true; }
   changed(s, why) {
-    this.why = why; const g = this.game; if (s === 'on') { this.auto = false; this.failed = 0; this.count = 2.5; this.early = 12; this.safe = g.time + 8; if (this.code) g.hud.note(`Online. Room code ${this.code}`); g.sound.play('phone-in', g.body.head, .5, 1.2); } else { for (const id of [...this.players.keys()]) this.gone(id, true); if (s === 'off') { this.voice.clear(); /* by itself it tries again; you hear about it once */ if (why && (!this.auto || !this.failed)) g.hud.note(this.auto ? `${why}. Trying again` : why); if (why) this.failed = (this.failed ?? 0) + 1; this.next = why ? Math.min(30, 6 * this.failed) : 0; } else for (const id of [...this.voice.peers.keys()]) this.voice.drop(id); this.give.end(); if (s !== 'on') this.turf.end(); } this.redraw();
+    this.why = why; const g = this.game; if (s === 'on') { this.auto = false; this.failed = 0; this.count = 2.5; this.early = 12; this.safe = g.time + 8; if (this.code) g.hud.note(`Online. Room code ${this.code}`); g.sound.play('phone-in', g.body.head, .5, 1.2); } else { for (const id of [...this.players.keys()]) this.gone(id, true); if (s === 'off') { this.voice.clear(); /* by itself it tries again; you hear about it once */ if (why && (!this.auto || !this.failed)) g.hud.note(this.auto ? `${why}. Trying again` : why); if (why) this.failed = (this.failed ?? 0) + 1; this.next = why ? Math.min(30, 6 * this.failed) : 0; } else for (const id of [...this.voice.peers.keys()]) this.voice.drop(id); this.give.end(); if (s !== 'on') { this.turf.end(); this.watch.clear(); } } this.redraw();
   }
   send(m, to) { this.line.send(m, to); }
   // ---------- who is here
@@ -68,8 +69,8 @@ export class Online {
   // ---------- what comes in
   got(id, m, direct) {
     const k = m[0]; if (k === 'hi') { this.known(id, m[1]); if (m[1]?.q) this.hi(id); return; } const p = this.players.get(id); if (!p && k === 's') { /* somebody who was away, with the headset off: ask who it is */ const t = performance.now(), A = this.asked ??= new Map(); if (t - (A.get(id) ?? -9e9) > 2000) { A.set(id, t); this.hi(id, true); } return; } if (k === 'r') return void this.voice.signal(id, m[1]); if (!p?.who) return; const now = performance.now(); p.last = now;
-    if (k === 's') { const [, t, s] = m; if (!num(t) || !good(s)) return; p.who.heard(t, s, now); return; } if (k === 'm') return void this.turf.news(id, m); if (direct || p.hid && !(k === 'g' && /^(got|back|no|off|up)$/.test(m[1]))) return; if (now - (p.sec ?? 0) > 1000) { p.sec = now; p.n = 0; } if (++p.n > 60) return; /* nobody can flood you */
-    if (k === 'x') this.fired(p, m[1]); else if (k === 'h') this.struck(p, m[1]); else if (k === 'b') this.burst(p, m); else if (k === 'c') this.parked(m[1]); else if (k === 't') this.thrown(m); else if (k === 'g') this.give.got(p, m); else if (k === 'n') this.game.nest?.got(p, m); else if (k === 'o') this.game.fleet?.got(p, m[1]); else if (k === 'd') this.turf.got(p, m); else if (k === 'p') this.game.chat.got(p, m); else if (k === 'k') { this.game.hud.note(`You knocked out ${p.name}`); }
+    if (k === 's') { const [, t, s] = m; if (!num(t) || !good(s)) return; p.who.heard(t, s, now); return; } if (k === 'm') return void this.turf.news(id, m); if (k === 'v') return void this.watch.news(id, m); if (direct || p.hid && !(k === 'g' && /^(got|back|no|off|up)$/.test(m[1]))) return; if (now - (p.sec ?? 0) > 1000) { p.sec = now; p.n = 0; } if (++p.n > 60) return; /* nobody can flood you */
+    if (k === 'x') this.fired(p, m[1]); else if (k === 'h') this.struck(p, m[1]); else if (k === 'b') this.burst(p, m); else if (k === 'c') this.parked(m[1]); else if (k === 't') this.thrown(m); else if (k === 'g') this.give.got(p, m); else if (k === 'n') this.game.nest?.got(p, m); else if (k === 'o') this.game.fleet?.got(p, m[1]); else if (k === 'd') this.turf.got(p, m); else if (k === 'vh') this.watch.struck(p, m[1]); else if (k === 'vf') this.watch.fired(id, m); else if (k === 'p') this.game.chat.got(p, m); else if (k === 'k') { this.game.hud.note(`You knocked out ${p.name}`); }
   }
   /** they fired: the flash, the bang, and what the bullets hit. Bodies are left out: whoever is hit hears about it from them */
   fired(p, L) {
@@ -118,7 +119,7 @@ export class Online {
   // ---------- a frame
   update(dt, real) {
     if (this.told && !this.game.health.down) { this.game.hud.note(this.told); this.told = ''; } /* you read it when you are awake again */
-    if (this.toss.length || this.smokes.length) this.fly(dt); if (this.loans.size) this.garage(dt); this.drift(real); if (!this.on) return; this.aside(real); if (this.game.health.down) { this.early = 12; this.safe = this.game.time + 5; } const g = this.game, now = performance.now(); if (now - (this.awake ?? now) > 3000) for (const p of this.players.values()) p.last = now; /* it was you who slept */ this.awake = now; if (this.count > 0 && (this.count -= real) <= 0 && !this.code) { const n = this.players.size; g.hud.note(n ? `You are online with ${n} other${n > 1 ? 's' : ''}` : 'You are online. Nobody else is here yet'); } this.voice.update(); this.give.update(real); this.turf.update(real);
+    if (this.toss.length || this.smokes.length) this.fly(dt); if (this.loans.size) this.garage(dt); this.drift(real); if (!this.on) return; this.aside(real); if (this.game.health.down) { this.early = 12; this.safe = this.game.time + 5; } const g = this.game, now = performance.now(); if (now - (this.awake ?? now) > 3000) for (const p of this.players.values()) p.last = now; /* it was you who slept */ this.awake = now; if (this.count > 0 && (this.count -= real) <= 0 && !this.code) { const n = this.players.size; g.hud.note(n ? `You are online with ${n} other${n > 1 ? 's' : ''}` : 'You are online. Nobody else is here yet'); } this.voice.update(); this.give.update(real); this.turf.update(real); this.watch.update(real);
     for (const [id, L] of this.hits) this.send(['h', L], id); this.hits.clear(); if (this.shots.length) { this.send(['x', this.shots]); this.shots = []; }
     const at = g.garage.list.find(c => c.seated), me = at?.steers ? at : null; if (me) { const i = this.number(me); if (i >= 0 && (i < 100 || i >= 300 && i < 1000)) this.drove.add(i); if (me !== this.sat) this.sat = me; } else if (this.sat) { const i = this.number(this.sat), m = this.sat.move; if (Math.abs(m.u) < .1) { this.sat = null; if (i >= 0 && (i < 100 || i >= 300)) this.send(['c', [[i, r3(m.x), r3(m.z), r3(m.yaw)]]]); } }
     // nobody hears twenty times a second what a slower line can't carry

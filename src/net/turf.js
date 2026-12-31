@@ -11,7 +11,7 @@ import { Health } from '../xr/health.js';
 
 const v = () => new THREE.Vector3(), [A, D, K, F] = [v(), v(), v(), v()], Q = new THREE.Quaternion(), r2 = x => Math.round(x * 100) / 100, num = x => typeof x === 'number' && isFinite(x), all = (a, n) => Array.isArray(a) && a.length >= n && a.slice(0, n).every(num), list = (a, n) => Array.isArray(a) && a.length <= n && a.every(x => Number.isInteger(x) && x >= 0 && x < n), no = () => {};
 /** how somebody is, in one number */
-const ON = 1, ARMED = 2, LOW = 4, UP = 8, COWER = 16, DOWN = 32, GONE = 64, BEATEN = 128, AIM = 256, FLEE = 512, DEAD = 1024, KINDS = ['fists', 'knife', 'pistol'], BLOWS = ['fist', 'slap', 'blade', 'bat', 'bar', 'gun', 'brick', 'bottle', 'butt'];
+const ON = 1, ARMED = 2, LOW = 4, UP = 8, COWER = 16, DOWN = 32, GONE = 64, BEATEN = 128, AIM = 256, FLEE = 512, DEAD = 1024, RIDE = 2048, KINDS = ['fists', 'knife', 'pistol'], BLOWS = ['fist', 'slap', 'blade', 'bat', 'bar', 'gun', 'brick', 'bottle', 'butt'];
 const ASK = .9, LOST = 2500;
 
 export class Turf {
@@ -38,7 +38,7 @@ export class Turf {
     const hand = i => ({ input: { on: false, pos: v(), buzz: no }, palm: v(), held: null, drop: no, i }), hands = { left: hand(0), right: hand(1) }, S = { who: null, hands, put: () => { for (const h of Object.values(hands)) { const q = o.now.hand[h.i]; h.input.on = q.on; h.palm.copy(q.p).add(o.now.h); h.input.pos.copy(h.palm); } }, health: { down: 0, speed: 0, hp: 100, cast: () => null, near: () => 9, touch: (p, r) => Health.prototype.touch.call({ game: this.game }, p, r), hurt: (n, from, kind) => { const p = S.who; if (p?.den) this.after.push(() => this.tell(o.id, p.den, 'b', p.berth, Math.round(n), kind === 'cut' ? 1 : 0)); } } }; return S;
   }
   /** a bullet of theirs. true: it is looked at a moment later, when you are yourself again */
-  shot(from, dir, power, who, skip) { if (who?.den?.who && !who.far) { const m = [who.berth, from.toArray().map(r2), dir.toArray().map(x => Math.round(x * 1e3) / 1e3)]; for (const id of who.den.who.keys()) this.tell(id, who.den, 'f', ...m); } if (!this.deep) return false; const a = from.clone(), b = dir.clone(); this.after.push(() => this.game.incoming(a, b, power, who, skip)); return true; }
+  shot(from, dir, power, who, skip) { if (who?.squad && !who.far && this.o.on) this.o.watch.shot(who, [from.toArray().map(r2), dir.toArray().map(x => Math.round(x * 1e3) / 1e3)]); if (who?.den?.who && !who.far) { const m = [who.berth, from.toArray().map(r2), dir.toArray().map(x => Math.round(x * 1e3) / 1e3)]; for (const id of who.den.who.keys()) this.tell(id, who.den, 'f', ...m); } if (!this.deep) return false; const a = from.clone(), b = dir.clone(); this.after.push(() => this.game.incoming(a, b, power, who, skip)); return true; }
   /** everybody they could turn to: null is you */
   prey(d) {
     const g = this.game, L = [], [a, b, c, e] = d.G.zone[0]; if (!g.health.down) L.push(null); if (d.who) for (const [id, peace] of d.who) { const o = this.at(id); if (o && !peace && !(o.now.flags & 1) && Math.hypot(Math.max(a - o.now.h.x, 0, o.now.h.x - b), Math.max(c - o.now.h.z, 0, o.now.h.z - e)) < d.G.near + 25) L.push(o); } return L;
@@ -61,9 +61,11 @@ export class Turf {
     else if (k === 'c') this.house(d, m);
     else if (id !== d.boss) return;
     else if (k === 'y') { const q = d.men[m[3]], s = d.G.says[m[4]]?.[m[5]]; if (q?.shown && typeof s === 'string') this.game.talk.say(q, s); }
-    else if (k === 'f') { const q = d.men[m[3]]; if (!q?.shown || !all(m[4], 3) || !all(m[5], 3)) return; const from = v().fromArray(m[4]), dir = v().fromArray(m[5]).normalize(), g = this.game, i = q.foe.item; if (from.distanceTo(q.fig.wp[2]) > 3) return; g.incoming(from, dir, .55, q, i?.what); g.sound.shot(WEAPONS.pistol.sound, from, false, false); g.fx.flash(from, dir, i?.root.quaternion ?? Q.identity(), WEAPONS.pistol.blast, false, false); q.sp.tx.v += .7; q.sp.aR.v += 1.6; q.sp.eR.v += 1.2; q.foe.kick = 1; }
+    else if (k === 'f') this.flash(d.men[m[3]], m[4], m[5]);
     else if (k === 'b') { const q = d.men[m[3]], g = this.game; if (!q?.shown || !num(m[4]) || g.health.down || q.fig.wp[2].distanceTo(g.body.head) > 3) return; g.health.hurt(clamp(m[4], 0, 32), q.fig.wp[2], m[5] ? 'cut' : 'punch'); g.sound.play(m[5] ? 'stab' : 'punch-body', A.copy(g.body.head).setY(g.body.head.y - .2).clone(), .9, 1, 1); }
   }
+  /** one of them fires, as somebody else saw it */
+  flash(q, at, to) { if (!q?.shown || !all(at, 3) || !all(to, 3)) return; const from = v().fromArray(at), dir = v().fromArray(to).normalize(), g = this.game, i = q.foe.item; if (from.distanceTo(q.fig.wp[2]) > 3) return; g.incoming(from, dir, .55, q, i?.what); g.sound.shot(WEAPONS.pistol.sound, from, false, false); g.fx.flash(from, dir, i?.root.quaternion ?? Q.identity(), WEAPONS.pistol.blast, false, false); q.sp.tx.v += .7; q.sp.aR.v += 1.6; q.sp.eR.v += 1.2; q.foe.kick = 1; }
   /** everything about the place, for somebody who comes in */
   whole(d, id) { const G = d.got; this.tell(id, d, 'w', G.turn, G.took, G.out); if (d.id === 'cold') this.tell(id, d, 'c', ...this.locks()); }
   adopt(d, id, [, , , turn, took, out]) {
@@ -79,16 +81,17 @@ export class Turf {
   take(d, o) { o.when = performance.now(); this.say(d, 't', d.got.turn, o.i); }
   // ---------- hitting them
   /** one of yours met one of them: seen at once, worked out by whoever runs the place */
-  hurt(d, p, x) {
-    if (!Array.isArray(x)) return; const [b, kind, bone, k, dir, at] = x, q = d.men[b], o = this.at(p.id); if (!q?.duty || q.far || !o || !num(k) || !all(dir, 3) || !Number.isInteger(bone) || !ZONE[bone]) return; const l = q.fig.wp[2].distanceTo(o.now.h), w = v().fromArray(dir).normalize(), n = clamp(k, 0, 1.6), rest = q.look.rest[bone].clone(); if (all(at, 3) && A.fromArray(at).distanceTo(rest) < .6) rest.copy(A); if (l > (kind === 'shot' ? 140 : 5)) return; const h = { bone, point: q.fig.wp[bone].clone().addScaledVector(w, -.09), normal: w.clone().negate(), rest }; if (kind === 'cut') h.blade = { k: n };
-    q.by = q.prey = o; q.byT = this.game.time; q.preyT = this.game.time + 2.5; if (kind === 'shot' || kind === 'cut') this.as(q, () => q.hit(h, w, n, o.now.h.clone())); else if (BLOWS.includes(kind)) this.as(q, () => strike(q, h, w, n, kind, o.now.h.clone())); if (d.s < 3 && q.hp > 0) this.game.raid.alarm(d, null, 'fight');
+  hurt(d, p, x) { const q = d.men[x?.[0]]; if (this.hit(q, p, x) && d.s < 3 && q.hp > 0) this.game.raid.alarm(d, null, 'fight'); }
+  hit(q, p, x) {
+    if (!Array.isArray(x)) return false; const [, kind, bone, k, dir, at] = x, o = this.at(p.id); if (!q?.duty || q.far || !o || !num(k) || !all(dir, 3) || !Number.isInteger(bone) || !ZONE[bone]) return false; const l = q.fig.wp[2].distanceTo(o.now.h), w = v().fromArray(dir).normalize(), n = clamp(k, 0, 1.6), rest = q.look.rest[bone].clone(); if (all(at, 3) && A.fromArray(at).distanceTo(rest) < .6) rest.copy(A); if (l > (kind === 'shot' ? 140 : 5)) return false; const h = { bone, point: q.fig.wp[bone].clone().addScaledVector(w, -.09), normal: w.clone().negate(), rest }; if (kind === 'cut') h.blade = { k: n };
+    q.by = q.prey = o; q.byT = this.game.time; q.preyT = this.game.time + 2.5; if (kind === 'shot' || kind === 'cut') this.as(q, () => q.hit(h, w, n, o.now.h.clone())); else if (BLOWS.includes(kind)) this.as(q, () => strike(q, h, w, n, kind, o.now.h.clone())); return true;
   }
   /** shots in there wake everybody up */
   bang(p, from, quiet) { if (quiet) return; for (const d of this.dens) if (d.on && !d.boss && d.who?.has(p.id) && d.s < 3) { const [a, b, c, e] = d.G.zone[0]; if (from.x > a - 6 && from.x < b + 6 && from.z > c - 6 && from.z < e + 6 && this.game.raid.men(d).length) this.game.raid.alarm(d, null, 'gun'); } }
   // ---------- the ones somebody else runs
   bind(p) {
     if (p.far) return; const T = this, f = p.foe; f.stop(0); p.nerve.reset(); p.prey = null; p.net = true; p.called = true; p.far = { x: p.pos.x, z: p.pos.z, yaw: p.yaw, vx: 0, vz: 0, f: 0, kind: 0, aim: v(), at: 0, first: true }; f.rose = f.provoke = no; if (p.grips.length) for (const g of [...p.grips]) p.people.touch.release(g.o);
-    const send = (kind, h, k, dir) => T.told.push([p.den, [p.berth, kind, h.bone, r2(k), [r2(dir.x), r2(dir.y), r2(dir.z)], h.rest ? [r2(h.rest.x), r2(h.rest.y), r2(h.rest.z)] : 0]]);
+    const send = (kind, h, k, dir) => { const x = [p.den ? p.berth : p.guest, kind, h.bone, r2(k), [r2(dir.x), r2(dir.y), r2(dir.z)], h.rest ? [r2(h.rest.x), r2(h.rest.y), r2(h.rest.z)] : 0]; if (p.den) T.told.push([p.den, x]); else { T.o.watch.told.push(x); p.mine_ = T.game.time; T.game.law.know('officer', T.game.body.head, true); } };
     p.hit = (h, dir, power, from) => { if (p.state === 'gone') return; const z = ZONE[h.bone], fx = p.people.fx; fx.wound(p, h, dir, power, z); fx.hit(p, h, dir, power, z); if (!h.blade) p.people.voice.thud(h.point, power, z); if (p.state === 'up') jolt(p, h, dir, power * .5); else if (p.state === 'down') p.rag.push(h.bone, h.point, dir, power * 9); void from; if (h.blade || T.game.byMe) send(h.blade ? 'cut' : 'shot', h, h.blade ? h.blade.k : power, dir); };
     p.struck = (h, dir, k, kind) => { if (p.state === 'up') jolt(p, h, dir, k * .8, true); send(kind, h, k, dir); }; p.startle = no;
   }
@@ -97,8 +100,11 @@ export class Turf {
   news(id, m) {
     const d = this.dens[m[1]]; if (!d?.on || d.boss !== id || !num(m[2]) || m[2] <= d.last || !Array.isArray(m[5])) return; const now = performance.now(), dt = d.last ? clamp((m[2] - d.last) / 1000, .02, 1) : 0; d.last = m[2]; d.heard = now; const g = this.game;
     if (m[3] !== d.s && [0, 1, 2, 3].includes(m[3])) { d.s = m[3]; if (d.s === 3) g.sound.play('gang-whistle', g.raid.men(d)[0]?.fig.wp[3] ?? g.body.head, .55, 1, 2.4); } if (m[4] && !d.beat) g.raid.won(d); d.beat = !!m[4]; const here = new Set();
-    for (const x of m[5].slice(0, 16)) { if (!all(x, 6) || !d.G.posts[x[0]]) continue; const [b, px, pz, yaw, f, kind] = x, p = d.men[b]; here.add(b); if (!p?.duty) { if (!(f & (GONE | DEAD))) d.want[b] = true; continue; } if (!p.far) this.bind(p); const o = p.far; if (o.first) { o.vx = o.vz = 0; } else if (dt) { const k = .6; o.vx += ((px - o.x) / dt - o.vx) * k; o.vz += ((pz - o.z) / dt - o.vz) * k; const l = Math.hypot(o.vx, o.vz); if (l > 6) { o.vx *= 6 / l; o.vz *= 6 / l; } } o.x = px; o.z = pz; o.yaw = yaw; o.f = f; o.kind = kind | 0; o.at = now; p.beaten = !!(f & BEATEN); if (all(x[6], 3)) o.aim.fromArray(x[6]); if (all(x[7], 5) && x[7][0] !== o.blow) { o.blow = x[7][0]; const [, s, wind, go, how] = x[7]; if (p.foe.on) { p.foe.hit = { s: s > 0 ? 1 : -1, t: 0, wind: clamp(wind, .1, .6), go: clamp(go, .1, .4), low: !!(how & 1), wide: !!(how & 2), done: true }; p.sp.ty.v += s * 2.2; } } }
+    for (const x of m[5].slice(0, 16)) { if (!all(x, 6) || !d.G.posts[x[0]]) continue; const [b, px, pz, yaw, f, kind] = x, p = d.men[b]; here.add(b); if (!p?.duty) { if (!(f & (GONE | DEAD))) d.want[b] = true; continue; } if (!p.far) this.bind(p); this.feed(p, x, dt, now); }
     for (const p of d.men) if (p?.duty && !here.has(p.berth)) { p.duty = false; g.people.count(); }
+  }
+  feed(p, x, dt, now) {
+    const o = p.far, [, px, pz, yaw, f, kind] = x; if (o.first) { o.vx = o.vz = 0; } else if (dt) { const k = .6; o.vx += ((px - o.x) / dt - o.vx) * k; o.vz += ((pz - o.z) / dt - o.vz) * k; const l = Math.hypot(o.vx, o.vz); if (l > 6) { o.vx *= 6 / l; o.vz *= 6 / l; } } o.x = px; o.z = pz; o.yaw = yaw; o.f = f; o.kind = kind | 0; o.at = now; p.beaten = !!(f & BEATEN); if (all(x[6], 3)) o.aim.fromArray(x[6]); if (all(x[7], 5) && x[7][0] !== o.blow) { o.blow = x[7][0]; const [, s, wind, go, how] = x[7]; if (p.foe.on) { p.foe.hit = { s: s > 0 ? 1 : -1, t: 0, wind: clamp(wind, .1, .6), go: clamp(go, .1, .4), low: !!(how & 1), wide: !!(how & 2), done: true }; p.sp.ty.v += s * 2.2; } }
   }
   /** they go where they are said to be, on their own legs */
   steer(p, dt) {
@@ -110,11 +116,14 @@ export class Turf {
   }
   /** before anything else of theirs: on their feet, on the ground, or gone */
   state(p) {
-    const f = p.far.f; if (f & GONE) { if (p.state !== 'gone') { p.fade = 1; p.vanish(); } return; } if (f & DOWN) { if (p.state === 'up' || p.state === 'rise') { p.hp = 60; p.hurtAt = null; p.fall('crumple'); } if (f & DEAD) p.hp = 0; else p.hp = Math.max(p.hp, 30); p.asleep = 9; p.floorT = 1e9; p.hurtAt = null; p.t = Math.min(p.t, 8); } else { p.hp = 60; if (p.state === 'down' && p.t > .5) { p.asleep = 0; p.getUp(); } }
+    const f = p.far.f; if (p.guest !== undefined) { this.o.watch.seat(p, !!(f & RIDE)); if (f & DEAD && !p.was_ && this.game.time - (p.mine_ ?? -9) < 3) this.game.law.know('cop', this.game.body.head, true); p.was_ = !!(f & DEAD); if (p.state === 'ride') { p.hp = f & DEAD ? 0 : 60; p.aboard.quit = 9; return; } } if (f & GONE) { if (p.state !== 'gone') { p.fade = 1; p.vanish(); } return; } if (f & DOWN) { if (p.state === 'up' || p.state === 'rise') { p.hp = 60; p.hurtAt = null; p.fall('crumple'); } if (f & DEAD) p.hp = 0; else p.hp = Math.max(p.hp, 30); p.asleep = 9; p.floorT = 1e9; p.hurtAt = null; p.t = Math.min(p.t, 8); } else { p.hp = 60; if (p.state === 'down' && p.t > .5) { p.asleep = 0; p.getUp(); } }
   }
   /** all of them, in as few numbers as it takes */
   pack(d) {
-    const L = []; for (const p of d.men) { if (!p?.duty) continue; const f = p.foe, n = p.nerve, low = p.state === 'down' || p.state === 'sit', b = (f.on ? ON : 0) | (f.item ? ARMED : 0) | (f.low ? LOW : 0) | (n.mode === 'up' ? UP : 0) | (n.mode === 'cower' ? COWER : 0) | (n.mode === 'flee' ? FLEE : 0) | (low ? DOWN : 0) | (p.state === 'gone' ? GONE : 0) | (p.beaten ? BEATEN : 0) | (p.hp <= 0 ? DEAD : 0) | (p.arms[1].kind === 'aim' && p.arms[1].goal ? AIM : 0), x = [p.berth, r2(p.pos.x), r2(p.pos.z), r2(p.yaw), b, Math.max(0, KINDS.indexOf(f.kind))]; if (f.on) { x.push([r2(f.seenAt.x), r2(f.seenAt.y), r2(f.seenAt.z)]); const h = f.hit; if (h) { h.no ??= this.n = (this.n ?? 0) + 1; x.push([h.no, h.s, r2(h.wind), r2(h.go), (h.low ? 1 : 0) | (h.wide ? 2 : 0)]); } } L.push(x); } return L;
+    return d.men.flatMap(p => p?.duty ? [this.one(p, p.berth)] : []);
+  }
+  one(p, i) {
+    const f = p.foe, n = p.nerve, low = p.state === 'down' || p.state === 'sit', b = (f.on && !(p.cop && !f.item && f.kind === 'pistol') ? ON : 0) | (p.state === 'ride' ? RIDE : 0) | (f.item ? ARMED : 0) | (f.low ? LOW : 0) | (n.mode === 'up' ? UP : 0) | (n.mode === 'cower' ? COWER : 0) | (n.mode === 'flee' ? FLEE : 0) | (low ? DOWN : 0) | (p.state === 'gone' ? GONE : 0) | (p.beaten ? BEATEN : 0) | (p.hp <= 0 ? DEAD : 0) | (p.arms[1].kind === 'aim' && p.arms[1].goal ? AIM : 0), x = [i, r2(p.pos.x), r2(p.pos.z), r2(p.yaw), b, Math.max(0, KINDS.indexOf(f.kind))]; if (f.on) { x.push([r2(f.seenAt.x), r2(f.seenAt.y), r2(f.seenAt.z)]); const h = f.hit; if (h) { h.no ??= this.n = (this.n ?? 0) + 1; x.push([h.no, h.s, r2(h.wind), r2(h.go), (h.low ? 1 : 0) | (h.wide ? 2 : 0)]); } } return x;
   }
   // ---------- the doors and cameras of the big one
   locks() { const s = this.game.secure; return [s.open ? 1 : 0, s.rec ? 1 : 0, s.bell > 0 ? 1 : 0]; }
