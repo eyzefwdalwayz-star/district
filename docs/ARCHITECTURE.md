@@ -83,7 +83,9 @@ Order in a frame: the car moves first and carries you along, then the hands are 
 
 Streets are filled by three modules. `vehicle/curbside.js` keeps the parked cars: each is a slot drawn as a light shape in one go with all others of its kind (`assets/models/parked.bin`, made by `tools/bake-parked.mjs`); within ten metres a real `Car` from a small pool takes its place, and goes back when you are gone. Online a slot is number 300 and up. `people/strollers.js` moves nine people along the pavements near you, in and out where you are not looking. `city/strewn.js` places bins, bags and litter, the same for everybody, and draws only what is near.
 
-`src/people/contacts.js`: the people you can ring for work (Dee, Fitch). Their order shows through `contacts.goal` (HUD, phone, map star) and is saved in `district.contacts`. There is no story: everybody in the city lives in the same world, at the same moment.
+`src/shop/deals.js`: Big Moe and Vince, who buy stolen goods (`st` on a bag slot, `stolen` on a thing in the world); their rooms are in `src/city/buyers.js`, tested by `tools/test/deals.mjs`.
+
+`src/people/contacts.js`: the people you can ring for work (Dee, Fitch, Big Moe, Vince). Their order shows through `contacts.goal` (HUD, phone, map star) and is saved in `district.contacts`. There is no story: everybody in the city lives in the same world, at the same moment.
 
 `src/net/turf.js`: the crews in the hidden places, shared. Whoever is in a place first runs its crew and sends their positions and moods ten times a second to the others who are there; the others show the same people (`person.far`) and report their hits. When the runner leaves, the lowest number among those present takes over. `turf.as(p, fn)` lets a crew member think about another player as if that player were you. Loot (`took`) is told to everybody in the room.
 

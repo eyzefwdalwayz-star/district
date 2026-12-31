@@ -2,6 +2,7 @@
 // They stand where they say they are, know you when you come by, and are the same for everybody.
 import * as THREE from 'three';
 import { Look } from '../people/figure.js';
+import { DEAL } from '../city/buyers.js';
 
 const PI = Math.PI, KEY = 'district.contacts', V = new THREE.Vector3(), GARAGE = [10.4, 35.6, 254.4, 275.6], NAME = { pickup: 'pickup', coupe: 'convertible' }, any = l => l[Math.random() * l.length | 0], flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const line = s => 1.7 + s.length * .062;
@@ -9,6 +10,8 @@ const line = s => 1.7 + s.length * .062;
 export const CAST = {
   dee: { name: 'Dee Marlow', x: -63.2, z: 66.4, yaw: PI, hi: ['There you are. You eating?', 'Quiet night. I like them quiet.', 'Call me if you want to know what I hear.'] },
   fitch: { name: 'Fitch', x: 33.6, z: 262.4, yaw: PI / 2, hi: ['Keep your hands off the paint.', 'You need money, I need cars. Call me.', 'Never seen you before. That’s a compliment.'] },
+  moe: { ...DEAL.moe, name: 'Big Moe', hi: ['Shut the door. What you got?', 'Anybody follow you? Good. Show me.', 'Watches, chains, tools. I pay for the good stuff.', 'My house, my prices.'] },
+  vince: { ...DEAL.vince, name: 'Vince', hi: ['You didn’t see any of this.', 'Put it on the table. Don’t tell me where it’s from.', 'Food, clothes, whatever. Everything sells.', 'Nobody sent you. Got it?'] },
 };
 export class Contacts {
   constructor(game) { this.game = game; this.who = {}; this.looks = {}; this.t = 0; this.load(); for (const c in CAST) game.phone.know(this.contact(c)); }
@@ -30,10 +33,11 @@ export class Contacts {
   sold(q) { q.sold = true; this.gone = q; this.dents = q.car.dents.count; }
   sweep() { const q = this.gone; if (!q) return; const C = this.game.curb; if (q.car && (C.busy(q.car) || flat(q.car.move, this.game.body.head) < 22)) return; if (q.car) C.light(q); q.move = { ...q.home }; q.sold = false; C.set(q); this.gone = null; }
   // ---------- calls
-  contact(id) { const c = CAST[id]; return { n: c.name, what: id === 'dee' ? 'What she hears' : 'Cars nobody sells', talk: (g, ph, say) => id === 'dee' ? this.dee(ph, say) : this.fitch(ph, say) }; }
+  contact(id) { const c = CAST[id]; if (DEAL[id]) return { n: c.name, what: id === 'moe' ? 'Pays for the good stuff' : 'Takes anything', talk: (g, ph, say) => this.dealer(id, ph, say) }; return { n: c.name, what: id === 'dee' ? 'What she hears' : 'Cars nobody sells', talk: (g, ph, say) => id === 'dee' ? this.dee(ph, say) : this.fitch(ph, say) }; }
   dee(ph, say) {
     const { best, d } = this.tip(); if (!best) return say('Nothing worth your while tonight. They all moved their things. Try me again in an hour.', [['All right', () => ph.hang()]]); say(`People talk. ${best} is ${d > 1500 ? 'full to the roof' : d > 600 ? 'worth a visit' : 'nearly empty, but not quite'} right now. You didn’t hear it from me.`, [['Show me where', () => { const p = this.tip(); ph.mark(p.at.x, p.at.z, null); ph.marker.n = p.best; ph.call = null; ph.go('map'); }], ['Not tonight', () => ph.hang()]]);
   }
+  dealer(id, ph, say) { const moe = id === 'moe'; say(moe ? 'Chains, watches, steel. Things with weight. I’m on Orchard Avenue, the tan house with the porch. Walk in like you live there.' : 'Whatever fell off a shelf, I take it. The alley behind the diner, the grey garage with the side door. Go round the shelves.', [['Show me where', () => { const d = DEAL[id]; ph.mark(moe ? -80 : -2.3, moe ? 131 : 129.6, null); ph.marker.n = CAST[id].name; ph.call = null; ph.go('map'); void d; }], ['Later', () => ph.hang()]]); }
   /** which crew has the most lying about today */
   tip() { let best = null, d = 0, at = null; for (const o of this.game.raid.dens) { const q = this.game.raid.left(o); if (q.sum > d) { d = q.sum; best = o.name; at = q.at; } } return { best, d, at }; }
   fitch(ph, say) {

@@ -6,6 +6,7 @@ import { house, reseed, R, pick } from './facade.js';
 import { church } from './church.js';
 import { park } from './park.js';
 import { arms } from './arms.js';
+import { moe } from './buyers.js';
 import { smooth } from '../core/spring.js';
 
 const UP = .12;
@@ -21,7 +22,7 @@ export class Orchard {
   constructor(st, S) {
     this.st = st; this.floors = []; this.g = new THREE.Group(); st.lot.group.add(this.g); this.part = {}; for (const n of ['park', 'aveN', 'aveS', 'vineW', 'vineE']) { this.part[n] = { k: new Kit(0, 1e4), g: new THREE.Group() }; this.g.add(this.part[n].g); } const P = this.part, k = n => P[n].k; reseed(91);
     st.deck = (a, b, c, d, h, to = h, axis = 'z') => { st.floor(a, b, c, d, h, to, axis); this.floors.push(st.floors.pop()); }; st.wheels = (...r) => st.rects.push(r);
-    this.ground(P); this.corners(k('aveN'), k('aveS'), S); this.lots(P, S); church(st, k('aveS'), S, -80.5, 180.5); park(st, k('park'), S); this.eastEnd(k('vineE'), S); this.things(P, S); this.beyond(P); reseed(57); arms(st, k('aveS'), S, house);
+    this.ground(P); this.corners(k('aveN'), k('aveS'), S); this.lots(P, S); church(st, k('aveS'), S, -80.5, 180.5); park(st, k('park'), S); this.eastEnd(k('vineE'), S); this.things(P, S); this.beyond(P); moe(st, k('aveS'), S, this.moe.t, this.moe); reseed(57); arms(st, k('aveS'), S, house);
   }
   make(M) { for (const n in this.part) { const { k, g } = this.part[n]; for (const m of k.meshes(M, M.in)) { g.add(m); m.receiveShadow = !/neon|glow|shadow|glass|far|ceil/.test(m.name); if (/shadow|paint/.test(m.name)) m.renderOrder = 1; if (m.userData.inside) (this.rooms ??= []).push(m); } delete this.part[n].k; } }
   height(x, z) { for (const [x0, x1, z0, z1, h, to, axis] of this.floors) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) return h === to ? h : h + (to - h) * (axis === 'x' ? (x - x0) / (x1 - x0) : (z - z0) / (z1 - z0)); return ground(x, z); }
@@ -29,7 +30,7 @@ export class Orchard {
   /** what you can see from where you are */
   update(game) {
     const H = game.body.head, P = this.part, store = this.store = Math.hypot(H.x + 52, H.z - 118) < 17 && (H.z < 114.4 || H.x > -58 && H.x < -46), vine = H.z > 158, ave = H.x < -56, lake = H.z > 94 && H.z < 115, on = this.near = ave || vine || H.x < -31 && H.z < 90 || lake && H.x < 24 || H.x > 58 && H.z > 104 || H.z > 126 && H.z < 132 && H.x < 10 || store; this.g.visible = on; if (!on) return;
-    P.park.g.visible = H.x < -31 && H.z < 130 || ave; P.aveN.g.visible = ave || lake || store || H.z < 96; const back = H.z > 212 && H.x > -44; /* on Mercer Street the houses are in the way */ P.aveS.g.visible = ave || lake || vine && !back || store || H.z > 124; P.vineW.g.visible = vine && !back || ave && H.z > 96; P.vineE.g.visible = vine || H.x > 58 || ave && H.z > 176; if (H.x > 94 && H.z > 158 && H.z < 182) P.aveS.g.visible = P.vineW.g.visible = false; /* behind the warehouse by the river the far end of the street is hidden */ /* the gun store: seen through its glass front, the office only from inside or from the alley */ const near = store, alley = H.z > 126 && H.z < 132 && H.x > -62.5 && H.x < -40; for (const m of this.rooms) m.visible = m.userData.inside === 'arms' ? near || alley : alley || near && H.z > 114.4;
+    P.park.g.visible = H.x < -31 && H.z < 130 || ave; P.aveN.g.visible = ave || lake || store || H.z < 96; const back = H.z > 212 && H.x > -44; /* on Mercer Street the houses are in the way */ P.aveS.g.visible = ave || lake || vine && !back || store || H.z > 124; P.vineW.g.visible = vine && !back || ave && H.z > 96; P.vineE.g.visible = vine || H.x > 58 || ave && H.z > 176; if (H.x > 94 && H.z > 158 && H.z < 182) P.aveS.g.visible = P.vineW.g.visible = false; /* behind the warehouse by the river the far end of the street is hidden */ /* the gun store: seen through its glass front, the office only from inside or from the alley */ const near = store, alley = H.z > 126 && H.z < 132 && H.x > -62.5 && H.x < -40; for (const m of this.rooms) m.visible = m.userData.inside === 'moe' ? H.x < -72 && H.z > 122 && H.z < 143 : m.userData.inside === 'arms' ? near || alley : alley || near && H.z > 114.4;
   }
   // ---------- what you walk and drive on
   ground(P) {
@@ -69,7 +70,7 @@ export class Orchard {
     };
     const { aveN: { k: N }, aveS: { k: A }, vineW: { k: W }, vineE: { k: E } } = P;
     lot(N, -83, 74.6, 'E', 'two'); lot(N, -83, 85.4, 'E', 'bung'); lot(N, -53, 81.6, 'W', 'side', { w: 7.4 });
-    for (const [z, kind] of [[116.6, 'flat2'], [127.8, 'frame'], [139, 'dead'], [150.2, 'side'], [161.4, 'two']]) lot(A, -83, z, 'E', kind); lot(A, -53, 146.4, 'W', 'two'); lot(A, -53, 157.6, 'W', 'bung');
+    for (const [z, kind] of [[116.6, 'flat2'], [127.8, 'frame'], [139, 'dead'], [150.2, 'side'], [161.4, 'two']]) { const h = lot(A, -83, z, 'E', kind, z === 127.8 ? { open: true } : {}); if (h?.gap) this.moe = h; } lot(A, -53, 146.4, 'W', 'two'); lot(A, -53, 157.6, 'W', 'bung');
     ['bung', 'frame', 'two', 'block', 'block', 'flat2', 'frame', 'dead', 'two', 'bung'].forEach((q, i) => lot(i < 5 ? W : E, -48 + 10.7 * i, 173, 'N', q)); ['block', 'block', 'frame', 'bung', 'dead', 'two', 'garden', 'flat2', 'frame', 'side', 'bung', 'two'].forEach((q, i) => lot(i < 7 ? W : E, -77 + 10.7 * i, 203, 'S', q));
     // fences from house to house: what is behind them is somebody's
     const f = (k, a, b, c, d, i) => fence(k, st, a, b, c, d, { kind: ['board', 'wire', 'board', 'picket', 'board'][i % 5], h: 1.7 }); let j = 0; for (let i = 0; i < 9; i++) if (i !== 3) f(i < 4 ? W : E, Math.max(-48 + 10.7 * i, i === 4 ? -4.3 : -1e3), 170.4, Math.min(-48 + 10.7 * i + 3.3, i === 2 ? -24.3 : 1e3), 170.4, i === 2 ? 0 : j++); f(W, -58, 170.4, -55.4, 170.4, 0); f(E, 48.3, 170.4, 50, 170.4, 0); f(W, -58, 205.6, -55.6, 205.6, 0); for (let i = 2; i < 11; i++) if (i !== 5) f(i < 7 ? W : E, -69.6 + 10.7 * i, 205.6, -69.6 + 10.7 * i + 3.3, 205.6, i === 5 || i === 6 ? 0 : j++); f(E, 48.1, 205.6, 50, 205.6, 0);

@@ -2,6 +2,7 @@
 
 An open-world game for VR headsets that runs in the browser. One stretch of a cold Midwestern city so far: a street under the elevated tracks, shops and a flat you can walk into, people, cars, and a gun store where everything can be taken off the wall and tried in your hands.
 
+- **Selling what you took.** Things you walk out with stay in your bag, marked as stolen. Big Moe on Orchard Avenue pays well for valuables and weapons, Vince behind the garage door in the alley takes anything off a shelf. Use the list on their table, or hold it out and let go.
 - **People to call.** Dee hears which crew is worth a visit today, Fitch buys cars nobody is selling. You can walk up to both of them.
 - **Six weapons**, each with its own model, sound, recoil and way of loading: pistol, revolver, submachine gun, carbine, pump shotgun, bolt rifle
 - **Real handling**: two hands, magazines you pull out and push in, shells one at a time, a swing-out cylinder, a bolt you lift and pull

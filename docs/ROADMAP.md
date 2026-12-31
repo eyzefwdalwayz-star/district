@@ -28,6 +28,7 @@ In this order, each step playable before the next one starts:
 8. **Day and night, weather**, and a map with filters
 8b. **Fuller streets (done, v71)**: parked cars that are all real when you come near, six drivers on two rounds, people passing by, litter
 8c. **Shared world**: no story, one city for everybody. Done: the crews and what they guard, and the police that are after somebody. Next: traffic and passers-by
+8e. **Stolen goods** (done): kept in the bag, sold to Big Moe and Vince
 8d. **Rank and peace** (done): points for work, raids, hold-ups, safes and cars for Fitch; ranks open guns, cars and clothes in the shops; peace keeps a player out of fights with other players
 8e. **Together**: the bank job for two to four players is in (Lake City Bank, Mercer Street). Next: events for the whole city (a money truck), bounties and races
 9. **Multiplayer**: hands to hands, things on the ground, payments, trades, greetings and riding along (done, v52). A safe that keeps money on a server, so that nobody can cheat with it, is still to come; people, traffic and shops are still each player's own; sharing them needs one place that decides, best a small server
