@@ -2,7 +2,7 @@
 // Street lamps are not lights: they are painted into a picture of the city seen from above, which every surface looks itself up in. That costs the same for one lamp or for eighty.
 import * as THREE from 'three';
 
-export const AREA = [-100, 156, 0, 288], [X0, X1, Z0, Z1] = AREA;
+export const AREA = [-100, 156, 0, 352], [X0, X1, Z0, Z1] = AREA;
 /** x: how dark it is, y: how much of that you see from where you are, z: how wet the ground is, w: nothing yet */
 export const U = { nite: { value: new THREE.Vector4() }, pools: { value: null } };
 /** where light comes down from: [x, z, how high, how strong] and shop fronts [x0, x1, z0, z1] */

@@ -184,3 +184,5 @@ Car wash: `src/city/carwash.js` is the building (`street.suds`), `src/shop/suds.
 Bus: `src/vehicle/busline.js` is the road, the stops and the timetable, worked out from the real time so every player sees the same bus. `src/city/bus.js` builds the bus and the shelters, `src/vehicle/bus.js` runs the two of them: waiting for what is in the way and catching up, doors, fares, seats (a `Perch` for you, `Aboard` for everybody else) and the signs. Riders are sent as car 900 and up. Test: `tools/test/bus.mjs`, `online.mjs bus`.
 
 Weights: `src/shop/weights.js`, made by the gym (`src/shop/gym.js`). Strength is kept in `district.weights` and multiplies a punch in `src/people/touch.js`. Both ball courts are built by `src/city/court.js`; the clock is in `src/range/hoop.js`. Test: `tools/test/iron.mjs`.
+
+Depot Street: `src/city/depot.js` (ground, houses, freight yard, what you may walk and drive on), `src/city/public.js` (the station and the hospital; `WAKE` says where `src/xr/health.js` puts you). Both are built with the kits and signs of `src/city/south.js`, which also decides what is drawn from where.

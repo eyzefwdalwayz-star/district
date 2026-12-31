@@ -8,7 +8,7 @@ import { clamp } from '../core/spring.js';
 
 const v = () => new THREE.Vector3(), [V, W, G] = [v(), v(), v()], PI = Math.PI, rnd = (a, b) => a + Math.random() * (b - a), ROAD = 104.6;
 /** the ends of the roads: x, z, which way the car faces */
-const ENDS = [[-70.4, 79, PI], [70.5, 49, PI], [75.4, 193, 0], [-24, 190.4, -PI / 2], [22, 185.6, PI / 2], [-65.6, 170, 0]], AWAY = { x: 0, z: -240, yaw: 0 };
+const ENDS = [[-70.4, 79, PI], [70.5, 49, PI], [75.4, 193, 0], [-24, 190.4, -PI / 2], [22, 185.6, PI / 2], [-65.6, 170, 0], [-48, 326.4, -PI / 2], [75.4, 296, 0]], AWAY = { x: 0, z: -240, yaw: 0 };
 const part = p => p.z < 86 && p.x < 43.4 && p.x > -31 ? 'lot' : p.z > 181 || p.z > 154 && p.x < 62 && p.x > -57 ? 'vine' : p.x > 64 ? 'ave' : p.x < -61 || p.x < -46 && (p.z < 95 || p.z > 114.3) ? 'west' : 'lake';
 export class Patrol extends Driver {
   constructor(law, i, crew) {
