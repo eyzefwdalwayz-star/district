@@ -42,7 +42,7 @@ export class Shelves {
   /** what faces away from you is not drawn; what was taken is filled up again when you are not looking */
   update(dt, H, on) {
     for (const q of this.sets.values()) { const s = q.racks.some(r => on(r) && (!r.n || (H.x - r.c.x) * r.n[0] + (H.z - r.c.z) * r.n[1] > -.35) && Math.hypot(H.x - r.c.x, H.z - r.c.z) < 13); for (const m of q.meshes) m.visible = s; }
-    if ((this.t = (this.t ?? 0) + dt) < 2) return; for (const c of this.cols) if (c.have < c.n && (c.gone += this.t) > 75 && Math.hypot(H.x - c.x, H.z - c.z) > 4.5) { c.have = c.n; this.show(c); } this.t = 0;
+    if ((this.t = (this.t ?? 0) + dt) < 2) return; for (const c of this.cols) if (c.have < c.n && (c.gone += this.t) > (c.rack.r.slow ?? 75) && Math.hypot(H.x - c.x, H.z - c.z) > 4.5) { c.have = c.n; this.show(c); } this.t = 0;
   }
   full() { for (const c of this.cols) if (c.have < c.n) { c.have = c.n; this.show(c); } }
 }

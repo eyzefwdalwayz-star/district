@@ -15,6 +15,7 @@ export const TILLS = {
   wash: { x: -30.85, z: 260.22, k: [0, 1], a: [-1, 0], y: UP + 1, cash: ['20', '10', '10', '5', '5'] },
   motors: { x: 57.35, z: 221.25, k: [0, -1], a: [-1, 0], y: UP + 1, cash: ['20', '20', '20', '20', '10', '10'] },
   bank: { x: 19.6, z: 229.72, k: [0, -1], a: [-1, 0], y: UP + 1, cash: ['20', '20', '20', '20', '20', '10', '10'] },
+  gems: { x: 223.4, z: 122.52, k: [0, 1], a: [-1, 0], y: UP + 1, cash: ['20', '20', '20', '20', '20', '10'] },
   gas: { x: 102.55, z: 118.3, k: [0, -1], a: [-1, 0], y: UP + 1, cash: ['20', '10', '10', '5'] },
 };
 const SAYS = {
@@ -27,6 +28,7 @@ const SAYS = {
   wash: { up: ['Easy! It’s quarters. It’s mostly quarters.', 'Hands are up! Hands are up.'], open: ['Okay. Drawer’s open. Take it.', 'You know how heavy this is going to be?'], end: ['That’s everything. Please go.', 'That’s it. Take the lint too.'], none: ['It’s empty. You were here already.'], slow: ['It sticks! The drawer sticks!'] },
   motors: { up: ['Whoa, whoa! We can talk about the price!', 'Okay! Hands up, look, hands up!'], open: ['There’s not much. People pay by card.', 'The drawer. I’m going to the drawer.'], end: ['That’s every bill in here, I swear.', 'That’s it. Please don’t scratch the red one.'], none: ['It’s empty! Somebody beat you to it!'], slow: ['Easy. My hands are shaking.'] },
   bank: { up: ['Oh my. Okay. Hands up, see?', 'Please stay calm. I’m trying to.'], open: ['The drawer. Slowly. It’s all in order.', 'Small notes only. The rest is in the vault.'], end: ['That’s the whole drawer. The vault needs two people.', 'That’s it. Please go.'], none: ['Somebody was here before you.'], slow: ['I’m counting. Sorry. Habit.'] },
+  gems: { up: ['All right. My hands are up. Mind the glass.', 'My father was robbed four times. He was calmer than you.'], open: ['The drawer. There. People pay by card, you know.', 'Slowly. I am opening it slowly.'], end: ['That is the drawer. Now leave.', 'That is all of it. Do not touch the pearls.'], none: ['Empty. You were already here.'], slow: ['It is an old drawer. Patience.'] },
   gas: { up: ['Okay! Okay! Don’t!', 'Not again. Please, not again.'], open: ['I only get tens and fives here. Look.', 'It’s opening. It sticks. Wait.'], end: ['That’s it. That’s the whole night.', 'There’s no more. Just go.'], none: ['Somebody already took it all!'], slow: ['Don’t point it at my face, okay?'] },
 };
 export class Holdup {

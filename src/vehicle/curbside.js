@@ -5,7 +5,7 @@ import { COUPE, TRUCK } from './spec.js';
 import { manyCars } from '../weapons/material.js';
 import { file } from '../core/fresh.js';
 import { overlap } from './garage.js';
-import { DEPOT_ST, LAKE, FOUNDRY, VINE, MERCER, ORCHARD_AVE } from './roads.js';
+import { QUAY, MERID, HARBOR, UNION, DEPOT_ST, LAKE, FOUNDRY, VINE, MERCER, ORCHARD_AVE } from './roads.js';
 import { STOPS as BUS } from './busline.js';
 import { STOPS } from '../shop/haul.js';
 import { GANGS } from '../city/gangs.js';
@@ -18,7 +18,8 @@ const CURBS = [
   ['x', LAKE - 4.98, -55, 58, E, .66], ['x', LAKE + 5, -55, 58, -E, .62], ['z', FOUNDRY - 5.7, 30, 92, Math.PI, .5], ['z', FOUNDRY + 5.8, 58, 92, 0, .5], ['z', FOUNDRY - 5.7, 118, 176, Math.PI, .55], ['z', FOUNDRY + 5.8, 118, 176, 0, .5],
   ['x', VINE - 5, -56, 58, E, .72], ['x', VINE + 5, -56, 58, -E, .7], ['z', ORCHARD_AVE + 5, 72, 92, 0, .6], ['z', ORCHARD_AVE - 5, 72, 92, Math.PI, .6], ['z', ORCHARD_AVE + 5, 118, 176, 0, .7], ['z', ORCHARD_AVE - 5, 118, 176, Math.PI, .7],
   ['z', ORCHARD_AVE + 5, 200, 232, 0, .5], ['z', ORCHARD_AVE - 5, 200, 232, Math.PI, .5], ['x', MERCER - 5, -56, 58, E, .55], ['x', MERCER + 5, -56, 58, -E, .55], ['z', FOUNDRY - 5.7, 200, 232, Math.PI, .4], ['z', FOUNDRY + 5.8, 200, 232, 0, .4],
-  ['z', ORCHARD_AVE + 5, 260, 310, 0, .5], ['z', ORCHARD_AVE - 5, 260, 314, Math.PI, .55], ['z', FOUNDRY - 5.7, 260, 310, Math.PI, .45], ['z', FOUNDRY + 5.8, 260, 314, 0, .5], ['x', DEPOT_ST - 5, -58, 62, E, .4], ['x', DEPOT_ST + 5, -58, 62, -E, .55]];
+  ['z', ORCHARD_AVE + 5, 260, 310, 0, .5], ['z', ORCHARD_AVE - 5, 260, 314, Math.PI, .55], ['z', FOUNDRY - 5.7, 260, 310, Math.PI, .45], ['z', FOUNDRY + 5.8, 260, 314, 0, .5], ['x', DEPOT_ST - 5, -58, 62, E, .4], ['x', DEPOT_ST + 5, -58, 62, -E, .55],
+  ['x', LAKE - 4.98, 178, 236, E, .6], ['x', LAKE + 5, 178, 236, -E, .6], ['z', QUAY - 4.98, 44, 90, 0 + Math.PI, .6], ['z', QUAY + 5, 44, 90, 0, .6], ['z', QUAY - 4.98, 120, 168, Math.PI, .6], ['z', QUAY + 5, 120, 168, 0, .6], ['z', MERID - 4.98, 44, 90, Math.PI, .6], ['z', MERID + 5, 44, 90, 0, .65], ['z', MERID - 4.98, 120, 168, Math.PI, .6], ['z', MERID + 5, 120, 168, 0, .6], ['x', HARBOR - 4.98, 178, 236, E, .6], ['x', HARBOR + 5, 178, 236, -E, .6], ['x', UNION - 4.98, 178, 236, E, .6], ['x', UNION + 5, 178, 236, -E, .6]];
 /** nobody parks here: ways in, crossings, doors that open for cars. x, z, how much room */
 const CLEAR = [[6, 99, 9.5], [18, 110, 5], [-10, 104.6, 4], [-62, 104.6, 4], [61, 104.6, 4], [23, 249, 7], [34, 239, 7.5], [66, 130, 8], [66, 144, 7], [66, 57.6, 9], [80, 118, 6], [80, 126, 6], [80, 172, 7], [80, 100, 6], [80, 47, 9], [-5, 249, 5], [-31, 249, 8], [-25, 319, 9], [35, 319, 9], [-36, 329, 5.5], [17, 329, 7]];
 const PAINT = ['#7a2f28', '#b9b09a', '#2f4a66', '#3f5147', '#8c8f8b', '#c2b48a', '#22252b', '#d6d2c4', '#5b3f2f', '#6b7a58', '#8a7a9a', '#a0522d', '#31353b', '#9fb0b8'], KIND = { coupe: COUPE, pickup: TRUCK };

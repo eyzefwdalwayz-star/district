@@ -186,3 +186,5 @@ Bus: `src/vehicle/busline.js` is the road, the stops and the timetable, worked o
 Weights: `src/shop/weights.js`, made by the gym (`src/shop/gym.js`). Strength is kept in `district.weights` and multiplies a punch in `src/people/touch.js`. Both ball courts are built by `src/city/court.js`; the clock is in `src/range/hoop.js`. Test: `tools/test/iron.mjs`.
 
 Depot Street: `src/city/depot.js` (ground, houses, freight yard, what you may walk and drive on), `src/city/public.js` (the station and the hospital; `WAKE` says where `src/xr/health.js` puts you). Both are built with the kits and signs of `src/city/south.js`, which also decides what is drawn from where.
+
+Downtown: `src/city/downtown.js` (ground, bridge, towers, blocks, square, what you may walk on; its groups are shown by where you stand, and `feet` stands in for the streets from far away) and `src/city/gems.js` (the jeweller, `inside: 'gems'`). `near` in `src/vehicle/roads.js` gives the closest piece of road; the police use it everywhere outside the first blocks.

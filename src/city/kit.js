@@ -10,7 +10,7 @@ const cols = new Map(), col = c => { let k = cols.get(c); if (!k) cols.set(c, k 
 const shade = y => .66 + .34 * smooth(-.2, 3.4, y);
 export class Kit {
   constructor(x0, step) { this.x0 = x0; this.step = step; this.m = new Map(); this.inside = false; this.n = 0; }
-  bin(mat, x) { const key = (this.inside ? this.inside + '|' : '') + mat + '|' + (this.inside || /glow|neon|far|metal|check|shadow|paint|glass|ceil/.test(mat) ? 0 : Math.floor((x - this.x0) / this.step)); let b = this.m.get(key); if (!b) this.m.set(key, b = { mat, inside: this.inside, P: [], N: [], U: [], C: [], I: [] }); return b; }
+  bin(mat, x) { const key = (this.inside ? this.inside + '|' : '') + mat + '|' + (this.inside || /glow|neon|far|metal|check|shadow|paint|glass|ceil|office|curtain/.test(mat) ? 0 : Math.floor((x - this.x0) / this.step)); let b = this.m.get(key); if (!b) this.m.set(key, b = { mat, inside: this.inside, P: [], N: [], U: [], C: [], I: [] }); return b; }
   /** four corners, counter-clockwise from outside. uv in the same order; k = brightness of each corner */
   quad(mat, a, b, c, d, color, uv, k, alpha) {
     const o = this.bin(mat, (a[0] + c[0]) / 2), ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const q = [a, b, c, d], K = col(color); o.I.push(this.n++);

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Kit, Side } from './kit.js';
 import { smooth, clamp } from '../core/spring.js';
 
-const L = 14.4, GAP = .7, LO = -132, HI = 172, V = new THREE.Vector3();
+const L = 14.4, GAP = .7, LO = -132, HI = 322, V = new THREE.Vector3();
 export class Train {
   constructor(st, M) {
     this.st = st; this.t = 14; this.way = 1; this.x = -999; this.g = new THREE.Group(); const k = new Kit(0, 1e4), h = L / 2, w = 1.38, y0 = .95, y1 = 3.55, steel = '#b9bec0', win = (F) => { const W = L; F.face('metal', 0, W, y0, y0 + .85, 0, steel, [[0, 0], [W, 0], [W, 2.4], [0, 2.4]], true); F.face('flat', 0, W, y0 + .85, y0 + 1, .012, '#2c5a86', null, true); F.face('flat', 0, W, y0 + 1, y0 + 1.03, .012, '#c23a2a', null, true); F.face('flat', 0, W, y0 + 1.03, y1, 0, '#c9cdce', null, true); for (const a of [2.6, W - 3.9]) { F.face('flat', a, a + 1.3, y0 + .05, y1 - .35, .024, '#a9aeb0', null, true); for (const s of [.08, .7]) F.face('glow', a + s, a + s + .52, y0 + 1.05, y1 - .5, .05, '#8a8468', null, true); F.face('flat', a + .64, a + .66, y0 + .05, y1 - .35, .037, '#4a4e50', null, true); } for (const [a, b] of [[.5, 2.3], [4.3, 5.7], [5.9, 7.1], [7.3, 8.5], [8.7, 10.1], [W - 2.3, W - .5]]) { F.face('flat', a - .05, b + .05, y0 + 1.12, y1 - .42, .024, '#3a3e40', null, true); F.face('glow', a, b, y0 + 1.17, y1 - .47, .037, '#9a9272', null, true); for (let q = a + .3; q < b - .2; q += .62) if ((q * 7 | 0) % 3) { F.face('flat', q, q + .26, y0 + 1.17, y0 + 1.42, .05, '#2a2826', null, true); F.face('flat', q + .05, q + .2, y0 + 1.42, y0 + 1.62, .05, '#2f2a26', null, true); } } };
