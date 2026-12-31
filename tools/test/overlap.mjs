@@ -1,6 +1,6 @@
 // Finds places where two surfaces lie on top of each other and would flicker: node tools/test/overlap.mjs [gap in metres]
 import { rig } from './rig.mjs';
-const gap = +(process.argv[2] ?? .003), r = await rig({ W: 200, H: 200, query: process.argv[3] ?? '' });
+const gap = +(process.argv[2] ?? .003), r = await rig({ W: 200, H: 200, query: process.argv[3] || '?keep' });
 const out = await r.run(gap => {
   const G = window.game, T3 = T.THREE, tris = [], a = new T3.Vector3(), b = new T3.Vector3(), c = new T3.Vector3(), n = new T3.Vector3(), e = new T3.Vector3(), C = new T3.Color(); G.renderer.setAnimationLoop(null);
   const roots = [...G.range.lot.group.children, G.range.furn]; for (const root of roots) root.updateMatrixWorld(true);
