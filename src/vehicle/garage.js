@@ -30,7 +30,7 @@ export class Garage {
   /** a car that does not stop for you */
   run(dt) { this.hurtT = (this.hurtT ?? 0) - dt; if (this.hurtT > 0 || this.list.some(c => c.yours)) return; const H = this.game.body.head; for (const c of this.list) { if (c.speed < 2.4) continue; V.copy(H).setY(.5).applyMatrix4(c.inv); if (Math.abs(V.x) > c.half[0] + .3 || Math.abs(V.z) > c.half[1] + .35) continue; this.hurtT = 1.2; this.game.health.hurt(10 + c.speed * 4.2, c.root.position, 'punch'); this.game.sound.play('car-knock', W.copy(H).setY(1), clamp(.3 + c.speed * .06), 1, 2); for (const h of Object.values(this.game.hands)) h.input.buzz(1, 120); c.move.u *= .85; } }
   /** a car is in somebody's way: p is pushed out */
-  block(p, moving) { for (const c of this.list) c.block(p, moving); }
+  block(p, moving) { this.game.curb?.block(p); for (const c of this.list) c.block(p, moving); }
   round(p, w, not) { for (const c of this.list) if (c !== not) c.round(p, w); }
   /** the truck you stand in the back of */
   get deck() { return this.truck.bed.you ? this.truck.bed : null; }
@@ -40,7 +40,7 @@ export class Garage {
   rock(p, clear) { for (const c of this.list) { const d = c.root.position.distanceTo(p); if (d > 6.5) continue; const k = clamp(1 - (d - 1.2) / 5); if (d < 5.2 && c.panes) for (const s of ['L', 'R']) if (clear(c.panes[s].node.getWorldPosition(W)) || Math.random() < k * .5) c.shatter(s); c.rock(p, k); } }
   // ---------- metal on metal
   meet(dt) {
-    this.crashT -= dt; const L = this.list; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+    this.crashT -= dt; const L = this.list; this.game.curb?.meet(L); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
       const a = L[i], b = L[j], h = overlap(a.move, b.move, a.half, b.half); if (!h) continue; const A = a.move, B = b.move, va = speed(A, V), vb = speed(B, W), vn = (va.x - vb.x) * h.nx + (va.z - vb.z) * h.nz, all = a.spec.mass + b.spec.mass, ka = b.spec.mass / all, kb = 1 - ka, d = h.d + .002; A.x += h.nx * d * ka; A.z += h.nz * d * ka; B.x -= h.nx * d * kb; B.z -= h.nz * d * kb; b.settle = a.settle = 1;
       if (vn < 0) { const J = -vn * 1.24; A.knock(h.nx * J * ka, h.nz * J * ka, h.px, h.pz); B.knock(-h.nx * J * kb, -h.nz * J * kb, h.px, h.pz); const hit = -vn; if (hit > .6 && this.crashT < 0) { this.crashT = .22; const at = V.set(h.px, .6 + A.y, h.pz).clone(); this.game.sound.play('car-crash', at, clamp(hit * .1, .14, 1), 1.1 - clamp(hit / 60, 0, .2), 2.5); for (const c of [a, b]) { c.shake(clamp(hit * .12, .2, 1), 90); if (!c.pilot?.on || c.bed) c.crewJolt(hit); } a.wrecked(hit * 2 * ka, h); b.wrecked(hit * 2 * kb, { nx: -h.nx, nz: -h.nz }); if (hit > 2) for (let k = 0; k < 4; k++) this.game.fx.impact({ point: at.clone().setY(at.y - .2 + k * .12), normal: W.set(h.nx * (k % 2 ? 1 : -1), .3, h.nz * (k % 2 ? 1 : -1)).normalize().clone() }, 'steel'); for (const c of [a, b]) c.pilot?.rammed(hit, c === a ? b : a); } }
       a.place(0); b.place(0);

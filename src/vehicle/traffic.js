@@ -2,14 +2,16 @@
 import * as THREE from 'three';
 import { Car } from './car.js';
 import { Driver } from './driver.js';
+import { TRUCK } from './spec.js';
+import { load } from '../core/pace.js';
 import { LANES } from './roads.js';
 import { settings } from '../core/settings.js';
 import { clamp } from '../core/spring.js';
 import { GANGS } from '../city/gangs.js';
 
-const G = new THREE.Vector3(), V = new THREE.Vector3(), AWAY = { x: 40, z: -240, yaw: 0 }, rnd = (a, b) => a + Math.random() * (b - a), PAINT = [['#8c2f2a', 'SOLANO'], ['#d6d2c4', 'MERIDIAN'], ['#38546b', 'SOLANO']];
+const G = new THREE.Vector3(), V = new THREE.Vector3(), AWAY = { x: 40, z: -240, yaw: 0 }, rnd = (a, b) => a + Math.random() * (b - a), PAINT = [['#8c2f2a', 'SOLANO'], ['#d6d2c4', 'MERIDIAN'], ['#38546b', 'SOLANO'], ['#4d5a48', 'HOLLIS', TRUCK], ['#26282d', 'MERIDIAN'], ['#a58a52', 'SOLANO']];
 class Commuter extends Driver {
-  constructor(traffic, i, p) { const g = traffic.game, car = new Car(g, g.range.lot, { paint: PAINT[i % PAINT.length][0], name: PAINT[i % PAINT.length][1], at: { ...AWAY, x: AWAY.x + i * 8 } }); super(car, g.garage); car.light = .7; this.i = i; this.p = p; this.lane = LANES[i % 2]; this.duty = false; this.late = rnd(1, 3) + i * 2; this.hide(); }
+  constructor(traffic, i, p) { const g = traffic.game, car = new Car(g, g.range.lot, { paint: PAINT[i % PAINT.length][0], name: PAINT[i % PAINT.length][1], at: { ...AWAY, x: AWAY.x + i * 8 } }, PAINT[i % PAINT.length][2]); super(car, g.garage); car.light = .7; this.i = i; this.p = p; this.lane = LANES[i % 4]; this.duty = false; this.late = rnd(1, 3) + i * 2; this.hide(); }
   reset() { super.reset(); this.k = 0; this.waitT = 0; this.past = -1; this.patience = 0; this.stuck = 0; this.gone = 0; }
   get hunting() { return false; }
   get over() { return super.over; }
@@ -45,6 +47,6 @@ class Commuter extends Driver {
 }
 export class Traffic {
   constructor(game) { this.game = game; this.cars = game.people.motor.map((p, i) => new Commuter(this, i, p)); }
-  update(dt) { if (dt <= 0) return; const g = this.game, H = g.body.head, out = H.z > 84 || H.x > 43 || H.x < -31, busy = g.law?.cars.filter(c => c.duty).length ?? 0, n = settings.traffic && !g.range.hall ? this.cars.length - busy : 0; this.cars.forEach((c, i) => c.tick(dt, out && i < n)); }
+  update(dt) { if (dt <= 0) return; const g = this.game, H = g.body.head, out = H.z > 84 || H.x > 43 || H.x < -31, busy = g.law?.cars.filter(c => c.duty).length ?? 0, n = settings.traffic && !g.range.hall ? Math.max(2, Math.round(this.cars.length * load.people)) - busy : 0; this.cars.forEach((c, i) => c.tick(dt, out && i < n)); }
   reset() { for (const c of this.cars) if (c.duty && !c.car.yours) c.hide(); }
 }

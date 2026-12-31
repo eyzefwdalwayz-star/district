@@ -17,10 +17,10 @@ export function along(path, on) {
 // ---------- the big round, one lane each way
 const BACK = 2.6; /* from the middle of a car to its bumper */
 /** points a metre apart: [x, z, how fast], and where to stop. dir 1: east along Lake Street first */
-function lane(dir) {
-  const o = 2.4, k = 1.75, R = 7.5, C = dir > 0 ? [[ORCHARD_AVE + o, LAKE + k], [FOUNDRY - o, LAKE + k], [FOUNDRY - o, VINE - o], [ORCHARD_AVE + o, VINE - o]] : [[FOUNDRY + o, LAKE - k], [ORCHARD_AVE - o, LAKE - k], [ORCHARD_AVE - o, VINE + o], [FOUNDRY + o, VINE + o]], P = [], n = C.length;
+function lane(dir, end = VINE) {
+  const o = 2.4, k = 1.75, R = 7.5, C = dir > 0 ? [[ORCHARD_AVE + o, LAKE + k], [FOUNDRY - o, LAKE + k], [FOUNDRY - o, end - o], [ORCHARD_AVE + o, end - o]] : [[FOUNDRY + o, LAKE - k], [ORCHARD_AVE - o, LAKE - k], [ORCHARD_AVE - o, end + o], [FOUNDRY + o, end + o]], P = [], n = C.length;
   for (let i = 0; i < n; i++) { const a = C[i], b = C[(i + 1) % n], c = C[(i + 2) % n], l = len(a, b), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], m = len(b, c), v = [(c[0] - b[0]) / m, (c[1] - b[1]) / m]; for (let s = R; s < l - R; s++) P.push([a[0] + u[0] * s, a[1] + u[1] * s, 8.6]); const p = [b[0] - u[0] * R, b[1] - u[1] * R], q = [b[0] + v[0] * R, b[1] + v[1] * R]; for (let j = 0; j < 12; j++) { const t = j / 12, w = 1 - t; P.push([p[0] * w * w + 2 * b[0] * w * t + q[0] * t * t, p[1] * w * w + 2 * b[1] * w * t + q[1] * t * t, 4.3]); } }
-  const stops = (dir > 0 ? [[ORCHARD_AVE + o, 115.6 + BACK], [-57.4 + BACK, VINE - o]] : [[ORCHARD_AVE - o, 177.7 - BACK], [60.7 - BACK, VINE + o], [FOUNDRY + o, 115.3 + BACK]]).map(s => { let b = 0; P.forEach((p, i) => { if (len(p, s) < len(P[b], s)) b = i; }); return b; });
+  const stops = (dir > 0 ? [[ORCHARD_AVE + o, 115.6 + BACK], [-57.4 + BACK, end - o]] : [[ORCHARD_AVE - o, end - 10.3 - BACK], [60.7 - BACK, end + o], [FOUNDRY + o, 115.3 + BACK]]).map(s => { let b = 0; P.forEach((p, i) => { if (len(p, s) < len(P[b], s)) b = i; }); return b; });
   /* slow down in time for the corners */ for (let r = 0; r < 2; r++) for (let i = P.length - 1; i >= 0; i--) { const v = P[(i + 1) % P.length][2]; P[i][2] = Math.min(P[i][2], Math.sqrt(v * v + 2 * 1.9)); } return { P, stops };
 }
-export const LANES = [lane(1), lane(-1)];
+export const LANES = [lane(1), lane(-1), lane(1, MERCER), lane(-1, MERCER)];

@@ -51,7 +51,7 @@ export class Online {
   // ---------- who is here
   hi(to, ask) { if (this.on) this.send(['hi', { n: this.name, l: this.look, ...this.cut && { c: this.cut }, ...ask && { q: 1 } }], to); }
   /** somebody came in: say who you are, and which cars you left where */
-  hello(id) { this.hi(id); const L = [...this.drove].map(i => [i, this.byId(i)?.move]).filter(([i, m]) => m && !this.byId(i).net).map(([i, m]) => [i, r3(m.x), r3(m.z), r3(m.yaw)]); if (L.length) this.send(['c', L], id); this.give.hello(id); this.game.nest?.hello(id); this.game.fleet?.tell(id); }
+  hello(id) { this.hi(id); const L = [...this.drove].map(i => [i, this.at(i)?.move]).filter(([i, m]) => m && !this.at(i).net).map(([i, m]) => [i, r3(m.x), r3(m.z), r3(m.yaw)]); if (L.length) this.send(['c', L], id); this.give.hello(id); this.game.nest?.hello(id); this.game.fleet?.tell(id); }
   /** their body: one that is already there, if somebody with that face left before */
   body(look) { const i = this.pool.findIndex(o => o.tone === look); if (i >= 0) return this.pool.splice(i, 1)[0]; const P = this.game.people; return new Other(P, P.looks[look], P.list.length + this.slot++, look); }
   known(id, m) {
@@ -98,26 +98,28 @@ export class Online {
     for (let i = this.smokes.length; i--;) { const s = this.smokes[i]; if ((s.t += dt) > 22) { s.o.gone = true; s.o.root.removeFromParent(); this.smokes.splice(i, 1); } }
   }
   // ---------- cars. The same car has the same number in every headset
-  number(c) { let i = this.cars.indexOf(c); if (i >= 0) return i; if ((i = this.game.fleet?.number(c) ?? -1) >= 0) return i; i = this.game.traffic.cars.findIndex(o => o.car === c); if (i >= 0) return 100 + i; i = this.game.law.cars.findIndex(o => o.car === c); return i >= 0 ? 200 + i : -1; }
-  byId(i) { if (i >= 1000) return this.game.fleet?.byId(i); return i < 100 ? this.cars[i] : (i < 200 ? this.game.traffic.cars[i - 100] : this.game.law.cars[i - 200])?.car; }
+  number(c) { let i = this.cars.indexOf(c); if (i >= 0) return i; if ((i = this.game.fleet?.number(c) ?? -1) >= 0) return i; if (c.slot) return this.game.curb.number(c); i = this.game.traffic.cars.findIndex(o => o.car === c); if (i >= 0) return 100 + i; i = this.game.law.cars.findIndex(o => o.car === c); return i >= 0 ? 200 + i : -1; }
+  /** the same without making a parked one real */
+  at(i) { return i >= 300 && i < 1000 ? this.game.curb?.at(i) : this.byId(i); }
+  byId(i) { if (i >= 1000) return this.game.fleet?.byId(i); if (i >= 300) return this.game.curb?.byId(i); return i < 100 ? this.cars[i] : (i < 200 ? this.game.traffic.cars[i - 100] : this.game.law.cars[i - 200])?.car; }
   /** the car somebody says they drive, made ready for them; nothing if you are in it yourself */
   car(i, who) {
     const c = this.byId(i); if (!c) return null; if (c.net === who) return c; if (i >= 1000 && who.id !== i - 1000 && !(i - 1000 === this.line.me ? c.mine?.share : c.share)) return null; if (c.net) return null; if (c.yours && !c.seat.side || c.seat.job && !c.seat.side) { if (who.id < this.line.me && c.seated) c.seat.leave(-1); return null; }
-    if (i >= 100 && i < 1000) { const o = c.pilot; if (o.duty) o.hide(); o.loan = true; this.loans.set(c, 0); if (!this.game.garage.list.includes(c)) this.game.garage.list.push(c); c.root.visible = c.blob.visible = true; } for (const p of [...c.crew]) if (p && p !== who && !p.net) { p.aboard.reset(); p.state = 'up'; p.vanish(); } if (c.pilot?.dead) c.pilot.dead = 0; c.net = who; this.drove.delete(i); return c;
+    if (i >= 100 && i < 300) { const o = c.pilot; if (o.duty) o.hide(); o.loan = true; this.loans.set(c, 0); if (!this.game.garage.list.includes(c)) this.game.garage.list.push(c); c.root.visible = c.blob.visible = true; } for (const p of [...c.crew]) if (p && p !== who && !p.net) { p.aboard.reset(); p.state = 'up'; p.vanish(); } if (c.pilot?.dead) c.pilot.dead = 0; c.net = who; this.drove.delete(i); return c;
   }
   freed(c, who) { if (c.net === who) { c.net = null; c.move.u = 0; c.settle = .5; if (this.loans.has(c)) this.loans.set(c, .01); } }
   /** a car somebody else drives goes where they are with it */
   tow(c, dt) {
     const o = c.net.now.car, s = c.move; if (!o || !c.net.car_) return; s.x = o[1]; s.y = o[2]; s.z = o[3]; s.yaw = s.way = o[4]; s.pitch = o[5]; s.roll = o[6]; const du = (o[7] - s.u) / Math.max(dt, .004); s.u = o[7]; s.px = s.pz = 0; s.turn = o[8]; s.rpm = o[9]; s.gear = o[10]; s.spin = (s.spin ?? 0) + s.u * dt / .33; if (c.wheel && num(o[11])) c.wheel.turn = o[11]; if ('lean' in s) s.lean = o[6]; c.gas += (clamp(du * .25 + Math.abs(s.u) * .02) - c.gas) * Math.min(1, dt * 6); c.brake = du * Math.sign(s.u || 1) < -2.5 ? 1 : 0; c.on = true; c.offT = 0; c.place(dt);
   }
-  parked(L) { if (!Array.isArray(L)) return; for (const x of L.slice(0, 20)) { if (!all(x, 4) || x[0] >= 100 && x[0] < 1000) continue; const c = this.byId(x[0]); if (!c || c.net || c.yours || c.driven || this.drove.has(x[0])) continue; c.move.put(x[1], x[2], x[3]); c.settle = 1; c.place(0); } }
+  parked(L) { if (!Array.isArray(L)) return; for (const x of L.slice(0, 20)) { if (!all(x, 4) || x[0] >= 100 && x[0] < 300 || Math.abs(x[1]) > 140 || Math.abs(x[2]) > 300) continue; const c = this.at(x[0]); if (!c || c.net || c.yours || c.driven || this.drove.has(x[0])) continue; if (x[0] >= 300 && x[0] < 1000) { this.game.curb.put(...x); continue; } c.move.put(x[1], x[2], x[3]); c.settle = 1; c.place(0); } }
   garage(dt) { for (const [c, t] of this.loans) { if (c.net) continue; if (c.yours) { this.loans.set(c, .01); continue; } const n = t + dt; this.loans.set(c, n); if (n > 45 && c.root.position.distanceTo(this.game.body.head) > 25 || !this.on) { this.loans.delete(c); c.pilot.loan = false; c.pilot.hide(); } } }
   // ---------- a frame
   update(dt, real) {
     if (this.told && !this.game.health.down) { this.game.hud.note(this.told); this.told = ''; } /* you read it when you are awake again */
     if (this.toss.length || this.smokes.length) this.fly(dt); if (this.loans.size) this.garage(dt); this.drift(real); if (!this.on) return; this.aside(real); if (this.game.health.down) { this.early = 12; this.safe = this.game.time + 5; } const g = this.game, now = performance.now(); if (now - (this.awake ?? now) > 3000) for (const p of this.players.values()) p.last = now; /* it was you who slept */ this.awake = now; if (this.count > 0 && (this.count -= real) <= 0 && !this.code) { const n = this.players.size; g.hud.note(n ? `You are online with ${n} other${n > 1 ? 's' : ''}` : 'You are online. Nobody else is here yet'); } this.voice.update(); this.give.update(real);
     for (const [id, L] of this.hits) this.send(['h', L], id); this.hits.clear(); if (this.shots.length) { this.send(['x', this.shots]); this.shots = []; }
-    const at = g.garage.list.find(c => c.seated), me = at?.steers ? at : null; if (me) { const i = this.number(me); if (i >= 0 && i < 100) this.drove.add(i); if (me !== this.sat) this.sat = me; } else if (this.sat) { const i = this.number(this.sat), m = this.sat.move; if (Math.abs(m.u) < .1) { this.sat = null; if (i >= 0 && (i < 100 || i >= 1000)) this.send(['c', [[i, r3(m.x), r3(m.z), r3(m.yaw)]]]); } }
+    const at = g.garage.list.find(c => c.seated), me = at?.steers ? at : null; if (me) { const i = this.number(me); if (i >= 0 && (i < 100 || i >= 300 && i < 1000)) this.drove.add(i); if (me !== this.sat) this.sat = me; } else if (this.sat) { const i = this.number(this.sat), m = this.sat.move; if (Math.abs(m.u) < .1) { this.sat = null; if (i >= 0 && (i < 100 || i >= 300)) this.send(['c', [[i, r3(m.x), r3(m.z), r3(m.yaw)]]]); } }
     // nobody hears twenty times a second what a slower line can't carry
     const n = this.players.size; if (!n) return; this.t -= real; this.slow -= real; if (this.t > 0) return; this.t = .05; const s = JSON.stringify(['s', Math.round(now), this.mine(at)]); const left = this.voice.fast(s, [...this.players.keys()]); if (left.length && this.slow <= 0) { this.slow = n < 4 ? .066 : n < 6 ? .1 : .15; const m = JSON.parse(s); if (left.length === n) this.send(m); else for (const id of left) this.send(m, id); }
     for (const p of [...this.players.values()]) { if (now - p.last > 25000) this.gone(p.id); }
