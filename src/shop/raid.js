@@ -53,9 +53,14 @@ export class Raid {
   about(name) { const d = this.dens.find(q => q.name === name); if (!d) return null; const S = d.on ? d.stock : this.today(d), left = S.list.filter((q, i) => q && !d.got.took.includes(i)).length; return { crew: d.G.crew, level: LEVEL[d.G.level], state: !d.got.took.length ? 'Not touched lately' : left ? 'Something left' : 'Cleaned out' }; }
   // ---------- coming close, going away
   enter(d) {
-    d.on = true; d.s = 0; d.t = d.seen = 0; d.told = 0; d.beat = false; d.stock = this.today(d); d.stock.list.forEach((q, i) => { if (q && !d.got.took.includes(i)) d.items.push({ i, q }); });
+    d.on = true; d.s = 0; d.t = d.seen = 0; d.told = 0; d.beat = false; d.stock = this.today(d); d.stock.list.forEach((q, i) => { if (q && !d.got.took.includes(i)) d.items.push({ i, q }); }); this.paper(d);
     const n = d.G.posts.length, m = Math.max(d.G.level > 1 ? 2 : 1, Math.round(n * (.35 + .75 * d.stock.busy) + dark() * .8)); d.want = d.G.posts.map((_, i) => i < Math.min(n, m) && !d.got.out.includes(i));
   }
+  /** the story has something here: it lies where the best thing would */
+  paper(d) { const q = this.game.story?.wants(d.id); if (!q || d.items.some(o => o.q === q && !o.gone)) return; const L = d.G.loot; /* behind the lock, if there is one */ let i = L.findIndex(s => s.shut && s.pool !== 'gun' && s.pool !== 'long'); if (i < 0) i = L.findIndex(s => s.pool === 'rare'); if (i < 0) i = L.length - 1; const o = d.items.find(o => o.i === i && !o.gone); if (o) { if (o.it) { if (o.it.held) return; o.it.remove(); } d.items.splice(d.items.indexOf(o), 1); } d.items.push({ i, q, story: true }); }
+  plant() { for (const d of this.dens) if (d.on) this.paper(d); }
+  /** what is still there today and what it would bring, and where the way in is */
+  left(d) { const S = d.on ? d.stock : this.today(d), h = HIDEOUTS.find(q => q.id === d.id); return { sum: S.list.reduce((t, q, i) => t + (q && !d.got.took.includes(i) ? worth(q) : 0), 0), at: { x: h.door[0], z: h.door[1] } }; }
   /** one thing at a time, so nothing stutters */
   fill(d) {
     const o = d.items.find(o => !o.it && !o.gone && !(d.G.loot[o.i].shut && !this.game.secure?.open)); if (o) { o.it = this.make(o.q); if (!o.it) { o.gone = true; return; } lay(o.it, d.G.loot[o.i]); o.it.keep = 1e9; o.it.raid = d.id; o.at = o.it.root.position.clone(); return; }
@@ -86,7 +91,7 @@ export class Raid {
   }
   /** what has been picked up is yours, and somebody may have been looking */
   loot(d) {
-    for (const o of d.items) { if (!o.it || o.gone) continue; const i = o.it; if (!i.gone && !i.held && !i.parked && i.root.position.distanceToSquared(o.at) < .04) continue; o.gone = true; i.keep = 600; if (!d.got.took.includes(o.i)) d.got.took.push(o.i); this.save(); if (d.s < 3) for (const p of this.men(d)) if (!p.nerve.scared && this.game.people.witness.sees(p, this.game.body.head, 1.5)) { this.alarm(d, p, 'loot'); break; } }
+    for (const o of d.items) { if (!o.it || o.gone) continue; const i = o.it; if (!i.gone && !i.held && !i.parked && i.root.position.distanceToSquared(o.at) < .04) continue; o.gone = true; i.keep = 600; if (!o.story && !d.got.took.includes(o.i)) d.got.took.push(o.i); this.save(); if (d.s < 3) for (const p of this.men(d)) if (!p.nerve.scared && this.game.people.witness.sees(p, this.game.body.head, 1.5)) { this.alarm(d, p, 'loot'); break; } }
   }
   people(d, dt, H, far) {
     const g = this.game, now = g.time, inn = inside(d.G.zone, H) && H.y < 6, men = this.men(d); d.t += dt;
@@ -115,7 +120,7 @@ const LOOKS = {}, busy = new Set();
 function fetchLook(g, n) { if (busy.has(n)) return; busy.add(n); Look.load(g.base ?? 'assets/', n).then(l => { LOOKS[n] = l; }).catch(e => { console.warn('look', n, e.message); setTimeout(() => busy.delete(n), 8000); }); }
 /** puts a thing down the way somebody would: guns on their side or upright in the rack, packets and bundles flat, a watch on its strap */
 export function lay(it, s) {
-  const form = it.good && it.good.form; if (s.rack) E.set(it.kind === 'melee' ? 0 : Math.PI / 2, 0, 0); else if (it.kind === 'weapon') E.set(0, 0, Math.PI / 2); else if (it.kind === 'melee') E.set(it.id === 'knife' ? Math.PI / 2 : 0, 0, it.id === 'knife' ? 0 : Math.PI / 2); else if (it.kind === 'cash' || /notes|neck|packet/.test(form)) E.set(-Math.PI / 2, 0, 0); else E.set(0, 0, 0); Q.setFromEuler(E).premultiply(new THREE.Quaternion().setFromAxisAngle(V.set(0, 1, 0), s.yaw));
+  const form = it.good && it.good.form; if (s.rack) E.set(it.kind === 'melee' ? 0 : Math.PI / 2, 0, 0); else if (it.kind === 'weapon') E.set(0, 0, Math.PI / 2); else if (it.kind === 'melee') E.set(it.id === 'knife' ? Math.PI / 2 : 0, 0, it.id === 'knife' ? 0 : Math.PI / 2); else if (it.kind === 'cash' || /notes|neck|packet|wallet|^box/.test(form)) E.set(-Math.PI / 2, 0, 0); else E.set(0, 0, 0); Q.setFromEuler(E).premultiply(new THREE.Quaternion().setFromAxisAngle(V.set(0, 1, 0), s.yaw));
   it.place(M.compose(V.set(0, 0, 0), Q, ONE)); B.makeEmpty(); if (it.good) { const [a, b, c] = SHAPES[form].size; B.setFromCenterAndSize(V.set(0, 0, 0), W.set(a, b, c)).applyMatrix4(it.root.matrixWorld); } else it.root.traverseVisible(o => { if (o.isMesh && o.geometry.attributes.position) { o.geometry.computeBoundingBox(); B.union(B2.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); } });
   B.getCenter(C); it.place(M.compose(V.set(s.p[0] - C.x, s.p[1] - B.min.y + .001, s.p[2] - C.z), Q, ONE)); it.pos?.copy(it.root.position); it.quat?.copy(it.root.quaternion); if (it.body) it.game.physics.take(it.body);
 }

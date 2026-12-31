@@ -47,14 +47,25 @@ export class Phone extends Item {
       try { localStorage.setItem(FIRST, '1'); } catch { /* same */ } const p = PLACES.find(q => q[3] === 'Second Shift'); this.message('Second Shift', `Mira here, from the clothing store on Lake Street. My floor needs sweeping. $${this.game.work.pay(25)} cash, today. Interested?`, { acts: [['Show me', () => { this.mark(p[1], p[2], p); return 'It’s on your map'; }], ['Maybe later', () => 'You said maybe']] });
     }, 14000);
   }
+  // ---------- somebody rings you
+  /** the story calls: L is what they say, one screen after the other. done: you heard it, or they gave up and wrote */
+  callIn(from, L, done) { this.inc = { from, L, done, t: 0, r: 0 }; if (this.held) this.answer(); else this.game.hud.note(`${from} is calling. The phone is on your belt`); }
+  answer() { const i = this.inc, page = k => { const c = this.call; c.say = i.L[k]; c.opts = [k < i.L.length - 1 ? ['Go on', () => page(k + 1)] : ['On my way', () => this.hang()]]; c.page = 0; this.screen.dirty = true; }; this.inc = null; this.call = { c: { n: i.from }, t: 0, dots: 0, sec: 0, story: i }; this.logged([i.from, Date.now(), 'in']); this.app = 'talk'; this.game.sound.play('phone-tap', this.root.position, .4); page(0); }
+  /** it rings until you take it. After a while they write instead */
+  bell(dt) { const i = this.inc, g = this.game; if (this.held) return this.answer(); i.t += dt; if ((i.r -= dt) < 0) { i.r = 2.6; g.sound.play('phone-ring', this.root.position, .8, 1, 1.4); for (const h of Object.values(g.hands)) h.input.buzz(.3, 240); } if (i.t > 45) { this.inc = null; this.logged([i.from, Date.now(), 'missed']); this.message(i.from, i.L.join(' ')); i.done(); } }
+  /** a call from the story is over, however it ended */
+  heard() { const s = this.call?.story; if (s) { this.call.story = null; s.done(); } }
+  /** somebody new in your contacts */
+  know(c) { if (!BOOK.some(b => b.n === c.n)) { c.own = true; BOOK.push(c); this.screen.dirty = true; } }
+  forget() { for (let i = BOOK.length - 1; i >= 0; i--) if (BOOK[i].own) BOOK.splice(i, 1); }
   // ---------- taking it out and putting it away
-  onGrab() { this.game.sound.play('pocket', this.root.position, .5, 1.1); this.back = null; this.show(true); if (this.game.chat.call) this.app = 'line'; else if (this.freshT > 0 && this.fresh && !this.fresh.read) this.read(this.fresh); else if (this.app === 'call' && !this.call) this.app = 'home'; this.screen.dirty = true; }
+  onGrab() { this.game.sound.play('pocket', this.root.position, .5, 1.1); this.back = null; this.show(true); if (this.inc) this.answer(); else if (this.game.chat.call) this.app = 'line'; else if (this.freshT > 0 && this.fresh && !this.fresh.read) this.read(this.fresh); else if (this.app === 'call' && !this.call) this.app = 'home'; this.screen.dirty = true; }
   /** let go: it does not fall, it goes home */
   letGo(hand) { delete this.holds[hand.side]; this.loosen(); this.back = { t: 0, p: this.root.position.clone(), q: this.root.quaternion.clone() }; }
     show(on) { this.screen.mesh.visible = on; }
   update(dt) {
     super.update(); const g = this.game; this.t += dt; this.freshT = Math.max(0, (this.freshT ?? 0) - dt); if (!this.held && !this.parked && !this.back) this.letGo({ side: 'right' }); if (this.back) { const b = this.back, a = this.pocket.at; b.t += dt / .28; const k = smooth(0, 1, b.t); M.multiplyMatrices(a.matrixWorld, this.pocket.pose).decompose(V, Q, S); this.root.position.lerpVectors(b.p, V, k); this.root.position.y += Math.sin(k * Math.PI) * .03; this.root.quaternion.slerpQuaternions(b.q, Q, k); this.root.updateMatrixWorld(true); if (b.t >= 1) { this.back = null; this.show(false); this.park(this.pocket); g.sound.play('pocket', V, .4); } }
-    if (this.parked && this.screen.mesh.visible) this.show(false); if (this.call) this.ring(dt); if (this.bye && (this.bye.t -= dt) < 0) { this.bye = null; this.screen.dirty = true; } if (this.marker) { const H = g.body.head; if (Math.hypot(H.x - this.marker.x, H.z - this.marker.z) < 6) { g.hud.note(this.marker.n ? `You are at ${this.marker.n}` : 'You are there'); this.marker = null; } }
+    if (this.parked && this.screen.mesh.visible) this.show(false); if (this.inc) this.bell(dt); if (this.call) this.ring(dt); if (this.bye && (this.bye.t -= dt) < 0) { this.bye = null; this.screen.dirty = true; } if (this.marker) { const H = g.body.head; if (Math.hypot(H.x - this.marker.x, H.z - this.marker.z) < 6) { g.hud.note(this.marker.n ? `You are at ${this.marker.n}` : 'You are there'); this.marker = null; } }
     if (!this.held) return; const now = clock(); if (now !== this.was || /map|jobs|linkup|keys/.test(this.app) && (this.mapT = (this.mapT ?? 0) - dt) < 0 || this.app === 'home' && this.freshT > 0 !== this.hadFresh || this.app === 'money' && this.bank.key !== this.books) { this.books = this.bank.key; this.was = now; this.mapT = .25; this.hadFresh = this.freshT > 0; this.screen.dirty = true; } this.screen.update();
   }
   remove() { /* it is yours for good */ }
@@ -64,8 +75,8 @@ export class Phone extends Item {
   draw(q) { const x = q.x; x.save(); x.fillStyle = '#000'; x.fillRect(0, 0, W, this.H); const [f, ink] = APPS[this.app] ?? APPS.home; f(this, q); x.globalAlpha = 1; x.shadowColor = 'transparent'; frame(this, q, typeof ink === 'function' ? ink(this) : ink); x.restore(); }
   mark(x, z, p) { this.marker = { x: p ? p[4] : x, z: p ? p[5] : z, n: p?.[3] }; this.screen.dirty = true; }
   dial(c) { this.call = { c, t: 0, dots: 0, say: null, opts: [] }; this.logged([c.n, Date.now()]); this.app = 'talk'; this.game.sound.play('dial-tone', this.root.position, .4, 1, .6); }
-  hang() { this.call = null; this.app = 'calls'; this.screen.dirty = true; this.game.sound.play('phone-out', this.root.position, .4, .8, .6); }
-  ring(dt) { const c = this.call; if (!this.held) { this.call = null; if (this.app === 'talk') this.app = 'home'; return; } if (c.say) { const s = Math.floor(c.sec ?? 0); c.sec = (c.sec ?? 0) + dt; if (Math.floor(c.sec) !== s) this.screen.dirty = true; return; } c.t += dt; if ((c.dots = Math.floor(c.t * 2)) !== c.was) { c.was = c.dots; this.screen.dirty = true; } if (c.t > 2.4) { this.game.sound.play('phone-in', this.root.position, .3, .8, .6); this.screen.dirty = true; c.c.talk(this.game, this, (say, opts = []) => { c.say = say; c.opts = opts; c.page = 0; this.screen.dirty = true; }); } }
+  hang() { this.heard(); this.call = null; this.app = 'calls'; this.screen.dirty = true; this.game.sound.play('phone-out', this.root.position, .4, .8, .6); }
+  ring(dt) { const c = this.call; if (!this.held) { this.heard(); this.call = null; if (this.app === 'talk') this.app = 'home'; return; } if (c.say) { const s = Math.floor(c.sec ?? 0); c.sec = (c.sec ?? 0) + dt; if (Math.floor(c.sec) !== s) this.screen.dirty = true; return; } c.t += dt; if ((c.dots = Math.floor(c.t * 2)) !== c.was) { c.was = c.dots; this.screen.dirty = true; } if (c.t > 2.4) { this.game.sound.play('phone-in', this.root.position, .3, .8, .6); this.screen.dirty = true; c.c.talk(this.game, this, (say, opts = []) => { c.say = say; c.opts = opts; c.page = 0; this.screen.dirty = true; }); } }
 }
 const APPS = { home: [Home.draw, Home.ink], map: [Map_.draw, Map_.ink], places: [Map_.places, Map_.ink], messages: [Messages.draw, Messages.ink], letter: [Messages.letter, Messages.ink], people: [Messages.people, Messages.ink], line: [Line.draw, Line.ink], stoop: [Stoop.draw, Stoop.ink], camera: [Camera.draw, Camera.ink], calls: [Calls.draw, Calls.ink], talk: [Calls.talk, Calls.ink], money: [(ph, q) => ph.bank.draw(q), ph => ph.bank.ink], jobs: [Jobs.draw, Jobs.ink], linkup: [Linkup.draw, Linkup.ink], keys: [Keys.draw, Keys.ink] };
 // ---------- who you can call

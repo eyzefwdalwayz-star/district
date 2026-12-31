@@ -8,7 +8,7 @@ export const clock = clockText;
 export const dollars = n => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** how long ago, or the day */
 export const when = t => Date.now() - t < 6e4 ? 'now' : Date.now() - t < 36e5 ? `${Math.floor((Date.now() - t) / 6e4)} min` : Date.now() - t < 864e5 ? `${Math.floor((Date.now() - t) / 36e5)} h` : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-export const COLOR = { 'Nora’s Diner': '#b5362f', 'Lakeshore Grocery': '#1f7a52', 'Foundry Body': '#cf6a2c', 'Lake City Cabs': '#e0a800', 'Second Shift': '#27555c', 'Hollis Freight': '#e2570f' };
+export const COLOR = { 'Nora’s Diner': '#b5362f', 'Lakeshore Grocery': '#1f7a52', 'Foundry Body': '#cf6a2c', 'Lake City Cabs': '#e0a800', 'Second Shift': '#27555c', 'Hollis Freight': '#e2570f', 'Dee Marlow': '#35507e', 'Fitch': '#6a663c' };
 /** which of the little map pictures stands for them */
 const PICTURE = { 'Nora’s Diner': 3, 'Lakeshore Grocery': 2, 'Foundry Body': 8, 'Lake City Cabs': 4, 'Second Shift': 15, 'Hollis Freight': 13 };
 
