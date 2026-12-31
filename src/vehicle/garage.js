@@ -50,7 +50,7 @@ export class Garage {
 const speed = (m, o) => o.set(-Math.sin(m.way) * m.u + m.px, 0, -Math.cos(m.way) * m.u + m.pz);
 /** two cars as boxes: the shallowest way out for the first, and where they touch */
 export function overlap(a, b, ha, hb) {
-  const dx = a.x - b.x, dz = a.z - b.z; if (dx * dx + dz * dz > (Math.hypot(...ha) + Math.hypot(...hb)) ** 2) return null; const ax = m => { const c = Math.cos(m.yaw), s = Math.sin(m.yaw); return [[c, -s], [s, c]]; }, A = ax(a), B = ax(b); let d = 1e9, nx = 0, nz = 0;
+  const dx = a.x - b.x, dz = a.z - b.z; if (dx * dx + dz * dz > ((ha.r ??= Math.hypot(ha[0], ha[1])) + (hb.r ??= Math.hypot(hb[0], hb[1]))) ** 2) return null; const ax = m => { const c = Math.cos(m.yaw), s = Math.sin(m.yaw); return [[c, -s], [s, c]]; }, A = ax(a), B = ax(b); let d = 1e9, nx = 0, nz = 0;
   for (const [ux, uz] of [...A, ...B]) { const p = dx * ux + dz * uz, r = (X, h) => h[0] * Math.abs(ux * X[0][0] + uz * X[0][1]) + h[1] * Math.abs(ux * X[1][0] + uz * X[1][1]), o = r(A, ha) + r(B, hb) - Math.abs(p); if (o <= 0) return null; if (o < d) { d = o; const g = Math.sign(p) || 1; nx = ux * g; nz = uz * g; } }
   const corner = (m, X, h, g) => { let x = m.x, z = m.z; for (let i = 0; i < 2; i++) { const k = (X[i][0] * nx + X[i][1] * nz) * g, s = Math.abs(k) < .08 ? 0 : Math.sign(k); x += X[i][0] * h[i] * s; z += X[i][1] * h[i] * s; } return [x, z]; }, p = corner(a, A, ha, -1), q = corner(b, B, hb, 1); return { d, nx, nz, px: (p[0] + q[0]) / 2, pz: (p[1] + q[1]) / 2 };
 }

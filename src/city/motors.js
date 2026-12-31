@@ -1,4 +1,5 @@
 // Mercer Motors: a used car lot on the corner with lights strung over it, a showroom behind glass, and an office at the back.
+import { side } from './aged.js';
 import { Side } from './kit.js';
 import { room, lampStrip, glassFront, register } from './rooms.js';
 import { desk, safe, stack, alarm, bell, cam, need, spot, backDoor, frame } from './backs.js';
@@ -13,7 +14,7 @@ export const LOT_CARS = [26.4, 43.8, 217.4, 233.7];
 export function motors(st, k, S) {
   const y = UP, H = 5.5, top = y + 4, g1 = y + 3.3, F = new Side(k, X0, Z1, 'N'), E = new Side(k, X1, Z1, 'E'), W = new Side(k, X0, Z0, 'W'), B = new Side(k, X1, Z0, 'S'), L = X1 - X0, D = Z1 - Z0, door = [7.6, 8.8], bE = [.6, 10.8], bW = [5.7, 15.9], c = '#cfc4a8';
   // ---------- the building from outside
-  F.wall('flat', 0, L, y, H, [[.6, L - .6, y, g1]], CREAM, .25); E.wall('flat', 0, D, y, H, [[bE[0], bE[1], y, g1]], CREAM, .25); W.wall('brick', 0, D, y, H, [[bW[0], bW[1], y, g1]], c, .25); B.wall('brick', 0, L, 0, H, [[14.4, 15.5, y, y + 2.2]], c, .2);
+  F.wall('flat', 0, L, y, H, [[.6, L - .6, y, g1]], CREAM, .25); E.wall('flat', 0, D, y, H, [[bE[0], bE[1], y, g1]], CREAM, .25); W.wall('brick', 0, D, y, H, [[bW[0], bW[1], y, g1]], c, .25); B.wall('brick', 0, L, 0, H, [[14.4, 15.5, y, y + 2.2]], c, .2); side(W, { D, H, base: y, floors: 0, rear: c, keep: [[bW[0] - .3, bW[1] + .3, 0, g1 + .4]] }); side(B, { D: L, H, base: y, floors: 0, rear: c, keep: [[13.6, 16.3, 0, y + 2.9]] });
   for (const [G, l] of [[F, L], [E, D]]) { G.box('flat', -.05, l + .05, g1 + .02, g1 + .3, 0, .5, RED, true); G.box('flat', -.02, l + .02, g1 + .3, H + .3, 0, .12, NAVY, true); G.box('flat', -.05, l + .05, H + .3, H + .42, -.1, .2, '#c4c9ca', true); G.box('glow', .4, l - .4, g1 + .005, g1 + .02, .1, .4, '#fff0cf', 'y'); }
   F.face('neon', 1.4, L - 1.4, g1 + .42, H + .22, .125, '#ffffff', S.words(1500, 190, NAVY, [['MERCER MOTORS', 170, '#ffcf6a', .55, '900', 'Georgia, serif', 1.1]]), true); E.face('neon', 1, D - 1, g1 + .42, H + .22, .125, '#ffffff', S.words(1400, 180, NAVY, [['CARS  ·  TRUCKS  ·  CREDIT? ASK US', 104, '#f1e7cd', .55, '900']]), true);
   k.quad('flat', [X0, H, Z1], [X1, H, Z1], [X1, H, Z0], [X0, H, Z0], '#4b4c4e'); for (const [x, z] of [[49, 221], [57, 224]]) { k.box('metal', x - .8, x + .8, H, H + .9, z - .7, z + .7, '#a9afb0', 'xXYzZ', true); k.tube('flat', [x, H + .9, z], [x, H + 1, z], .5, .5, '#2b2f31', 14, '1'); }

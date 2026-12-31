@@ -63,7 +63,7 @@ To look closely without a headset: `tools/test/people-rig.mjs` steps the hall by
 
 Two surfaces closer than about 4 mm flicker from across the street: keep layers a centimetre apart, never on the same plane, and run `node tools/test/overlap.mjs` after building something. `clearly()` in `main.js` moves the near limit of the picture out when nothing is close to your eyes, which triples the depth precision.
 
-`src/city/settle.js` runs once before the meshes are made and lifts faces that lie on top of each other. `node tools/test/holes.mjs` walks the streets and lists walls you can see the back of: lines with VOID are openings into nothing. A `house` with `ground: true` has no wall on the ground floor, so give it a `shop`. Doors and shop glass hang in `street.hang`, which is never switched off with the rooms.
+`src/city/aged.js` dresses the blank sides and backs of houses last of all (drains, windows, bricked up openings, meters, stains) wherever nothing else is on the wall; call `side(S, {...})` for a wall that is not made by `house()`. `src/city/settle.js` runs once before the meshes are made and lifts faces that lie on top of each other. `node tools/test/holes.mjs` walks the streets and lists walls you can see the back of: lines with VOID are openings into nothing. A `house` with `ground: true` has no wall on the ground floor, so give it a `shop`. Doors and shop glass hang in `street.hang`, which is never switched off with the rooms.
 
 ## Releasing
 

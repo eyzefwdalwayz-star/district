@@ -4,12 +4,12 @@ import { createRequire } from 'module'; import { serve } from './view.mjs'; impo
 const { chromium } = createRequire(import.meta.url)('playwright'), root = new URL('../../', import.meta.url).pathname;
 export const IWER = process.env.IWER ?? root + 'node_modules/iwer/build/iwer.min.js';
 /** the clock of the page runs as fast as this computer can, in steps of 28 ms */
-const FAST = `{let now=0,id=0;const q=new Map(),c=new MessageChannel();window.requestAnimationFrame=f=>{q.set(++id,f);if(q.size===1)c.port2.postMessage(0);return id;};window.cancelAnimationFrame=i=>q.delete(i);c.port1.onmessage=()=>{now+=28;const l=[...q.values()];q.clear();for(const f of l)f(now);};performance.now=()=>now;}`;
+const FAST = `{let now=0,id=0;const q=new Map(),c=new MessageChannel();window.requestAnimationFrame=f=>{q.set(++id,f);if(q.size===1)c.port2.postMessage(0);return id;};window.cancelAnimationFrame=i=>q.delete(i);c.port1.onmessage=()=>{now+=/*STEP*/28;const l=[...q.values()];q.clear();for(const f of l)f(now);};performance.now=()=>now;}`;
 export async function rig({ W = 900, H = 900, stub = true, fast = false, query = process.env.ROOM === 'town' ? '' : '?room=hall' } = {}) {
   const [s, u] = await serve(), b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage({ viewport: { width: W, height: H } }), errs = [];
   p.on('console', m => /error|warn/.test(m.type()) && !/GL Driver|GPU stall/.test(m.text()) && errs.push(m.text().slice(0, 900))); p.on('pageerror', e => errs.push('ERR ' + e.stack.slice(0, 900)));
   await p.addInitScript({ content: fs.readFileSync(IWER, 'utf8') + `;const I=window.IWER??IWER;window.xr=new I.XRDevice(I.metaQuest3,{stereoEnabled:false});xr.installRuntime({forceInstall:true});xr.ipd=0;` });
-  await p.addInitScript('window.testing=true'); /* tests stay out of the real city */ if (fast || process.env.FAST) await p.addInitScript({ content: FAST });
+  await p.addInitScript('window.testing=true'); /* tests stay out of the real city */ if (fast || process.env.FAST) await p.addInitScript({ content: FAST.replace("/*STEP*/28", process.env.STEP ?? "28") });
   p.setDefaultTimeout(8000); await p.goto(u + '/index.html' + query); await p.waitForFunction(() => window.game?.ready || !document.getElementById('error').hidden, null, { timeout: 60000, polling: 100 }).catch(() => {}); if (errs.length) console.log(errs.splice(0).join('\n'));
   await p.addScriptTag({ type: 'module', content: LIB }); await p.waitForFunction(() => window.T, null, { polling: 50 }); if (stub) await p.evaluate(() => T.manual()); await p.evaluate(() => document.getElementById('enter').click()); await p.waitForTimeout(400);
   if (process.env.FAST) await p.evaluate(() => { game.draw_ ??= game.renderer.render; game.renderer.render = () => {}; }); // FAST=1: nothing is drawn, for tests without pictures
