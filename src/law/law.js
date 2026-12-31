@@ -1,6 +1,7 @@
 // What the police know, and what they do about it. A crime only counts once somebody sees it: an officer at once, anybody else after a phone call you can still stop, an alarm by itself.
 // Known crimes make the level, 1 to 5: 1 a fine and a talk, 2 something serious, 3 somebody was hurt with a weapon, 4 somebody is dead, 5 the police are dying. Small things done often stay small.
 // They come from far off: one car without a siren for a small thing, faster and with more of them the worse it is. While an officer sees you they chase; lose them and they search a circle around the last place, until they give up.
+import { hidden } from '../city/country.js';
 import * as THREE from 'three';
 import { Patrol } from './patrol.js';
 import { settings, onSetting } from '../core/settings.js';
@@ -69,7 +70,7 @@ export class Law {
   }
   chase(from) { if (from) { if (this.mode !== 'chase') { this.mode = 'search'; this.t = 0; } } else { this.mode = 'chase'; this.t = 0; } for (const p of this.officers) if (p.up && !p.foe.on && !p.grips.length) p.foe.start(); }
   /** an officer has you in sight. far = how far they can make you out: not far, once they lost you and you look different */
-  sight(p) { if (this.mode === 'chase') return 40; return this.looks === this.look ? 26 : 8; }
+  sight(p) { /* in the corn nobody sees further than an arm or two */ if (hidden(this.game.body.head)) return 3.4; if (this.mode === 'chase') return 40; return this.looks === this.look ? 26 : 8; }
   spotted(p) { this.met = true; this.last.copy(this.game.body.head).setY(0); this.look = this.looks; if (this.mode !== 'chase') { this.mode = 'chase'; if (this.game.time > this.quiet && p.up) this.shout(p, 'found'); } this.t = 0; }
   shout(p, k) { const g = this.game, L = SAY[k]; if (g.time < this.quiet || g.talk.busy(p)) return; const l = L.filter(s => s !== this.said); this.said = any(l); this.quiet = g.time + 2.6; g.talk.say(p, this.said); if (p.dist < 14 && Math.random() < .5) p.people.voice.say(p, 'effort', .4); }
   // ---------- every frame

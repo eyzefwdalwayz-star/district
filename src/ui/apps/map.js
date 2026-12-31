@@ -4,7 +4,7 @@ import { SANS } from '../touch.js';
 import { AREA, PX } from '../hud.js';
 import { PLACES, ATMS } from '../../city/places.js';
 import { STOPS } from '../../vehicle/busline.js';
-import { far, way, LAKE, FOUNDRY, VINE, MERCER, ORCHARD_AVE } from '../../vehicle/roads.js';
+import { far, way, LAKE, FOUNDRY, VINE, MERCER, DEPOT_ST, PRAIRIE, ORCHARD_AVE } from '../../vehicle/roads.js';
 
 export const ink = '#1d2126';
 const BLUE = '#2a6ff0', TEXT = '#1d2126', GREY = '#6c747d';
@@ -13,7 +13,7 @@ const PAPER = { ground: '#ebe7de', yard: '#dfdacf', road: '#ffffff', edge: '#c9c
 /** a place you found: whose it is, and whether it is worth going back */
 const note = (g, n) => { const a = g.raid?.about(n); return a ? `${a.crew} · ${a.level} · ${a.state}` : 'Hidden place'; };
 const KIND = ['Place', '', 'Shop', 'Food', '', '', '', 'Flat', 'Garage', 'Ball court'];
-const STREETS = [['Lake Street', LAKE, 0, [-52, 56]], ['Vine Street', VINE, 0, [-52, 52]], ['Foundry Avenue', FOUNDRY, 1, [118, 236]], ['Orchard Avenue', ORCHARD_AVE, 1, [112, 236]], ['Mercer Street', MERCER, 0, [-52, 60]]];
+const STREETS = [['Lake Street', LAKE, 0, [-52, 56]], ['Vine Street', VINE, 0, [-52, 52]], ['Foundry Avenue', FOUNDRY, 1, [118, 236]], ['Orchard Avenue', ORCHARD_AVE, 1, [112, 236]], ['Mercer Street', MERCER, 0, [-52, 60]], ['County Road', DEPOT_ST, 0, [-280, -100]], ['Prairie Road', PRAIRIE, 0, [-280, -160]]];
 /** what the buttons under the search line leave on the map */
 const SETS = [['Shops', [2, 15, 18, 21, 22, 23]], ['Food', [3]], ['Cash', [19]], ['Homes', [7, 17]], ['Cars', [4, 8, 18]], ['Finds', [20]], ['Bus', [24]]], shows = (ph, i) => { const F = ph.only; return !F?.size || SETS.some(([n, L]) => F.has(n) && L.includes(i)); };
 let paper = null;
