@@ -16,6 +16,7 @@ import * as Line from './apps/line.js';
 import * as Stoop from './apps/stoop.js';
 import * as Camera from './apps/camera.js';
 import * as Keys from './apps/keys.js';
+import * as Rep from './apps/rep.js';
 import { PLACES } from '../city/places.js';
 import { far } from '../vehicle/roads.js';
 import { smooth } from '../core/spring.js';
@@ -57,7 +58,7 @@ export class Phone extends Item {
   update(dt) {
     super.update(); const g = this.game; this.t += dt; this.freshT = Math.max(0, (this.freshT ?? 0) - dt); if (!this.held && !this.parked && !this.back) this.letGo({ side: 'right' }); if (this.back) { const b = this.back, a = this.pocket.at; b.t += dt / .28; const k = smooth(0, 1, b.t); M.multiplyMatrices(a.matrixWorld, this.pocket.pose).decompose(V, Q, S); this.root.position.lerpVectors(b.p, V, k); this.root.position.y += Math.sin(k * Math.PI) * .03; this.root.quaternion.slerpQuaternions(b.q, Q, k); this.root.updateMatrixWorld(true); if (b.t >= 1) { this.back = null; this.show(false); this.park(this.pocket); g.sound.play('pocket', V, .4); } }
     if (this.parked && this.screen.mesh.visible) this.show(false); if (this.call) this.ring(dt); if (this.bye && (this.bye.t -= dt) < 0) { this.bye = null; this.screen.dirty = true; } if (this.marker) { const H = g.body.head; if (Math.hypot(H.x - this.marker.x, H.z - this.marker.z) < 6) { g.hud.note(this.marker.n ? `You are at ${this.marker.n}` : 'You are there'); this.marker = null; } }
-    if (!this.held) return; const now = clock(); if (now !== this.was || /map|jobs|linkup|keys/.test(this.app) && (this.mapT = (this.mapT ?? 0) - dt) < 0 || this.app === 'home' && this.freshT > 0 !== this.hadFresh || this.app === 'money' && this.bank.key !== this.books) { this.books = this.bank.key; this.was = now; this.mapT = .25; this.hadFresh = this.freshT > 0; this.screen.dirty = true; } this.screen.update();
+    if (!this.held) return; const now = clock(); if (now !== this.was || /map|jobs|linkup|keys|rep/.test(this.app) && (this.mapT = (this.mapT ?? 0) - dt) < 0 || this.app === 'home' && this.freshT > 0 !== this.hadFresh || this.app === 'money' && this.bank.key !== this.books) { this.books = this.bank.key; this.was = now; this.mapT = .25; this.hadFresh = this.freshT > 0; this.screen.dirty = true; } this.screen.update();
   }
   remove() { /* it is yours for good */ }
   // ---------- the apps. Each one draws itself, in its own style (src/ui/apps)
@@ -69,7 +70,7 @@ export class Phone extends Item {
   hang() { this.call = null; this.app = 'calls'; this.screen.dirty = true; this.game.sound.play('phone-out', this.root.position, .4, .8, .6); }
   ring(dt) { const c = this.call; if (!this.held) { this.call = null; if (this.app === 'talk') this.app = 'home'; return; } if (c.say) { const s = Math.floor(c.sec ?? 0); c.sec = (c.sec ?? 0) + dt; if (Math.floor(c.sec) !== s) this.screen.dirty = true; return; } c.t += dt; if ((c.dots = Math.floor(c.t * 2)) !== c.was) { c.was = c.dots; this.screen.dirty = true; } if (c.t > 2.4) { this.game.sound.play('phone-in', this.root.position, .3, .8, .6); this.screen.dirty = true; c.c.talk(this.game, this, (say, opts = []) => { c.say = say; c.opts = opts; c.page = 0; this.screen.dirty = true; }); } }
 }
-const APPS = { home: [Home.draw, Home.ink], map: [Map_.draw, Map_.ink], places: [Map_.places, Map_.ink], messages: [Messages.draw, Messages.ink], letter: [Messages.letter, Messages.ink], people: [Messages.people, Messages.ink], line: [Line.draw, Line.ink], stoop: [Stoop.draw, Stoop.ink], camera: [Camera.draw, Camera.ink], calls: [Calls.draw, Calls.ink], talk: [Calls.talk, Calls.ink], money: [(ph, q) => ph.bank.draw(q), ph => ph.bank.ink], jobs: [Jobs.draw, Jobs.ink], linkup: [Linkup.draw, Linkup.ink], keys: [Keys.draw, Keys.ink] };
+const APPS = { home: [Home.draw, Home.ink], map: [Map_.draw, Map_.ink], places: [Map_.places, Map_.ink], messages: [Messages.draw, Messages.ink], letter: [Messages.letter, Messages.ink], people: [Messages.people, Messages.ink], line: [Line.draw, Line.ink], stoop: [Stoop.draw, Stoop.ink], camera: [Camera.draw, Camera.ink], calls: [Calls.draw, Calls.ink], talk: [Calls.talk, Calls.ink], money: [(ph, q) => ph.bank.draw(q), ph => ph.bank.ink], jobs: [Jobs.draw, Jobs.ink], linkup: [Linkup.draw, Linkup.ink], keys: [Keys.draw, Keys.ink], rep: [Rep.draw, Rep.ink] };
 // ---------- who you can call
 const spot = (g, p) => { for (let r = 0; r < 6; r += .5) for (let a = 0; a < 8; a++) { V.set(p[4] + Math.cos(a * .785) * r, 0, p[5] + Math.sin(a * .785) * r); if (g.range.free(V, .35) && !g.garage.list.some(c => c.over(V))) return V.clone(); if (!r) break; } return V.set(p[4], 0, p[5]).clone(); };
 export const BOOK = [

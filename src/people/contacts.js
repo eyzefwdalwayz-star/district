@@ -58,5 +58,5 @@ export class Contacts {
   greet() { const g = this.game, H = g.body.head; for (const id in this.who) { const p = this.who[id]; if (!this.calm(p)) continue; const d = flat(p.pos, H); if (d < 3.4) { this.face(p); if (g.time > (p.hiT ?? 0) && !g.talk.busy(p)) this.speak(p, any(CAST[id].hi)); p.hiT = g.time + 40; } } }
   // ---------- every frame
   update(dt) { if (!(dt > 0) || (this.t -= dt) > 0) return; this.t = .5; this.people(); this.sweep(); this.greet(); if (this.order && this.brought(this.order)) this.paidFor(); }
-  paidFor() { const g = this.game, n = Math.max(40, this.price(this.order) - this.dents * 8); this.order = null; this.orders++; this.save(); g.wallet.add(n, false, 'Fitch'); g.sound.play('bills', g.body.head, .7); g.sound.play('job-done', g.body.head, .5); g.hud.note(`Fitch: +$${n}`); }
+  paidFor() { const g = this.game, n = Math.max(40, this.price(this.order) - this.dents * 8); this.order = null; this.orders++; this.save(); g.wallet.add(n, false, 'Fitch'); g.rank?.add(25, 'Fitch'); g.sound.play('bills', g.body.head, .7); g.sound.play('job-done', g.body.head, .5); g.hud.note(`Fitch: +$${n}`); }
 }

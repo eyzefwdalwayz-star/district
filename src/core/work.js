@@ -13,6 +13,7 @@ export class Work {
   get most() { return this.level >= TOP; }
   /** a job is finished. kind: what to count it as; points: 10 for a short one, 30 for a long one */
   done(kind, points) {
+    this.game.rank?.add(points, 'Work');
     this.jobs[kind] = (this.jobs[kind] ?? 0) + 1; let up = false; if (this.level < TOP) { this.xp += points; while (this.level < TOP && this.xp >= need(this.level)) { this.xp -= need(this.level); this.level++; up = true; } if (this.level >= TOP) this.xp = 0; } this.save();
     if (up) { const g = this.game, l = this.level; setTimeout(() => { g.hud.note(`Job level ${l}. Every job pays ${this.extra}% more`); g.sound.play('job-done', g.body.head, .6, 1.19); for (const h of Object.values(g.hands)) h.input.buzz(.5, 120); }, 2600); } return up;
   }

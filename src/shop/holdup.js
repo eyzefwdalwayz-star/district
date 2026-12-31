@@ -69,7 +69,7 @@ export class Holdup {
   }
   /** one sheaf: into the drawer, out, onto the counter */
   give() {
-    const p = this.p, g = this.game, a = this.arm = p.arms[1], at = p.reachAt ??= new THREE.Vector3(); if (!this.step) { if (!this.left.length) { this.stage = 5; this.arm = null; this.say('end'); this.s.robbed = true; this.shops.guard(this.s)?.crime('took'); return; } this.step = 1; this.w = 0; this.kind = this.left[0]; at.copy(this.base).addScaledVector(this.k, .1).setY(this.t.y + .06).addScaledVector(this.a, .04); p.arm(a, 'reach', 1.4, 9); }
+    const p = this.p, g = this.game, a = this.arm = p.arms[1], at = p.reachAt ??= new THREE.Vector3(); if (!this.step) { if (!this.left.length) { this.stage = 5; this.arm = null; this.say('end'); this.s.robbed = true; g.rank?.add(25, 'Hold-up'); this.shops.guard(this.s)?.crime('took'); return; } this.step = 1; this.w = 0; this.kind = this.left[0]; at.copy(this.base).addScaledVector(this.k, .1).setY(this.t.y + .06).addScaledVector(this.a, .04); p.arm(a, 'reach', 1.4, 9); }
     if (this.step === 1 && this.w > .45) { this.left.shift(); this.seen(); this.hold = new Notes(g, this.kind); g.physics.take(this.hold.body); g.sound.play('bills', this.base, .75, 1, 1.2); this.step = 2; this.w = 0; this.slot(this.i, at).y += .03; p.arm(a, 'reach', 1.2, 7); }
     if (this.step === 2 && this.w > .55) { this.lay(); this.step = 0; this.w = 0; if (this.i === 2 && this.left.length > 1) this.say('slow'); }
   }

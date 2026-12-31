@@ -28,7 +28,7 @@ export class Fleet {
   save() { try { localStorage.setItem(KEY, JSON.stringify({ home: this.homeBox, last: this.mine.indexOf(this.last), cars: this.mine.map(c => ({ m: c.model, c: c.color, p: [r2(c.parking.x), r2(c.parking.z), r2(c.parking.yaw)], lock: c.mine.locked, share: c.mine.share, box: c.kept })) })); } catch { /* a private window */ } this.tell(); }
   /** a price on the lot, a colour, and it is yours */
   buy(m, color) {
-    const g = this.game, D = MODELS[m]; if (this.mine.length >= MAX) return 'full'; if (!g.wallet.can(D.price)) return 'poor'; const spot = HANDOVER.find(p => this.free(p, { half: D.spec.half })) ?? null; g.wallet.pay(D.price, 'Mercer Motors'); const c = this.own({ m, c: color, lock: false, p: spot }); this.last = c; this.save(); return c;
+    const g = this.game, D = MODELS[m]; if (this.mine.length >= MAX) return 'full'; if (g.rank?.lock(m)) return 'rank'; if (!g.wallet.can(D.price)) return 'poor'; const spot = HANDOVER.find(p => this.free(p, { half: D.spec.half })) ?? null; g.wallet.pay(D.price, 'Mercer Motors'); const c = this.own({ m, c: color, lock: false, p: spot }); this.last = c; this.save(); return c;
   }
   sellable(c) { if (c.yours || c.net) return 'Somebody is in it'; if (c.kept.length) return 'Empty the trunk'; if (Math.hypot(c.move.x - 36, c.move.z - 232) > 36) return 'Bring it here'; return ''; }
   sell(c) { if (this.sellable(c)) return 0; const n = back(c.model); this.drop(c); this.game.wallet.deposit(n, 'Mercer Motors'); this.save(); return n; }

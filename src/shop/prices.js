@@ -5,3 +5,8 @@ export const WALL = { rifle: [1.84, -.2], pistol: [1.86, .78], shotgun: [1.56, -
 /** the shelf under it: how far along, and how high */
 export const SHELF = { reddot: -1.2, scope: -.86, suppressor: -.42, flashlight: 0, laser: .34, foregrip: .68 };
 export const SHELF_Y = { reddot: .806, scope: .806, suppressor: .824, flashlight: .842, laser: .836, foregrip: .9 };
+/** what a shop only sells you from a certain rank on. Whatever is not here is for everybody */
+export const NEED = {
+  revolver: 2, flashlight: 2, shotgun: 3, reddot: 3, smoke: 3, laser: 4, foregrip: 5, molotov: 5, smg: 6, suppressor: 8, grenade: 8, carbine: 9, scope: 10, rifle: 12,
+  moto: 3, meridian: 5, hollis: 7, classic: 10, gt: 14, teemotor: 2, sweat: 2, flannel: 3, lowred: 4,
+};

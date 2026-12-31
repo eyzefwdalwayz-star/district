@@ -4,7 +4,7 @@ import { fireEscape, R, pick } from './facade.js';
 import { room, lampStrip, glassFront, shell, register, panel } from './rooms.js';
 import { desk, safe, alarm, bell, cam, frame, stack, carton, spot, need, backDoor } from './backs.js';
 import { Door } from './door.js';
-import { PRICE, WALL, SHELF } from '../shop/prices.js';
+import { PRICE, WALL, SHELF, NEED } from '../shop/prices.js';
 
 const UP = .12, red = '#6b2a22', cream = '#ecdcb4', oak = '#8a6240', dark = '#5a3f2a', steel = '#aeb4b6', iron = '#24282a', brass = '#c9a24a', green = '#2f4034';
 export function arms(st, k, S, house) {
@@ -20,10 +20,10 @@ export function arms(st, k, S, house) {
   for (const [x, z] of [[-55.6, 116.4], [-55.6, 119.6], [-55.6, 123.6], [-52.2, 116.4], [-52.2, 119.6], [-48.3, 116.4], [-48.3, 119.0]]) lampStrip(k, x, z, top, 1.3, .22);
   const W = new Side(k, X0, Z1, 'E'), E = new Side(k, X1, Z0, 'W'), N = new Side(k, X1, Z1, 'S'), P = new Side(k, X1, PZ, 'S'), Q = new Side(k, PX, PZ, 'W');
   // ---- what everything costs: a card under each thing on the wall
-  const aim = S.put(200, 275, target), tags = new Map(), tag = (n, w, hh) => { const q = n + '|' + w; if (!tags.has(q)) tags.set(q, S.words(150, Math.round(150 * hh / w), '#f1e6c8', [['$' + n.toLocaleString('en-US'), 49, '#8a2a20', .54, '900']])); return tags.get(q); };
-  const card = (F2, a, v, d, n, w = .17, hh = .07) => { F2.box('flat', a - w / 2 - .004, a + w / 2 + .004, v - hh / 2 - .004, v + hh / 2 + .004, d - .004, d, '#3a2d22', true, true); F2.face('sign', a - w / 2, a + w / 2, v - hh / 2, v + hh / 2, d + .001, '#ffffff', tag(n, w, hh), true); };
-  { const a = z => Z1 - 118.6 - z, o = { rifle: [-.62, -.13], shotgun: [-.62, -.135], carbine: [-.66, -.155], pistol: [.98, -.11], revolver: [1.02, -.1], smg: [.98, -.12], bat: [1.72, -.25], crowbar: [2.04, -.27], knife: [2.3, -.22] }; for (const id in o) { const [z, v] = o[id]; card(W, a(z), y + WALL[id][0] + v, .09, PRICE[id]); }
-    for (const id in SHELF) card(W, a(SHELF[id]), y + .782, .557, PRICE[id], .11, .044); for (const [id, z] of [['grenade', 3.25], ['smoke', 3.58], ['molotov', 3.86], ['bottle', 4.12], ['brick', 4.36]]) card(W, a(z), y + .862, .515, PRICE[id], .1, .042); }
+  const aim = S.put(200, 275, target), tags = new Map(), tag = (n, w, hh, lk = 0) => { const q = n + '|' + w + '|' + lk; if (!tags.has(q)) tags.set(q, S.words(150, Math.round(150 * hh / w), '#f1e6c8', [['$' + n.toLocaleString('en-US'), lk ? 38 : 49, '#8a2a20', lk ? .36 : .54, '900'], ...(lk ? [[`FROM RANK ${lk}`, 17, '#3a2d22', .78, '800']] : [])])); return tags.get(q); };
+  const card = (F2, a, v, d, n, w = .17, hh = .07, lk = 0) => { F2.box('flat', a - w / 2 - .004, a + w / 2 + .004, v - hh / 2 - .004, v + hh / 2 + .004, d - .004, d, '#3a2d22', true, true); F2.face('sign', a - w / 2, a + w / 2, v - hh / 2, v + hh / 2, d + .001, '#ffffff', tag(n, w, hh, lk), true); };
+  { const a = z => Z1 - 118.6 - z, o = { rifle: [-.62, -.13], shotgun: [-.62, -.135], carbine: [-.66, -.155], pistol: [.98, -.11], revolver: [1.02, -.1], smg: [.98, -.12], bat: [1.72, -.25], crowbar: [2.04, -.27], knife: [2.3, -.22] }; for (const id in o) { const [z, v] = o[id]; card(W, a(z), y + WALL[id][0] + v, .09, PRICE[id], .17, .07, NEED[id]); }
+    for (const id in SHELF) card(W, a(SHELF[id]), y + .782, .557, PRICE[id], .11, .044, NEED[id]); for (const [id, z] of [['grenade', 3.25], ['smoke', 3.58], ['molotov', 3.86], ['bottle', 4.12], ['brick', 4.36]]) card(W, a(z), y + .862, .515, PRICE[id], .1, .042, NEED[id]); }
   W.face('sign', Z1 - 118.6 - 1.05, Z1 - 118.6 + 1.35, y + 2.35, y + 2.78, .02, '#ffffff', S.words(760, 136, '#2f4034', [['ASK BEFORE YOU LOAD', 60, cream, .34, '900'], ['EVERYTHING ON THIS WALL LEAVES EMPTY OR PAID FOR', 24, '#e8b060', .76, '800']]), true);
   { /* antlers on a shield, over the narrow wall */ const a = Z1 - 120.55, v = y + 2.55, d = .02, p = (u, q, w) => W.at(a + u, v + q, d + w); k.tube('wood', p(0, 0, 0), p(0, 0, .03), .15, .13, '#5a3a24', 20, '1'); k.tube('flat', p(0, .02, .03), p(0, .05, .1), .045, .032, '#d8cba8', 10, '1'); for (const s of [-1, 1]) { const L = [[.02, .06, .08], [.13, .13, .13], [.24, .25, .16], [.29, .4, .13], [.25, .53, .09]]; for (let i = 0; i + 1 < L.length; i++) k.tube('flat', p(s * L[i][0], L[i][1], L[i][2]), p(s * L[i + 1][0], L[i + 1][1], L[i + 1][2]), .019 - i * .0035, .0155 - i * .0035, '#b39a6e', 8); for (const [i, q] of [[1, [.17, .28, .22]], [2, [.36, .36, .24]], [3, [.4, .5, .17]]]) k.tube('flat', p(s * L[i][0], L[i][1], L[i][2]), p(s * q[0], q[1], q[2]), .011, .003, '#cbb487', 6); } }
   // ---- the counter: glass, felt and brass, the register, a rubber mat
